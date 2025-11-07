@@ -11,6 +11,6 @@ const userSchema = new mongoose.Schema({
     phone: { type: String, sparse: true /* Có thể null nhưng nếu có thì phải unique */ },
 }, { timestamps: true });
 
-const User = mongoose.model('User', userSchema);
+const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 export default User;
