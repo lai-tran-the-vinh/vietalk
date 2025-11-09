@@ -3,11 +3,34 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@radix-ui/react-label'
+import { z } from 'zod'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+
+const signupSchema = z.object({
+    firstname: z.string().min(1, 'Tên bắt buộc phải có.'),
+    lastname: z.string().min(1, 'Họ bắt buộc phải có.'),
+    username: z.string().min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự.'),
+    email: z.email('Email không hợp lệ'),
+    password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự.'),
+})
+
+type SignupFormValues = z.infer<typeof signupSchema>
 
 export function SignupForm({
     className,
     ...props
 }: React.ComponentProps<'div'>) {
+    const {
+        register,
+        handleSubmit,
+        formState: { errors, isSubmitting },
+    } = useForm<SignupFormValues>({
+        resolver: zodResolver(signupSchema),
+    })
+
+    const onSubmit = async (data: SignupFormValues) => { }
+
     return (
         <div
             className={cn('font-inter flex flex-col gap-24', className)}
@@ -15,7 +38,10 @@ export function SignupForm({
         >
             <Card className="overflow-hidden p-0 border-border">
                 <CardContent className="grid p-0 md:grid-cols-2">
-                    <form className="p-24 md:p-32">
+                    <form
+                        className="p-24 md:p-32"
+                        onSubmit={handleSubmit(onSubmit)}
+                    >
                         <div className="flex flex-col gap-24">
                             <div className="flex flex-col items-center text-center gap-8">
                                 <a
@@ -45,7 +71,13 @@ export function SignupForm({
                                             type="text"
                                             id="lastname"
                                             placeholder="Họ"
+                                            {...register('firstname')}
                                         />
+                                        {errors.firstname && (
+                                            <p className="text-destructive text-sm">
+                                                {errors.firstname.message}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="space-y-2">
                                         <Label
@@ -58,7 +90,13 @@ export function SignupForm({
                                             type="text"
                                             id="firstname"
                                             placeholder="Tên"
+                                            {...register('lastname')}
                                         />
+                                        {errors.lastname && (
+                                            <p className="text-destructive text-sm">
+                                                {errors.lastname.message}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -74,7 +112,13 @@ export function SignupForm({
                                     type="text"
                                     id="username"
                                     placeholder="Tên đăng nhập"
+                                    {...register('username')}
                                 />
+                                {errors.username && (
+                                    <p className="text-destructive text-sm">
+                                        {errors.username.message}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="flex flex-col gap-12">
@@ -88,7 +132,13 @@ export function SignupForm({
                                     type="text"
                                     id="email"
                                     placeholder="Email"
+                                    {...register('email')}
                                 />
+                                {errors.email && (
+                                    <p className="text-destructive text-sm">
+                                        {errors.email.message}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="flex flex-col gap-12">
@@ -102,10 +152,20 @@ export function SignupForm({
                                     type="text"
                                     id="password"
                                     placeholder="Mật khẩu"
+                                    {...register('password')}
                                 />
+                                {errors.password && (
+                                    <p className="text-destructive text-sm">
+                                        {errors.password.message}
+                                    </p>
+                                )}
                             </div>
 
-                            <Button type="submit" className="w-full cursor-pointer">
+                            <Button
+                                type="submit"
+                                className="w-full cursor-pointer"
+                                disabled={isSubmitting}
+                            >
                                 Tạo tài khoản
                             </Button>
 
@@ -124,7 +184,7 @@ export function SignupForm({
                         <img
                             src="/placeholderSignUp.png"
                             alt="Image"
-                            className="absolute top-1/2 -translate-y-1/2 object-cover"
+                            className="w-[70%] absolute top-1/2 left-1/2 -translate-1/2 object-cover"
                         />
                     </div>
                 </CardContent>
