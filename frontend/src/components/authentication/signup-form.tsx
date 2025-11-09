@@ -6,6 +6,8 @@ import { Label } from '@radix-ui/react-label'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useAuthenticationStore } from '@/stores/use-auth-store'
+import { useNavigate } from 'react-router'
 
 const signupSchema = z.object({
     firstname: z.string().min(1, 'Tên bắt buộc phải có.'),
@@ -21,6 +23,8 @@ export function SignupForm({
     className,
     ...props
 }: React.ComponentProps<'div'>) {
+    const { signup } = useAuthenticationStore()
+    const navigate = useNavigate()
     const {
         register,
         handleSubmit,
@@ -29,7 +33,11 @@ export function SignupForm({
         resolver: zodResolver(signupSchema),
     })
 
-    const onSubmit = async (data: SignupFormValues) => { }
+    const onSubmit = async (data: SignupFormValues) => {
+        const { firstname, lastname, username, email, password } = data
+        await signup(username, password, email, firstname, lastname)
+        navigate('/signin')
+    }
 
     return (
         <div

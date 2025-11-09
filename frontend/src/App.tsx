@@ -1,7 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
-import SignIn from './pages/SignIn'
-import SignUp from './pages/SignUp'
-import Chat from './pages/Chat'
+import SignIn from './pages/signin'
+import SignUp from './pages/signup'
+import Chat from './pages/chat'
 import { Toaster } from 'sonner'
 
 const App = () => {

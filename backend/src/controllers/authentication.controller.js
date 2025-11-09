@@ -12,9 +12,9 @@ class AuthenticationController {
     static signup = async (req, res) => {
         try {
             // Lấy thông tin đăng ký
-            const { username, password, email, firstName, lastName } = req.body;
+            const { username, password, email, firstname, lastname } = req.body;
 
-            if (!username || !password || !email || !firstName || !lastName) {
+            if (!username || !password || !email || !firstname || !lastname) {
                 return res.status(400).json({ message: 'Không thể thiếu tên đăng nhập, mật khẩu, email, họ và tên.' });
             }
 
@@ -32,7 +32,7 @@ class AuthenticationController {
                 username,
                 hashedPassword,
                 email,
-                displayName: `${firstName} ${lastName}`,
+                displayName: `${firstname} ${lastname}`,
             });
 
             return res.sendStatus(204);
