@@ -10,14 +10,14 @@ export function SignupForm({
 }: React.ComponentProps<'div'>) {
     return (
         <div
-            className={cn('font-inter flex flex-col gap-6', className)}
+            className={cn('font-inter flex flex-col gap-24', className)}
             {...props}
         >
             <Card className="overflow-hidden p-0 border-border">
                 <CardContent className="grid p-0 md:grid-cols-2">
-                    <form className="p-6 md:p-8">
-                        <div className="flex flex-col gap-6">
-                            <div className="flex flex-col items-center text-center gap-2">
+                    <form className="p-24 md:p-32">
+                        <div className="flex flex-col gap-24">
+                            <div className="flex flex-col items-center text-center gap-8">
                                 <a
                                     href="/"
                                     className="mx-auto block w-fit text-center"
@@ -33,7 +33,7 @@ export function SignupForm({
                             </div>
 
                             <div className="flex">
-                                <div className="grid grid-cols-2 gap-3">
+                                <div className="grid grid-cols-2 gap-12">
                                     <div className="space-y-2">
                                         <Label
                                             htmlFor="lastname"
@@ -63,7 +63,7 @@ export function SignupForm({
                                 </div>
                             </div>
 
-                            <div className="flex flex-col gap-3">
+                            <div className="flex flex-col gap-12">
                                 <Label
                                     htmlFor="username"
                                     className="block text-sm"
@@ -77,7 +77,7 @@ export function SignupForm({
                                 />
                             </div>
 
-                            <div className="flex flex-col gap-3">
+                            <div className="flex flex-col gap-12">
                                 <Label
                                     htmlFor="email"
                                     className="block text-sm"
@@ -91,7 +91,7 @@ export function SignupForm({
                                 />
                             </div>
 
-                            <div className="flex flex-col gap-3">
+                            <div className="flex flex-col gap-12">
                                 <Label
                                     htmlFor="password"
                                     className="block text-sm"
@@ -105,7 +105,7 @@ export function SignupForm({
                                 />
                             </div>
 
-                            <Button type="submit" className="w-full">
+                            <Button type="submit" className="w-full cursor-pointer">
                                 Tạo tài khoản
                             </Button>
 
@@ -129,7 +129,7 @@ export function SignupForm({
                     </div>
                 </CardContent>
             </Card>
-            <div className="text-xs text-balance px-6 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offset-4">
+            <div className="text-xs text-balance px-24 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offset-4">
                 Bằng cách tiếp tục, bạn đồng ý với{' '}
                 <a href="#">Điều khoản dịch vụ</a> và{' '}
                 <a href="#">Chính sách bảo mật</a> của chúng tôi.
