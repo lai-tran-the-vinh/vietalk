@@ -41,7 +41,7 @@ export function SignupForm({
 
     return (
         <div
-            className={cn('font-inter flex flex-col gap-24', className)}
+            className={cn('font-roboto flex flex-col gap-24', className)}
             {...props}
         >
             <Card className="overflow-hidden p-0 border-none">
@@ -55,7 +55,7 @@ export function SignupForm({
                                 <h1 className="text-3xl font-bold">
                                     Đăng ký
                                 </h1>
-                                <p className="text-balance">
+                                <p className="text-balance text-gray-500">
                                     Chào bạn, hãy đăng ký để bắt đầu!
                                 </p>
                             </div>
