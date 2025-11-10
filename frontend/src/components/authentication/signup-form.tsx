@@ -44,7 +44,7 @@ export function SignupForm({
             className={cn('font-inter flex flex-col gap-24', className)}
             {...props}
         >
-            <Card className="overflow-hidden p-0 border-border">
+            <Card className="overflow-hidden p-0 border-none">
                 <CardContent className="grid p-0 md:grid-cols-2">
                     <form
                         className="p-24 md:p-32"
@@ -52,17 +52,11 @@ export function SignupForm({
                     >
                         <div className="flex flex-col gap-24">
                             <div className="flex flex-col items-center text-center gap-8">
-                                <a
-                                    href="/"
-                                    className="mx-auto block w-fit text-center"
-                                >
-                                    <img src="/logo.svg" alt="Logo" />
-                                </a>
-                                <h1 className="text-2xl font-bold">
-                                    Tạo tài khoản Vietalk
+                                <h1 className="text-3xl font-bold">
+                                    Đăng ký
                                 </h1>
-                                <p className="text-muted-foreground text-balance">
-                                    Chào mừng bạn, hãy đăng ký để bắt đầu
+                                <p className="text-balance">
+                                    Chào bạn, hãy đăng ký để bắt đầu!
                                 </p>
                             </div>
 
@@ -110,63 +104,69 @@ export function SignupForm({
                             </div>
 
                             <div className="flex flex-col gap-12">
-                                <Label
-                                    htmlFor="username"
-                                    className="block text-sm"
-                                >
-                                    Tên đăng nhập
-                                </Label>
-                                <Input
-                                    type="text"
-                                    id="username"
-                                    placeholder="Tên đăng nhập"
-                                    {...register('username')}
-                                />
-                                {errors.username && (
-                                    <p className="text-destructive text-sm">
-                                        {errors.username.message}
-                                    </p>
-                                )}
+                                <div className="space-y-2">
+                                    <Label
+                                        htmlFor="username"
+                                        className="block text-sm"
+                                    >
+                                        Tên đăng nhập
+                                    </Label>
+                                    <Input
+                                        type="text"
+                                        id="username"
+                                        placeholder="Tên đăng nhập"
+                                        {...register('username')}
+                                    />
+                                    {errors.username && (
+                                        <p className="text-destructive text-sm">
+                                            {errors.username.message}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="flex flex-col gap-12">
-                                <Label
-                                    htmlFor="email"
-                                    className="block text-sm"
-                                >
-                                    Email
-                                </Label>
-                                <Input
-                                    type="text"
-                                    id="email"
-                                    placeholder="Email"
-                                    {...register('email')}
-                                />
-                                {errors.email && (
-                                    <p className="text-destructive text-sm">
-                                        {errors.email.message}
-                                    </p>
-                                )}
+                                <div className="space-y-2">
+                                    <Label
+                                        htmlFor="email"
+                                        className="block text-sm"
+                                    >
+                                        Email
+                                    </Label>
+                                    <Input
+                                        type="text"
+                                        id="email"
+                                        placeholder="Email"
+                                        {...register('email')}
+                                    />
+                                    {errors.email && (
+                                        <p className="text-destructive text-sm">
+                                            {errors.email.message}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="flex flex-col gap-12">
-                                <Label
-                                    htmlFor="password"
-                                    className="block text-sm"
-                                >
-                                    Mật khẩu
-                                </Label>
-                                <Input
-                                    type="text"
-                                    id="password"
-                                    placeholder="Mật khẩu"
-                                    {...register('password')}
-                                />
-                                {errors.password && (
-                                    <p className="text-destructive text-sm">
-                                        {errors.password.message}
-                                    </p>
-                                )}
+                                <div className="space-y-2">
+                                    <Label
+                                        htmlFor="password"
+                                        className="block text-sm"
+                                    >
+                                        Mật khẩu
+                                    </Label>
+                                    <Input
+                                        type="text"
+                                        id="password"
+                                        placeholder="Mật khẩu"
+                                        {...register('password')}
+                                    />
+                                    {errors.password && (
+                                        <p className="text-destructive text-sm">
+                                            {errors.password.message}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
 
                             <Button
@@ -188,7 +188,7 @@ export function SignupForm({
                             </div>
                         </div>
                     </form>
-                    <div className="bg-muted relative hidden md:block">
+                    <div className="relative hidden md:block">
                         <img
                             src="/placeholderSignUp.png"
                             alt="Image"
