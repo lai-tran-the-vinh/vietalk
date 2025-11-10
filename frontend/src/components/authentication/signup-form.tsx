@@ -197,7 +197,7 @@ export function SignupForm({
                     </div>
                 </CardContent>
             </Card>
-            <div className="text-xs text-balance px-24 text-center *:[a]:hover:text-primary text-muted-foreground *:[a]:underline *:[a]:underline-offset-4">
+            <div className="text-xs text-balance px-24 text-center *:[a]:hover:text-primary *:[a]:underline *:[a]:underline-offset-4">
                 Bằng cách tiếp tục, bạn đồng ý với{' '}
                 <a href="#">Điều khoản dịch vụ</a> và{' '}
                 <a href="#">Chính sách bảo mật</a> của chúng tôi.
