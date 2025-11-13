@@ -1,32 +1,40 @@
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@radix-ui/react-label'
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@radix-ui/react-label';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { useAuthenticationStore } from '@/stores/authentication.store';
+import { useNavigate } from 'react-router';
 
 const signinSchema = z.object({
     username: z.string().min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự.'),
     password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự.'),
-})
+});
 
-type SigninFormValues = z.infer<typeof signinSchema>
+type SigninFormValues = z.infer<typeof signinSchema>;
 
 export function SigninForm({
     className,
     ...props
 }: React.ComponentProps<'div'>) {
+    const navigate = useNavigate();
+    const { signin } = useAuthenticationStore();
     const {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<SigninFormValues>({
         resolver: zodResolver(signinSchema),
-    })
+    });
 
-    const onSubmit = async (data: SigninFormValues) => {}
+    const onSubmit = async (data: SigninFormValues) => {
+        const { username, password } = data;
+        await signin(username, password);
+        navigate('/');
+    };
 
     return (
         <div
@@ -129,5 +137,5 @@ export function SigninForm({
                 <a href="#">Chính sách bảo mật</a> của chúng tôi.
             </div>
         </div>
-    )
+    );
 }

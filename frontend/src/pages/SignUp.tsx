@@ -1,4 +1,4 @@
-import { SignupForm } from '@/components/authentication/signup-form'
+import { SignupForm } from '@/components/authentication/signup-form';
 
 const SignUp = () => {
     return (
@@ -7,7 +7,7 @@ const SignUp = () => {
                 <SignupForm />
             </div>
         </div>
-    )
-}
+    );
+};
 
-export default SignUp
+export default SignUp;

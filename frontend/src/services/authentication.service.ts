@@ -1,4 +1,4 @@
-import api from '@/lib/axios'
+import api from '@/lib/axios';
 
 class AuthenticationService {
     static signup = async (
@@ -18,10 +18,27 @@ class AuthenticationService {
                 lastname,
             },
             { withCredentials: true }
-        )
+        );
 
         return response.data;
-    }
+    };
+
+    static signin = async (username: string, password: string) => {
+        const response = await api.post(
+            '/authentication/signin',
+            { username, password },
+            { withCredentials: true }
+        );
+        return response.data;
+    };
+
+    static signout = async () => {
+        return api.post(
+            '/authentication/signout',
+            {},
+            { withCredentials: true }
+        );
+    };
 }
 
-export default AuthenticationService
+export default AuthenticationService;

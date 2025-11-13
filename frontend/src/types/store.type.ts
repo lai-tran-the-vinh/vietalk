@@ -1,9 +1,11 @@
-import type { User } from './user.type'
+import type { User } from './user.type';
 
 export interface AuthenticationState {
-    accessToken: string | null
-    user: User | null
-    loading: boolean
+    accessToken: string | null;
+    user: User | null;
+    loading: boolean;
+
+    clearState: () => void;
 
     signup: (
         username: string,
@@ -11,5 +13,9 @@ export interface AuthenticationState {
         email: string,
         firstname: string,
         lastname: string
-    ) => Promise<void>
+    ) => Promise<void>;
+
+    signin: (username: string, password: string) => Promise<void>;
+
+    signout: () => Promise<void>;
 }

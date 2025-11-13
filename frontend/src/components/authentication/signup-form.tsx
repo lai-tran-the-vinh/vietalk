@@ -1,13 +1,13 @@
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@radix-ui/react-label'
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { useAuthenticationStore } from '@/stores/use-auth-store'
-import { useNavigate } from 'react-router'
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@radix-ui/react-label';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { useAuthenticationStore } from '@/stores/authentication.store';
+import { useNavigate } from 'react-router';
 
 const signupSchema = z.object({
     firstname: z.string().min(1, 'Tên bắt buộc phải có.'),
@@ -15,29 +15,29 @@ const signupSchema = z.object({
     username: z.string().min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự.'),
     email: z.email('Email không hợp lệ'),
     password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự.'),
-})
+});
 
-type SignupFormValues = z.infer<typeof signupSchema>
+type SignupFormValues = z.infer<typeof signupSchema>;
 
 export function SignupForm({
     className,
     ...props
 }: React.ComponentProps<'div'>) {
-    const { signup } = useAuthenticationStore()
-    const navigate = useNavigate()
+    const { signup } = useAuthenticationStore();
+    const navigate = useNavigate();
     const {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<SignupFormValues>({
         resolver: zodResolver(signupSchema),
-    })
+    });
 
     const onSubmit = async (data: SignupFormValues) => {
-        const { firstname, lastname, username, email, password } = data
-        await signup(username, password, email, firstname, lastname)
-        navigate('/signin')
-    }
+        const { firstname, lastname, username, email, password } = data;
+        await signup(username, password, email, firstname, lastname);
+        navigate('/signin');
+    };
 
     return (
         <div
@@ -52,9 +52,7 @@ export function SignupForm({
                     >
                         <div className="flex flex-col gap-24">
                             <div className="flex flex-col items-center text-center gap-8">
-                                <h1 className="text-3xl font-bold">
-                                    Đăng ký
-                                </h1>
+                                <h1 className="text-3xl font-bold">Đăng ký</h1>
                                 <p className="text-balance text-gray-500">
                                     Chào bạn, hãy đăng ký để bắt đầu!
                                 </p>
@@ -203,5 +201,5 @@ export function SignupForm({
                 <a href="#">Chính sách bảo mật</a> của chúng tôi.
             </div>
         </div>
-    )
+    );
 }
