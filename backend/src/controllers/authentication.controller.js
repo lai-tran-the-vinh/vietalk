@@ -27,7 +27,7 @@ class AuthenticationController {
             // Mã hóa mật khẩu
             const hashedPassword = await bcrypt.hash(password, 10);
 
-            // Tạp nguời dùng mới
+            // Tạo nguời dùng mới
             await User.create({
                 username,
                 hashedPassword,
@@ -112,6 +112,37 @@ class AuthenticationController {
             return res.status(500).json({ message: 'Lỗi hệ thống' });
         }
     };
+
+    // [POST] /authentication/refresh
+    static refreshToken = async (req, res) => {
+        try {
+            // Lấy refresh token từ cookie
+            const token = req.cookies.refreshToken
+            if (!token) {
+                return res.status(401).json({ message: 'Token không tồn tại.' })
+            }
+
+            // So sánh với refresh token trong cơ sở dữ liệu
+            const session = await Session.findOne({ refreshToken: token })
+            if (!session) {
+                return res.status(403).json({ message: 'Token không hợp lệ hoặc đã hết hạn.' })
+            }
+
+            // Kiểm tra token hết hạn chưa
+            if (session.expiresAt < new Date()) {
+                return res.status(403).json({ message: 'Token đã hết hạn.' })
+            }
+
+            // Tạo access token mới
+            const accessToken = jwt.sign({ userId: session.userId }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: ACCESS_TOKEN_TTL })
+
+            // Trả token mới về cho người dùng
+            return res.status(200).json({ accessToken })
+        } catch (error) {
+            console.error(error)
+            return res.status(500)
+        }
+    }
 };
 
 export default AuthenticationController;

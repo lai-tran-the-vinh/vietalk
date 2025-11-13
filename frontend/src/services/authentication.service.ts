@@ -39,6 +39,15 @@ class AuthenticationService {
             { withCredentials: true }
         );
     };
+
+    static refresh = async () => {
+        const response = await api.post(
+            '/authentication/refresh',
+            {},
+            { withCredentials: true }
+        );
+        return response.data.accessToken;
+    };
 }
 
 export default AuthenticationService;

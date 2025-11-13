@@ -18,4 +18,8 @@ export interface AuthenticationState {
     signin: (username: string, password: string) => Promise<void>;
 
     signout: () => Promise<void>;
+
+    getUserInformation: () => Promise<void>;
+
+    refresh: () => Promise<void>;
 }

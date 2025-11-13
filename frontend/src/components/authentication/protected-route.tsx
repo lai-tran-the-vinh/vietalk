@@ -1,16 +1,44 @@
-import { Navigate, Outlet } from 'react-router'
-import { useAuthenticationStore } from '@/stores/authentication.store'
+import { Navigate, Outlet } from 'react-router';
+import { useAuthenticationStore } from '@/stores/authentication.store';
+import { useEffect, useState } from 'react';
 
 const ProtectedRoute = () => {
-    const { accessToken, user, loading } = useAuthenticationStore()
+    const { accessToken, user, loading, refresh, getUserInformation } =
+        useAuthenticationStore();
 
-    if (!accessToken) {
-        return <Navigate to='/signin' replace />
+    // Xác định ứng dụng có đang ở trạng thái khởi động hay không?
+    const [starting, setStarting] = useState<boolean>(true);
+
+    const init = async () => {
+        // Có thể xảy ra khi làm mới trang
+        if (!accessToken) {
+            await refresh();
+        }
+
+        if (accessToken && !user) {
+            await getUserInformation();
+        }
+
+        setStarting(false);
+    };
+
+    useEffect(() => {
+        init();
+    }, []);
+
+    if (starting || loading) {
+        return (
+            <div className="flex h-screen items-center justify-center">
+                Đang tải trang...
+            </div>
+        );
     }
 
-    return (
-        <Outlet></Outlet>
-    )
-}
+    if (!accessToken) {
+        return <Navigate to="/signin" replace />;
+    }
 
-export default ProtectedRoute
+    return <Outlet></Outlet>;
+};
+
+export default ProtectedRoute;
