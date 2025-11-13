@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import AuthenticationService from '@/services/authentication.service.ts';
-import type { AuthenticationState } from '@/types/store.type.ts';
+import type { AuthenticationState } from '@/types/authentication.type';
 
 export const useAuthenticationStore = create<AuthenticationState>(
     (set, get) => ({
