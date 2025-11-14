@@ -10,6 +10,10 @@ export const useAuthenticationStore = create<AuthenticationState>(
         user: null,
         loading: false,
 
+        setAccessToken: (accessToken: string) => {
+            set({ accessToken });
+        },
+
         clearState: () => {
             set({ accessToken: null, user: null, loading: false });
         },
@@ -46,7 +50,7 @@ export const useAuthenticationStore = create<AuthenticationState>(
                     username,
                     password
                 );
-                set({ accessToken });
+                get().setAccessToken(accessToken);
                 await get().getUserInformation();
                 toast.success('Chào mừng bạn quay lại với Vietalk.');
             } catch (error) {
@@ -87,7 +91,7 @@ export const useAuthenticationStore = create<AuthenticationState>(
                 set({ loading: true });
                 const { user, getUserInformation } = get();
                 const accessToken = await AuthenticationService.refresh();
-                set({ accessToken });
+                get().setAccessToken(accessToken);
                 if (!user) {
                     getUserInformation();
                 }

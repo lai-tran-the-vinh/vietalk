@@ -8,6 +8,10 @@ class UserController {
             return res.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     }
+
+    static test = async (req, res) => {
+        return res.sendStatus(204)
+    }
 };
 
 export default UserController;
