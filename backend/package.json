@@ -2,14 +2,13 @@
     "name": "backend",
     "version": "1.0.0",
     "description": "",
-    "main": "src/server.js",
+    "main": "src/index.ts",
     "scripts": {
         "dev": "nodemon",
         "build": "tsc",
         "format": "prettier . --write",
         "start": "node dist/app.js"
     },
-    "type": "module",
     "keywords": [],
     "author": "",
     "license": "ISC",

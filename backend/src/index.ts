@@ -2,9 +2,9 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
 import cookiesParser from 'cookie-parser';
-import route from './routes/index.route.js';
-import connectToDatabase from './helpers/database.helper.js';
-import { UserInterface } from './interfaces/user.interface.js';
+import route from './routes/index.route';
+import connectToDatabase from './helpers/database.helper';
+import { UserInterface } from './interfaces/user.interface';
 dotenv.config();
 
 const app = express();
