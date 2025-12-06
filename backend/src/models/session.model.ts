@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { SessionInterface } from '../interfaces/session.interface';
+import SessionInterface from '../interfaces/session.interface';
 
 const sessionSchema = new mongoose.Schema<SessionInterface>(
     {

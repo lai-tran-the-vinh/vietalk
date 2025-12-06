@@ -1,6 +1,6 @@
 import { Document } from 'mongoose';
 
-export interface UserInterface extends Document {
+interface UserInterface extends Document {
     username: string;
     hashedPassword: string;
     email: string;
@@ -12,3 +12,5 @@ export interface UserInterface extends Document {
     createdAt: Date;
     updatedAt: Date;
 }
+
+export default UserInterface;

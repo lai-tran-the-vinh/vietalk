@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { UserInterface } from '../interfaces/user.interface';
+import UserInterface from '../interfaces/user.interface';
 
 const userSchema = new mongoose.Schema<UserInterface>(
     {

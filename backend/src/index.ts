@@ -4,7 +4,7 @@ import express from 'express';
 import cookiesParser from 'cookie-parser';
 import route from './routes/index.route';
 import connectToDatabase from './helpers/database.helper';
-import { UserInterface } from './interfaces/user.interface';
+import UserInterface from './interfaces/user.interface';
 dotenv.config();
 
 const app = express();
