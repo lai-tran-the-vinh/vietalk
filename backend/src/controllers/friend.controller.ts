@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
-import FriendModel from '../models/friend.model';
 import UserModel from '../models/user.model';
-import FriendRequestInterface from '../interfaces/friend-request.interface';
+import FriendModel from '../models/friend.model';
+import UserInterface from '../interfaces/user.interface';
 import FriendRequestModel from '../models/friend-request.model';
+import FriendRequestInterface from '../interfaces/friend-request.interface';
 
 class FriendController {
     static sendFriendRequest = async (request: Request, response: Response) => {
@@ -11,13 +12,18 @@ class FriendController {
             const from = request.user?._id;
 
             if (from === to) {
-                return response.status(400).json({ message: 'Bạn không thể gửi lời mời kết bạn cho chính mình.' });
+                return response.status(400).json({
+                    message:
+                        'Bạn không thể gửi lời mời kết bạn cho chính mình.',
+                });
             }
 
             const userExist = await UserModel.exists({ _id: to });
 
             if (!userExist) {
-                return response.status(404).json({ message: 'Người dùng không tồn tại.' });
+                return response
+                    .status(404)
+                    .json({ message: 'Người dùng không tồn tại.' });
             }
 
             let userA = from?.toString();
@@ -34,44 +40,116 @@ class FriendController {
                 FriendRequestModel.findOne({
                     $or: [
                         { from, to },
-                        { from: to, to: from }
-                    ]
-                })
+                        { from: to, to: from },
+                    ],
+                }),
             ]);
 
             if (alreadyFriend) {
-                return response.status(400).json({ message: 'Bạn đã là bạn bè với người dùng này.' });
+                return response
+                    .status(400)
+                    .json({ message: 'Bạn đã là bạn bè với người dùng này.' });
             }
 
             if (existingRequest) {
-                return response.status(400).json({ message: 'Đã có lời mời kết bạn đang chờ xử lý giữa hai người dùng.' });
+                return response.status(400).json({
+                    message:
+                        'Đã có lời mời kết bạn đang chờ xử lý giữa hai người dùng.',
+                });
             }
 
-            const friendRequest: FriendRequestInterface = await FriendRequestModel.create({
-                from,
-                to,
-                message,
-            });
+            const friendRequest: FriendRequestInterface =
+                await FriendRequestModel.create({
+                    from,
+                    to,
+                    message,
+                });
 
-            return response.status(201).json({ message: 'Đã gửi lời mời kết bạn.', friendRequest });
+            return response
+                .status(201)
+                .json({ message: 'Đã gửi lời mời kết bạn.', friendRequest });
         } catch (error) {
             console.error('Lỗi khi gửi yêu cầu kết bạn:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
 
-    static acceptFriendRequest = async (request: Request, response: Response) => {
+    static acceptFriendRequest = async (
+        request: Request,
+        response: Response
+    ) => {
         try {
+            const { requestId } = request.params;
+            const userId = request.user?._id;
+            const requestData = await FriendRequestModel.findById(requestId);
 
+            if (!requestData) {
+                return response
+                    .status(404)
+                    .json({ message: 'Yêu cầu kết bạn không tồn tại.' });
+            }
+
+            if (requestData.to.toString() !== userId?.toString()) {
+                return response.status(403).json({
+                    message: 'Bạn không có quyền chấp nhận yêu cầu này.',
+                });
+            }
+
+            const friend = await FriendModel.create({
+                userA: requestData.from,
+                userB: requestData.to,
+            });
+
+            await FriendRequestModel.findByIdAndDelete(requestId);
+
+            const fromUser = (await UserModel.findById(requestData.from)
+                .select('_id displayName avatarUrl')
+                .lean()) as Partial<UserInterface> | null;
+
+            if (!fromUser) {
+                return response
+                    .status(404)
+                    .json({ message: 'Người dùng không tồn tại.' });
+            }
+
+            return response.status(200).json({
+                message: 'Đã chấp nhận lời mời kết bạn.',
+                newFriend: {
+                    _id: fromUser._id,
+                    displayName: fromUser.displayName,
+                    avatarUrl: fromUser.avatarUrl,
+                },
+            });
         } catch (error) {
             console.error('Lỗi khi chấp nhận lời mời kết bạn:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
 
-    static declineFriendRequest = async (request: Request, response: Response) => {
+    static declineFriendRequest = async (
+        request: Request,
+        response: Response
+    ) => {
         try {
+            const { requestId } = request.params;
+            const userId = request.user?._id;
+            const requestData = await FriendRequestModel.findById(requestId);
 
+            if (!requestData) {
+                return response
+                    .status(404)
+                    .json({ message: 'Yêu cầu kết bạn không tồn tại.' });
+            }
+
+            if (requestData.to.toString() !== userId?.toString()) {
+                return response.status(403).json({
+                    message: 'Bạn không có quyền từ chối yêu cầu này.',
+                });
+            }
+
+            await FriendRequestModel.findByIdAndDelete(requestId);
+
+            return response.status(204);
         } catch (error) {
             console.error('Lỗi khi từ chối lời mời kết bạn:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
@@ -80,16 +158,17 @@ class FriendController {
 
     static getAllFriends = async (request: Request, response: Response) => {
         try {
-
         } catch (error) {
             console.error('Lỗi khi lấy danh sách bạn bè:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
 
-    static getAllFriendRequests = async (request: Request, response: Response) => {
+    static getAllFriendRequests = async (
+        request: Request,
+        response: Response
+    ) => {
         try {
-
         } catch (error) {
             console.error('Lỗi khi lấy danh sách yêu cầu kết bạn:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });

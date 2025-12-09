@@ -13,10 +13,12 @@ class AuthenticationController {
     static signup = async (request: Request, response: Response) => {
         try {
             // Lấy thông tin đăng ký
-            const { username, password, email, firstname, lastname } =
+            const { username, password, email, firstName, lastName } =
                 request.body;
 
-            if (!username || !password || !email || !firstname || !lastname) {
+            console.log(request.body);
+
+            if (!username || !password || !email || !firstName || !lastName) {
                 return response.status(400).json({
                     message:
                         'Không thể thiếu tên đăng nhập, mật khẩu, email, họ và tên.',
@@ -39,7 +41,7 @@ class AuthenticationController {
                 username,
                 hashedPassword,
                 email,
-                displayName: `${firstname} ${lastname}`,
+                displayName: `${firstName} ${lastName}`,
             });
 
             return response.sendStatus(204);

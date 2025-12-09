@@ -1,6 +1,7 @@
-import { Document } from 'mongoose';
+import mongoose, { Document } from 'mongoose';
 
 interface UserInterface extends Document {
+    _id: string | mongoose.Types.ObjectId;
     username: string;
     hashedPassword: string;
     email: string;

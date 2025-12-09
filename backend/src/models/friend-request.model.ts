@@ -15,14 +15,14 @@ const friendRequestSchema = new mongoose.Schema(
         message: {
             type: String,
             maxlength: 300,
-        }
+        },
     },
     { timestamps: true }
 );
 
 friendRequestSchema.index({ from: 1, to: 1 }, { unique: true });
-friendRequestSchema.index({ from: 1 })
-friendRequestSchema.index({ to: 1 })
+friendRequestSchema.index({ from: 1 });
+friendRequestSchema.index({ to: 1 });
 
 const FriendRequestModel =
     mongoose.models.FriendRequestModel ||
