@@ -1,7 +1,8 @@
-import authenticationRoute from './authentication.route';
+import userRouter from './user.route';
 import { Application } from 'express';
-import userRoute from './user.route';
-import friendRoute from './friend.route';
+import friendRouter from './friend.route';
+import messageRouter from './message.route';
+import authenticationRoute from './authentication.route';
 import protectedRoute from '../middlewares/authorization.middleware';
 
 const route = (app: Application) => {
@@ -10,8 +11,9 @@ const route = (app: Application) => {
 
     // Đường dẫn yêu cầu xác thực
     app.use(protectedRoute);
-    app.use('/api/user', userRoute);
-    app.use('/api/friend', friendRoute);
+    app.use('/api/user', userRouter);
+    app.use('/api/friend', friendRouter);
+    app.use('/api/message', messageRouter);
 };
 
 export default route;
