@@ -1,11 +1,11 @@
-import UserModel from '../models/user.model';
-import Session from '../models/session.model';
+import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import crypto from 'crypto';
 import { Request, Response } from 'express';
+import UserModel from '../models/user.model';
+import Session from '../models/session.model';
 
-const ACCESS_TOKEN_TTL = '30s';
+const ACCESS_TOKEN_TTL = '1000s';
 const REFRESH_TOKEN_TTL = 14 * 24 * 60 * 60 * 1000; // 14 ngày theo mili giây
 
 class AuthenticationController {

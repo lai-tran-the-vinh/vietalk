@@ -6,6 +6,7 @@ import FriendRequestModel from '../models/friend-request.model';
 import FriendRequestInterface from '../interfaces/friend-request.interface';
 
 class FriendController {
+    // [POST] /api/friend/request
     static sendFriendRequest = async (request: Request, response: Response) => {
         try {
             const { to, message } = request.body;
@@ -74,6 +75,7 @@ class FriendController {
         }
     };
 
+    // [POST] /api/friend/request/:requestId/accept
     static acceptFriendRequest = async (
         request: Request,
         response: Response
@@ -126,6 +128,7 @@ class FriendController {
         }
     };
 
+    // [POST] /api/friend/request/:requestId/decline
     static declineFriendRequest = async (
         request: Request,
         response: Response
@@ -156,19 +159,57 @@ class FriendController {
         }
     };
 
+    // [GET] /api/friend
     static getAllFriends = async (request: Request, response: Response) => {
         try {
+            const userId = request.user?._id;
+
+            const friendShips = await FriendModel.find({
+                $or: [{ userA: userId }, { userB: userId }],
+            })
+                .populate('userA userB', '_id displayName avatarUrl')
+                .lean();
+
+            if (friendShips.length === 0) {
+                return response.status(200).json({ friends: [] });
+            }
+
+            const friends = friendShips.map((friendShip) => {
+                const friend =
+                    friendShip.userA._id.toString() === userId?.toString()
+                        ? friendShip.userB
+                        : friendShip.userA;
+                return friend;
+            });
+
+            return response.status(200).json({ friends });
         } catch (error) {
             console.error('Lỗi khi lấy danh sách bạn bè:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
 
+    // [GET] /api/friend/requests
     static getAllFriendRequests = async (
         request: Request,
         response: Response
     ) => {
         try {
+            const userId = request.user?._id;
+            const populateFields = '_id username displayName avatarUrl';
+            const [sent, received] = await Promise.all([
+                FriendRequestModel.find({ from: userId })
+                    .populate('to', populateFields)
+                    .lean(),
+                FriendRequestModel.find({ to: userId })
+                    .populate('from', populateFields)
+                    .lean(),
+            ]);
+
+            return response.status(200).json({
+                sent,
+                received,
+            });
         } catch (error) {
             console.error('Lỗi khi lấy danh sách yêu cầu kết bạn:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
