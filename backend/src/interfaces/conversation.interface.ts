@@ -1,10 +1,8 @@
 import mongoose, { Document } from 'mongoose';
 
 interface ParticipantInterface {
-    _id: String;
-    content: String;
-    senderId: mongoose.Types.ObjectId;
-    createdAt: Date;
+    userId: String;
+    joinedAt: Date;
 }
 
 interface GroupInterface {

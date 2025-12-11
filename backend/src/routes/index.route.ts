@@ -2,6 +2,7 @@ import userRouter from './user.route';
 import { Application } from 'express';
 import friendRouter from './friend.route';
 import messageRouter from './message.route';
+import conversationRouter from './conversation.route';
 import authenticationRoute from './authentication.route';
 import protectedRoute from '../middlewares/authorization.middleware';
 
@@ -14,6 +15,7 @@ const route = (app: Application) => {
     app.use('/api/user', userRouter);
     app.use('/api/friend', friendRouter);
     app.use('/api/message', messageRouter);
+    app.use('/api/conversation', conversationRouter);
 };
 
 export default route;
