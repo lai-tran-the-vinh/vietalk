@@ -1,16 +1,16 @@
 import mongoose, { Document } from 'mongoose';
 
-interface ParticipantInterface {
+export interface ParticipantInterface {
     userId: String;
     joinedAt: Date;
 }
 
-interface GroupInterface {
+export interface GroupInterface {
     name: String;
     createdBy: mongoose.Types.ObjectId;
 }
 
-interface LastMessageInterface {
+export interface LastMessageInterface {
     _id: String;
     content: String;
     senderId: mongoose.Types.ObjectId;

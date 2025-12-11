@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import MessageModel from '../models/message.model';
 import ConversationModel from '../models/conversation.model';
+import { ParticipantInterface } from '../interfaces/conversation.interface';
+import UserInterface from '../interfaces/user.interface';
 
 class ConversationController {
     static createConversation = async (
@@ -80,7 +82,10 @@ class ConversationController {
                     select: 'displayName avatarUrl',
                 },
                 { path: 'seenBy', select: 'displayName avatarUrl' },
-                { path: 'lastMessage.senderId', select: 'displayName avatarUrl' }
+                {
+                    path: 'lastMessage.senderId',
+                    select: 'displayName avatarUrl',
+                },
             ]);
 
             return response.status(201).json({ conversation });
@@ -95,6 +100,42 @@ class ConversationController {
         response: Response
     ) => {
         try {
+            const userId = request.user?._id;
+            const conversations = await ConversationModel.find({
+                'participants.userId': userId,
+            })
+                .sort({ lastMessageAt: -1, updatedAt: -1 })
+                .populate([
+                    {
+                        path: 'participants.userId',
+                        select: 'displayName avatarUrl',
+                    },
+                    { path: 'seenBy', select: 'displayName avatarUrl' },
+                    {
+                        path: 'lastMessage.senderId',
+                        select: 'displayName avatarUrl',
+                    },
+                ]);
+
+            const formatted = conversations.map((conversation) => {
+                const participants = (conversation.participants || []).map(
+                    (participant: any) => {
+                        return {
+                            _id: participant.userId?._id,
+                            displayName: participant.userId?.displayName,
+                            avatarUrl: participant.userId?.avatarUrl ?? null,
+                            joinedAt: participant.joinedAt,
+                        };
+                    }
+                );
+                return {
+                    ...conversation.toObject(),
+                    unreadCount: conversation.unreadCount || {},
+                    participants,
+                };
+            });
+
+            return response.status(200).json({ conversations: formatted });
         } catch (error) {
             console.error('Lỗi khi lấy thông tin cuộc hội thoại:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });

@@ -20,11 +20,14 @@ const verifyFriendship = async (
                 .status(400)
                 .json({ message: 'Cần cung cấp recipientId hoặc memberIds.' });
         }
-        
+
         if (recipientId) {
             if (userId) {
                 const [userAId, userBId] = pair(userId, recipientId);
-                const isFriend = await FriendModel.findOne({ userAId, userBId });
+                const isFriend = await FriendModel.findOne({
+                    userA: userAId,
+                    userB: userBId,
+                });
 
                 if (!isFriend) {
                     return response
@@ -38,7 +41,10 @@ const verifyFriendship = async (
         const isMembersAreFriend = memberIds.map(async (memberId: string) => {
             if (userId) {
                 const [userAId, userBId] = pair(userId, memberId);
-                const isFriend = await FriendModel.findOne({ userAId, userBId });
+                const isFriend = await FriendModel.findOne({
+                    userA: userAId,
+                    userB: userBId,
+                });
                 return isFriend ? null : memberId;
             }
         });
