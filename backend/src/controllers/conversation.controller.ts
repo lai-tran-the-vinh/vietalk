@@ -147,6 +147,29 @@ class ConversationController {
         response: Response
     ) => {
         try {
+            const { conversationId } = request.params;
+            const { limit = 50, cursor } = request.query;
+            const query = { conversationId };
+
+            if (cursor) {
+                (query as any).createdAt = { $lt: new Date(cursor as string) };
+            }
+
+            let messages = await MessageModel.find(query)
+                .sort({ createdAt: -1 })
+                .limit(Number(limit) + 1);
+
+            let nextCursor = null;
+
+            if (messages.length > Number(limit)) {
+                const nextMessage = messages[messages.length - 1];
+                nextCursor = nextMessage?.createdAt.toISOString() || null;
+                messages.pop();
+            }
+
+            messages = messages.reverse();
+
+            return response.status(200).json({ messages, nextCursor });
         } catch (error) {
             console.error('Lỗi khi lấy thông tin cuộc hội thoại:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
