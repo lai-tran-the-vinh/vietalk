@@ -21,14 +21,14 @@ const SigninForm = ({
     };
 
     return (
-        <Card {...props}>
-            <Typography.Title level={3} className="mb-0!">
+        <Card {...props} className='rounded-xl! border-none!'>
+            <Typography.Title level={3} className="mb-4!">
                 Đăng nhập
             </Typography.Title>
             <Typography.Text className="block! mb-10!">
                 Chào mừng bạn trở lại! Vui lòng đăng nhập vào tài khoản của bạn.
             </Typography.Text>
-            <Form form={form} name='Đăng nhập' title='Đăng nhập' layout='vertical' onFinish={onFinish} className="p-24 md:p-32">
+            <Form form={form} layout='vertical' onFinish={onFinish} className="p-24 md:p-32">
                 <Form.Item
                     name='username'
                     label="Tên đăng nhập"
@@ -40,7 +40,7 @@ const SigninForm = ({
                         },
                     ]}
                 >
-                    <Input placeholder="Tên đăng nhập" />
+                    <Input placeholder="Tên đăng nhập" className='h-40!' />
                 </Form.Item>
 
                 <Form.Item
@@ -54,13 +54,14 @@ const SigninForm = ({
                         },
                     ]}
                 >
-                    <Input placeholder="Mật khẩu" type='password' />
+                    <Input placeholder="Mật khẩu" className='h-40!' type='password' />
                 </Form.Item>
 
                 <Form.Item>
                     <Button
                         htmlType='submit'
                         type='primary'
+                        className='h-40! mt-10! shadow-none! w-full!'
                     >
                         Đăng nhập
                     </Button>
@@ -71,20 +72,11 @@ const SigninForm = ({
                 Chưa có tài khoản{' '}
                 <a
                     href="/signup"
-                    className="underline underline-offset-4"
+                    className="underline text-primary! underline-offset-4"
                 >
                     Đăng ký
                 </a>
             </div>
-
-
-            {/* <div className="bg-muted relative hidden md:block">
-                    <img
-                        src="/placeholder.png"
-                        alt="Image"
-                        className="w-[70%] absolute top-1/2 left-1/2 -translate-1/2 object-cover"
-                    />
-                </div> */}
         </Card>
     );
 }
