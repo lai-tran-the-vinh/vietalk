@@ -13,8 +13,8 @@ export interface AuthenticationState {
         username: string,
         password: string,
         email: string,
-        firstname: string,
-        lastname: string
+        firstName: string,
+        lastName: string
     ) => Promise<void>;
 
     signin: (username: string, password: string) => Promise<void>;

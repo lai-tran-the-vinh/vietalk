@@ -5,8 +5,8 @@ class AuthenticationService {
         username: string,
         password: string,
         email: string,
-        firstname: string,
-        lastname: string
+        firstName: string,
+        lastName: string
     ) => {
         const response = await api.post(
             '/authentication/signup',
@@ -14,8 +14,8 @@ class AuthenticationService {
                 username,
                 password,
                 email,
-                firstname,
-                lastname,
+                firstName,
+                lastName,
             },
             { withCredentials: true }
         );

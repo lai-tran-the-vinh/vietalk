@@ -16,8 +16,6 @@ class AuthenticationController {
             const { username, password, email, firstName, lastName } =
                 request.body;
 
-            console.log(request.body);
-
             if (!username || !password || !email || !firstName || !lastName) {
                 return response.status(400).json({
                     message:
