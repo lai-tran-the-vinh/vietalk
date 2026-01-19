@@ -1,4 +1,4 @@
-import { useAuthenticationStore } from '@/stores/authentication.store';
+import useAuthenticationStore from '@/stores/authentication.store';
 import { Button } from '../ui/button';
 import { useNavigate } from 'react-router';
 

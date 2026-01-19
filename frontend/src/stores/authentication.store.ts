@@ -1,10 +1,38 @@
 import { create } from 'zustand';
-import { toast } from 'sonner';
-import AuthenticationService from '@/services/authentication.service.ts';
-import type { AuthenticationState } from '@/types/authentication.type';
+import useMessageStore from './message.store';
+import type { User } from '@/types/user.type.ts';
 import UserService from '@/services/user.service';
+import AuthenticationService from '@/services/authentication.service.ts';
 
-export const useAuthenticationStore = create<AuthenticationState>(
+const messageStore = useMessageStore.getState();
+
+interface AuthenticationState {
+    accessToken: string | null;
+    user: User | null;
+    loading: boolean;
+
+    setAccessToken: (accessToken: string) => void;
+
+    clearState: () => void;
+
+    signup: (
+        username: string,
+        password: string,
+        email: string,
+        firstName: string,
+        lastName: string
+    ) => Promise<void>;
+
+    signin: (username: string, password: string) => Promise<void>;
+
+    signout: () => Promise<void>;
+
+    getUserInformation: () => Promise<void>;
+
+    refresh: () => Promise<void>;
+}
+
+const useAuthenticationStore = create<AuthenticationState>(
     (set, get) => ({
         accessToken: null,
         user: null,
@@ -34,10 +62,10 @@ export const useAuthenticationStore = create<AuthenticationState>(
                     firstname,
                     lastname
                 );
-                toast.success('Đăng ký thành công!');
+                messageStore.success('Đăng ký thành công!');
             } catch (error) {
                 console.error('Đã có lỗi xảy ra:', error);
-                toast.error('Đăng ký không thành công!');
+                messageStore.error('Đăng ký không thành công!');
             } finally {
                 set({ loading: false });
             }
@@ -52,10 +80,10 @@ export const useAuthenticationStore = create<AuthenticationState>(
                 );
                 get().setAccessToken(accessToken);
                 await get().getUserInformation();
-                toast.success('Chào mừng bạn quay lại với Vietalk.');
+                messageStore.success('Chào mừng bạn quay lại với Vietalk.');
             } catch (error) {
                 console.error(error);
-                toast.error('Đăng nhập không thành công.');
+                messageStore.error('Đăng nhập không thành công.');
             } finally {
                 set({ loading: false });
             }
@@ -65,10 +93,10 @@ export const useAuthenticationStore = create<AuthenticationState>(
             try {
                 get().clearState();
                 await AuthenticationService.signout();
-                toast.success('Đăng xuất thành công.');
+                messageStore.success('Đăng xuất thành công.');
             } catch (error) {
                 console.error(error);
-                toast.error('Đã có lỗi xảy ra khi đăng xuất.');
+                messageStore.error('Đã có lỗi xảy ra khi đăng xuất.');
             }
         },
 
@@ -80,7 +108,7 @@ export const useAuthenticationStore = create<AuthenticationState>(
             } catch (error) {
                 console.error(error);
                 set({ user: null, accessToken: null });
-                toast.error('Có lỗi xảy ra khi lấy thông tin người dùng.');
+                messageStore.error('Có lỗi xảy ra khi lấy thông tin người dùng.');
             } finally {
                 set({ loading: false });
             }
@@ -97,7 +125,7 @@ export const useAuthenticationStore = create<AuthenticationState>(
                 }
             } catch (error) {
                 console.error(error);
-                toast.error(
+                messageStore.error(
                     'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!'
                 );
                 get().clearState();
@@ -107,3 +135,5 @@ export const useAuthenticationStore = create<AuthenticationState>(
         },
     })
 );
+
+export default useAuthenticationStore;

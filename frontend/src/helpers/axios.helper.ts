@@ -1,4 +1,4 @@
-import { useAuthenticationStore } from '@/stores/authentication.store';
+import useAuthenticationStore from '@/stores/authentication.store';
 import axios from 'axios';
 
 const api = axios.create({

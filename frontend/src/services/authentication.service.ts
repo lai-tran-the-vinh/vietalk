@@ -1,4 +1,4 @@
-import api from '@/lib/axios';
+import api from '@/helpers/axios.helper';
 
 class AuthenticationService {
     static signup = async (

@@ -1,6 +1,6 @@
 import { useNavigate, Link } from 'react-router';
 import { Typography, Card, Form, Input, Button, Flex } from 'antd';
-import { useAuthenticationStore } from '@/stores/authentication.store';
+import useAuthenticationStore from '@/stores/authentication.store';
 
 export function SignupForm({
     className,

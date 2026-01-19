@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router';
-import { useAuthenticationStore } from '@/stores/authentication.store';
+import useAuthenticationStore from '@/stores/authentication.store';
 import { useEffect, useState } from 'react';
 
 const ProtectedRoute = () => {

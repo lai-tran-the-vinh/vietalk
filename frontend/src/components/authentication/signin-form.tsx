@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { Card, Form, Input, Button, Typography } from 'antd';
-import { useAuthenticationStore } from '@/stores/authentication.store';
+import useAuthenticationStore from '@/stores/authentication.store';
 
 const SigninForm = ({
     className,

@@ -1,7 +1,7 @@
 import Logout from '@/components/authentication/logout';
 import { Button } from '@/components/ui/button';
-import api from '@/lib/axios';
-import { useAuthenticationStore } from '@/stores/authentication.store';
+import api from '@/helpers/axios.helper';
+import useAuthenticationStore from '@/stores/authentication.store';
 import { toast } from 'sonner';
 
 const Chat = () => {
