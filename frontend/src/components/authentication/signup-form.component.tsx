@@ -16,101 +16,106 @@ export function SignupForm({
         username: string;
         password: string;
         email: string;
-    }
+    };
 
     const onFinish = async (values: FieldType) => {
         const { firstName, lastName, username, password, email } = values;
         await signup(username, password, email, firstName, lastName);
         navigate('/');
-    }
+    };
 
     return (
-        <Card {...props} className='rounded-xl! border-none!'>
+        <Card {...props} className="rounded-xl! border-none!">
             <Typography.Title level={3} className="mb-4! font-medium!">
                 Đăng ký
             </Typography.Title>
             <Typography.Text className="block! mb-10!">
-                Chào mừng bạn đến với Vietalk, xin vui lòng đăng ký để sử dụng dịch vụ!
+                Chào mừng bạn đến với Vietalk, xin vui lòng đăng ký để sử dụng
+                dịch vụ!
             </Typography.Text>
-            <Form form={form} layout='vertical' onFinish={onFinish} className="p-24 md:p-32">
+            <Form
+                form={form}
+                layout="vertical"
+                onFinish={onFinish}
+                className="p-24 md:p-32"
+            >
                 <Flex gap={6}>
                     <Form.Item
-                        name='firstName'
-                        className='w-1/2!'
+                        name="firstName"
+                        className="w-1/2!"
                         label="Họ"
                         rules={[
                             {
                                 required: true,
-                                message:
-                                    'Họ không được để trống.',
+                                message: 'Họ không được để trống.',
                             },
                         ]}
                     >
-                        <Input placeholder="Họ" className='h-40! w-full!' />
+                        <Input placeholder="Họ" className="h-40! w-full!" />
                     </Form.Item>
 
                     <Form.Item
-                        name='lastName'
-                        className='max-md:w-1/2! grow!'
+                        name="lastName"
+                        className="max-md:w-1/2! grow!"
                         label="Tên"
                         rules={[
                             {
                                 required: true,
-                                message:
-                                    'Tên không được để trống.',
+                                message: 'Tên không được để trống.',
                             },
                         ]}
                     >
-                        <Input placeholder="Tên" className='h-40! w-full!' />
+                        <Input placeholder="Tên" className="h-40! w-full!" />
                     </Form.Item>
                 </Flex>
                 <Form.Item
-                    name='username'
+                    name="username"
                     label="Tên đăng nhập"
                     rules={[
                         {
                             required: true,
-                            message:
-                                'Tên đăng nhập phải có ít nhất 3 ký tự.',
+                            message: 'Tên đăng nhập phải có ít nhất 3 ký tự.',
                         },
                     ]}
                 >
-                    <Input placeholder="Tên đăng nhập" className='h-40!' />
+                    <Input placeholder="Tên đăng nhập" className="h-40!" />
                 </Form.Item>
 
                 <Form.Item
-                    name='password'
+                    name="password"
                     label="Mật khẩu"
                     rules={[
                         {
                             required: true,
-                            message:
-                                'Mật khẩu phải có ít nhất 6 ký tự.',
+                            message: 'Mật khẩu phải có ít nhất 6 ký tự.',
                         },
                     ]}
                 >
-                    <Input placeholder="Mật khẩu" className='h-40!' type='password' />
+                    <Input
+                        placeholder="Mật khẩu"
+                        className="h-40!"
+                        type="password"
+                    />
                 </Form.Item>
 
                 <Form.Item
-                    name='email'
+                    name="email"
                     label="Email"
                     rules={[
                         {
                             required: true,
-                            message:
-                                'Email phải đúng định dạng.',
+                            message: 'Email phải đúng định dạng.',
                         },
                     ]}
                 >
-                    <Input placeholder="email" className='h-40!' type='email' />
+                    <Input placeholder="email" className="h-40!" type="email" />
                 </Form.Item>
 
                 <Form.Item>
                     <Button
-                        htmlType='submit'
-                        type='primary'
-                        className='h-40! mt-10! shadow-none! w-full!'
+                        htmlType="submit"
+                        type="primary"
+                        className="h-40! mt-10! shadow-none! w-full!"
                     >
                         Đăng ký
                     </Button>

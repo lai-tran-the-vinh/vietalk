@@ -31,7 +31,7 @@ const useMessageStore = create<MessageStore>((set, get) => ({
     },
     setMessageApi: (message) => {
         set({ messageApi: message });
-    }
+    },
 }));
 
 export default useMessageStore;

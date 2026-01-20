@@ -16,12 +16,14 @@ const App = () => {
     }, [messageApi, setMessageApi]);
 
     return (
-        <ConfigProvider theme={{
-            token: {
-                fontFamily: 'Inter, sans-serif',
-                colorPrimary: '#007E6E',
-            }
-        }}>
+        <ConfigProvider
+            theme={{
+                token: {
+                    fontFamily: 'Inter, sans-serif',
+                    colorPrimary: '#007E6E',
+                },
+            }}
+        >
             {contextHolder}
             <BrowserRouter>
                 <Routes>
