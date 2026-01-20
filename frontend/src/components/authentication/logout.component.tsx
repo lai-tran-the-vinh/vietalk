@@ -1,6 +1,6 @@
-import useAuthenticationStore from '@/stores/authentication.store';
-import { Button } from '../ui/button';
+import { Button } from 'antd';
 import { useNavigate } from 'react-router';
+import useAuthenticationStore from '@/stores/authentication.store';
 
 const Logout = () => {
     const { signout } = useAuthenticationStore();

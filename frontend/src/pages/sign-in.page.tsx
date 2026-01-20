@@ -1,4 +1,4 @@
-import SigninForm from '@/components/authentication/signin-form';
+import SigninForm from '@/components/authentication/signin-form.component';
 
 const SignIn = () => {
     return (

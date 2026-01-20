@@ -22,7 +22,7 @@ const SigninForm = ({
 
     return (
         <Card {...props} className='rounded-xl! border-none!'>
-            <Typography.Title level={3} className="mb-4!">
+            <Typography.Title level={3} className="mb-4! font-medium!">
                 Đăng nhập
             </Typography.Title>
             <Typography.Text className="block! mb-10!">
