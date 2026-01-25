@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
 import MessageModel from '../models/message.model';
 import ConversationModel from '../models/conversation.model';
-import { ParticipantInterface } from '../interfaces/conversation.interface';
-import UserInterface from '../interfaces/user.interface';
 
 class ConversationController {
     static createConversation = async (
