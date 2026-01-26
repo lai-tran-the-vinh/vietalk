@@ -55,11 +55,44 @@ const Chat = () => {
         }
     };
 
+    const [newMessage, setNewMessage] = useState('');
+
+    // const handleSendMessage = async () => {
+    //     if (!newMessage.trim() || !selectedConversation?._id) return;
+
+    //     const messageContent = newMessage;
+    //     setNewMessage(''); // Xóa ô input ngay lập tức để tạo cảm giác mượt mà
+
+    //     try {
+    //         // Gọi API gửi tin nhắn (Bạn cần định nghĩa hàm này trong ConversationService)
+    //         const sentMessage = await ConversationService.sendMessage(
+    //             selectedConversation._id,
+    //             { content: messageContent }
+    //         );
+
+    //         // Cập nhật tin nhắn mới vào danh sách hiện tại
+    //         setMessages((prev) => [...prev, sentMessage]);
+
+    //         // Tự động cuộn xuống cuối sau khi gửi
+    //         setTimeout(() => {
+    //             if (chatContainerRef.current) {
+    //                 chatContainerRef.current.scrollTo({
+    //                     top: chatContainerRef.current.scrollHeight,
+    //                     behavior: 'smooth',
+    //                 });
+    //             }
+    //         }, 100);
+    //     } catch (error) {
+    //         console.error('Không thể gửi tin nhắn:', error);
+    //         // Có thể thêm thông báo lỗi ở đây (ví dụ: antd message.error)
+    //     }
+    // };
+
     useEffect(() => {
         getAllConversations();
     }, []);
 
-    // Khi đổi cuộc hội thoại: Reset tất cả về ban đầu
+    // Khi đổi cuộc hội thoại: Đặt lại tất cả về ban đầu
     useEffect(() => {
         if (selectedConversation?._id) {
             setMessages([]);
@@ -164,7 +197,7 @@ const Chat = () => {
                                         <div>
                                             {
                                                 conversation.unreadCount[
-                                                    friend?._id
+                                                friend?._id
                                                 ]
                                             }
                                         </div>
@@ -188,11 +221,10 @@ const Chat = () => {
                     return (
                         <div
                             key={msg._id}
-                            className={`p-2 my-1 rounded-lg max-w-[70%] ${
-                                msg.senderId === user?._id
-                                    ? 'self-end bg-blue-500 text-white'
-                                    : 'self-start bg-gray-200'
-                            }`}
+                            className={`p-2 my-1 rounded-lg max-w-[70%] ${msg.senderId === user?._id
+                                ? 'self-end bg-blue-500 text-white'
+                                : 'self-start bg-gray-200'
+                                }`}
                         >
                             <Typography.Text
                                 className={
@@ -209,6 +241,30 @@ const Chat = () => {
                         </div>
                     );
                 })}
+
+                {/* 2. Vùng nhập liệu (Cố định ở đáy) */}
+                <div className="p-4 border-t border-gray-200">
+                    <Flex gap="small">
+                        <Input.TextArea
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            placeholder="Nhập tin nhắn..."
+                            autoSize={{ minRows: 1, maxRows: 4 }}
+                            onPressEnter={(e) => {
+                                if (!e.shiftKey) {
+                                    e.preventDefault();
+                                    // handleSendMessage();
+                                }
+                            }}
+                        />
+                        <button
+                            // onClick={handleSendMessage}
+                            className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+                        >
+                            Gửi
+                        </button>
+                    </Flex>
+                </div>
             </Content>
         </Layout>
     );
