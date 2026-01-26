@@ -29,6 +29,6 @@ const timeAgo = (time: Date) => {
     }
 
     return `${Math.floor(days / 365)} năm trước`;
-}
+};
 
 export default timeAgo;

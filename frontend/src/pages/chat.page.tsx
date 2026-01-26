@@ -31,11 +31,17 @@ const Chat = () => {
         }
     };
 
-    const getConversationMessages = async (conversationId: string, cursor: string | null = null) => {
+    const getConversationMessages = async (
+        conversationId: string,
+        cursor: string | null = null
+    ) => {
         if (!conversationId || loading) return;
         setLoading(true);
         try {
-            const data = await ConversationService.getConversationMessages(conversationId, cursor);
+            const data = await ConversationService.getConversationMessages(
+                conversationId,
+                cursor
+            );
             setMessages((prev) =>
                 cursor ? [...data.messages, ...prev] : data.messages
             );
@@ -47,7 +53,7 @@ const Chat = () => {
         } finally {
             setLoading(false);
         }
-    }
+    };
 
     useEffect(() => {
         getAllConversations();
@@ -68,8 +74,16 @@ const Chat = () => {
         const observer = new IntersectionObserver(
             ([entry]) => {
                 // Nếu cursor xuất hiện trong tầm mắt và còn dữ liệu để tải
-                if (entry.isIntersecting && hasMore && !loading && selectedConversation?._id) {
-                    getConversationMessages(selectedConversation._id, nextCursor);
+                if (
+                    entry.isIntersecting &&
+                    hasMore &&
+                    !loading &&
+                    selectedConversation?._id
+                ) {
+                    getConversationMessages(
+                        selectedConversation._id,
+                        nextCursor
+                    );
                 }
             },
             { threshold: 0.1 }
@@ -111,7 +125,9 @@ const Chat = () => {
                 <Flex>
                     {/* Chat conversation */}
                     {conversations.map((conversation: any) => {
-                        const friend = conversation.participants.find((participant: any) => participant._id !== user?._id);
+                        const friend = conversation.participants.find(
+                            (participant: any) => participant._id !== user?._id
+                        );
                         return (
                             <Flex
                                 className="w-full! px-16! cursor-pointer"
@@ -136,14 +152,22 @@ const Chat = () => {
                                             {friend?.displayName}
                                         </Typography.Text>
                                         <Typography.Text className="">
-                                            {timeAgo(conversation.lastMessageAt)}
+                                            {timeAgo(
+                                                conversation.lastMessageAt
+                                            )}
                                         </Typography.Text>
                                     </Flex>
                                     <Flex justify="space-between">
                                         <Typography.Text>
                                             {conversation.lastMessage.content}
                                         </Typography.Text>
-                                        <div>{conversation.unreadCount[friend?._id]}</div>
+                                        <div>
+                                            {
+                                                conversation.unreadCount[
+                                                    friend?._id
+                                                ]
+                                            }
+                                        </div>
                                     </Flex>
                                 </Flex>
                             </Flex>
@@ -155,19 +179,35 @@ const Chat = () => {
                 <Flex></Flex>
             </Sider>
 
-            <Content ref={chatContainerRef} className="h-screen lg:w-full bg-white!">
-                <div ref={cursorRef} className='w-full h-100 border'></div>
+            <Content
+                ref={chatContainerRef}
+                className="h-screen lg:w-full bg-white!"
+            >
+                <div ref={cursorRef} className="w-full h-100 border"></div>
                 {messages?.map((msg) => {
-                    return <div
-                        key={msg._id}
-                        className={`p-2 my-1 rounded-lg max-w-[70%] ${msg.senderId === user?._id ? 'self-end bg-blue-500 text-white' : 'self-start bg-gray-200'
+                    return (
+                        <div
+                            key={msg._id}
+                            className={`p-2 my-1 rounded-lg max-w-[70%] ${
+                                msg.senderId === user?._id
+                                    ? 'self-end bg-blue-500 text-white'
+                                    : 'self-start bg-gray-200'
                             }`}
-                    >
-                        <Typography.Text className={msg.senderId === user?._id ? 'text-white' : ''}>
-                            {msg.content}
-                        </Typography.Text>
-                        <div className="text-[10px] opacity-70">{timeAgo(msg.createdAt)}</div>
-                    </div>
+                        >
+                            <Typography.Text
+                                className={
+                                    msg.senderId === user?._id
+                                        ? 'text-white'
+                                        : ''
+                                }
+                            >
+                                {msg.content}
+                            </Typography.Text>
+                            <div className="text-[10px] opacity-70">
+                                {timeAgo(msg.createdAt)}
+                            </div>
+                        </div>
+                    );
                 })}
             </Content>
         </Layout>
