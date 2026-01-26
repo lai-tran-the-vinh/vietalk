@@ -28,9 +28,9 @@ api.interceptors.response.use(
 
         // Những API không cần kiểm tra
         if (
-            originalRequest.url.include('/authentication/signin') ||
-            originalRequest.url.include('/authentication/signup') ||
-            originalRequest.url.include('/refresh')
+            originalRequest.url.includes('/authentication/signin') ||
+            originalRequest.url.includes('/authentication/signup') ||
+            originalRequest.url.includes('/refresh')
         ) {
             return Promise.reject(error);
         }

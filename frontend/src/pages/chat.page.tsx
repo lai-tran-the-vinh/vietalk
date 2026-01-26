@@ -8,6 +8,7 @@ import { useEffect, useState, useRef } from 'react';
 import ConversationService from '@/services/conversation.service';
 import useAuthenticationStore from '@/stores/authentication.store';
 import timeAgo from '@/helpers/time.helper';
+import MessageService from '@/services/message.service';
 
 const Chat = () => {
     const { Content, Sider } = Layout;
@@ -57,36 +58,40 @@ const Chat = () => {
 
     const [newMessage, setNewMessage] = useState('');
 
-    // const handleSendMessage = async () => {
-    //     if (!newMessage.trim() || !selectedConversation?._id) return;
+    const handleSendDirectMessage = async (
+        recipientId: string,
+        content: string,
+        conversationId: string
+    ) => {
+        if (!newMessage.trim() || !selectedConversation?._id) return;
 
-    //     const messageContent = newMessage;
-    //     setNewMessage(''); // Xóa ô input ngay lập tức để tạo cảm giác mượt mà
+        const messageContent = newMessage;
+        setNewMessage(''); // Xóa ô input ngay lập tức để tạo cảm giác mượt mà
 
-    //     try {
-    //         // Gọi API gửi tin nhắn (Bạn cần định nghĩa hàm này trong ConversationService)
-    //         const sentMessage = await ConversationService.sendMessage(
-    //             selectedConversation._id,
-    //             { content: messageContent }
-    //         );
+        try {
+            // Gọi API gửi tin nhắn (Bạn cần định nghĩa hàm này trong ConversationService)
+            const sentMessage = await MessageService.sendDirectMessage(
+                recipientId,
+                content,
+                conversationId
+            );
 
-    //         // Cập nhật tin nhắn mới vào danh sách hiện tại
-    //         setMessages((prev) => [...prev, sentMessage]);
+            // Cập nhật tin nhắn mới vào danh sách hiện tại
+            setMessages((prev) => [...prev, sentMessage]);
 
-    //         // Tự động cuộn xuống cuối sau khi gửi
-    //         setTimeout(() => {
-    //             if (chatContainerRef.current) {
-    //                 chatContainerRef.current.scrollTo({
-    //                     top: chatContainerRef.current.scrollHeight,
-    //                     behavior: 'smooth',
-    //                 });
-    //             }
-    //         }, 100);
-    //     } catch (error) {
-    //         console.error('Không thể gửi tin nhắn:', error);
-    //         // Có thể thêm thông báo lỗi ở đây (ví dụ: antd message.error)
-    //     }
-    // };
+            // Tự động cuộn xuống cuối sau khi gửi
+            setTimeout(() => {
+                if (chatContainerRef.current) {
+                    chatContainerRef.current.scrollTo({
+                        top: chatContainerRef.current.scrollHeight,
+                        behavior: 'smooth',
+                    });
+                }
+            }, 100);
+        } catch (error) {
+            console.error('Không thể gửi tin nhắn:', error);
+        }
+    };
 
     useEffect(() => {
         getAllConversations();
@@ -253,14 +258,21 @@ const Chat = () => {
                             onPressEnter={(e) => {
                                 if (!e.shiftKey) {
                                     e.preventDefault();
-                                    // handleSendMessage();
+                                    const friend =
+                                        selectedConversation.participants.find(
+                                            (participant: any) =>
+                                                participant._id !== user?._id
+                                        );
+
+                                    handleSendDirectMessage(
+                                        friend?._id,
+                                        newMessage,
+                                        selectedConversation._id
+                                    );
                                 }
                             }}
                         />
-                        <button
-                            // onClick={handleSendMessage}
-                            className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
-                        >
+                        <button className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
                             Gửi
                         </button>
                     </Flex>
