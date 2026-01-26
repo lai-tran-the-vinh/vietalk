@@ -4,62 +4,87 @@ import {
     UserAddOutlined,
     UsergroupAddOutlined,
 } from '@ant-design/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import ConversationService from '@/services/conversation.service';
 import useAuthenticationStore from '@/stores/authentication.store';
+import timeAgo from '@/helpers/time.helper';
 
 const Chat = () => {
     const { Content, Sider } = Layout;
     const { user } = useAuthenticationStore.getState();
     const [conversations, setConversations] = useState([]);
+    const [selectedConversation, setSelectedConversation] = useState<any>(null);
+    const [messages, setMessages] = useState<any[]>([]);
+    const [nextCursor, setNextCursor] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
+    const chatContainerRef = useRef<HTMLDivElement>(null);
+    const cursorRef = useRef<HTMLDivElement>(null);
 
     const getAllConversations = async () => {
         try {
             const conversations =
-                await ConversationService.getAllConversation();
+                await ConversationService.getAllConversations();
             setConversations(conversations);
         } catch (error) {
-            console.error('Có lỗi xảy ra khi lấy đoạn hội thoại:', error);
+            console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
         }
     };
 
-    const timeAgo = (time: Date) => {
-        const now = Date.now();
-        const past = new Date(time).getTime();
-        const diffMs = now - past;
+    const getConversationMessages = async (conversationId: string, cursor: string | null = null) => {
+        if (!conversationId || loading) return;
+        setLoading(true);
+        try {
+            const data = await ConversationService.getConversationMessages(conversationId, cursor);
+            setMessages((prev) =>
+                cursor ? [...data.messages, ...prev] : data.messages
+            );
 
-        const seconds = Math.floor(diffMs / 1000);
-        const minutes = Math.floor(seconds / 60);
-        const hours = Math.floor(minutes / 60);
-        const days = Math.floor(hours / 24);
-
-        if (seconds < 60) {
-            return `${seconds} giây trước`;
+            setNextCursor(data.nextCursor);
+            setHasMore(!!data.nextCursor);
+        } catch (error) {
+            console.error('Có lỗi xảy ra khi lấy tin nhắn:', error);
+        } finally {
+            setLoading(false);
         }
-
-        if (minutes < 60) {
-            return `${minutes} phút trước`;
-        }
-
-        if (hours < 24) {
-            return `${hours} giờ trước`;
-        }
-
-        if (days < 30) {
-            return `${days} ngày trước`;
-        }
-
-        if (days < 365) {
-            return `${Math.floor(days / 30)} tháng trước`;
-        }
-
-        return `${Math.floor(days / 365)} năm trước`;
     }
-
 
     useEffect(() => {
         getAllConversations();
     }, []);
+
+    // Khi đổi cuộc hội thoại: Reset tất cả về ban đầu
+    useEffect(() => {
+        if (selectedConversation?._id) {
+            setMessages([]);
+            setNextCursor(null);
+            setHasMore(true);
+            getConversationMessages(selectedConversation._id, null);
+        }
+    }, [selectedConversation?._id]);
+
+    // Thiết lập IntersectionObserver cho "tải lười"
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                // Nếu cursor xuất hiện trong tầm mắt và còn dữ liệu để tải
+                if (entry.isIntersecting && hasMore && !loading && selectedConversation?._id) {
+                    getConversationMessages(selectedConversation._id, nextCursor);
+                }
+            },
+            { threshold: 0.1 }
+        );
+
+        if (cursorRef.current) {
+            observer.observe(cursorRef.current);
+        }
+
+        return () => observer.disconnect();
+    }, [nextCursor, hasMore, loading, selectedConversation?._id]);
+
+    // if (messages.length > 0) {
+    //     console.log('Messages:', messages);
+    // }
 
     return (
         <Layout>
@@ -87,11 +112,13 @@ const Chat = () => {
                     {/* Chat conversation */}
                     {conversations.map((conversation: any) => {
                         const friend = conversation.participants.find((participant: any) => participant._id !== user?._id);
-                        console.log(conversation);
                         return (
                             <Flex
                                 className="w-full! px-16! cursor-pointer"
                                 align="center"
+                                onClick={() => {
+                                    setSelectedConversation(conversation);
+                                }}
                                 key={conversation?._id}
                             >
                                 <Flex className="" justify="center">
@@ -128,8 +155,20 @@ const Chat = () => {
                 <Flex></Flex>
             </Sider>
 
-            <Content className="h-screen lg:w-full bg-white!">
-                Chat Area
+            <Content ref={chatContainerRef} className="h-screen lg:w-full bg-white!">
+                <div ref={cursorRef} className='w-full h-100 border'></div>
+                {messages?.map((msg) => {
+                    return <div
+                        key={msg._id}
+                        className={`p-2 my-1 rounded-lg max-w-[70%] ${msg.senderId === user?._id ? 'self-end bg-blue-500 text-white' : 'self-start bg-gray-200'
+                            }`}
+                    >
+                        <Typography.Text className={msg.senderId === user?._id ? 'text-white' : ''}>
+                            {msg.content}
+                        </Typography.Text>
+                        <div className="text-[10px] opacity-70">{timeAgo(msg.createdAt)}</div>
+                    </div>
+                })}
             </Content>
         </Layout>
     );
