@@ -7,7 +7,7 @@ class MessageService {
         conversationId: string
     ) => {
         const response = await api.post(
-            '/message/direct',  
+            '/message/direct',
             { recipientId, content, conversationId },
             { withCredentials: true }
         );

@@ -19,7 +19,7 @@ const App = () => {
         <ConfigProvider
             theme={{
                 token: {
-                    fontFamily: 'Inter, sans-serif',
+                    fontFamily: 'SF Pro Display, system-ui, sans-serif',
                     colorPrimary: '#007E6E',
                 },
             }}

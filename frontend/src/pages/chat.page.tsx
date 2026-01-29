@@ -1,6 +1,7 @@
-import { Layout, Input, Flex, Image, Typography } from 'antd';
+import { Layout, Input, Flex, Image, Typography, Button } from 'antd';
 import {
     SearchOutlined,
+    SendOutlined,
     UserAddOutlined,
     UsergroupAddOutlined,
 } from '@ant-design/icons';
@@ -221,62 +222,92 @@ const Chat = () => {
                 ref={chatContainerRef}
                 className="h-screen lg:w-full bg-white!"
             >
-                <div ref={cursorRef} className="w-full h-100 border"></div>
-                {messages?.map((msg) => {
-                    return (
+                {selectedConversation ? (
+                    <Flex
+                        id="conversation-container"
+                        vertical
+                        className="h-screen relative!"
+                    >
                         <div
-                            key={msg._id}
-                            className={`p-2 my-1 rounded-lg max-w-[70%] ${msg.senderId === user?._id
-                                ? 'self-end bg-blue-500 text-white'
-                                : 'self-start bg-gray-200'
-                                }`}
+                            id="conversation-header"
+                            className="absolute p-12 top-0 left-0 right-0 border-b border-b-gray-200 h-60"
                         >
-                            <Typography.Text
-                                className={
-                                    msg.senderId === user?._id
-                                        ? 'text-white'
-                                        : ''
-                                }
-                            >
-                                {msg.content}
-                            </Typography.Text>
-                            <div className="text-[10px] opacity-70">
-                                {timeAgo(msg.createdAt)}
-                            </div>
+                            <Typography.Title level={4} className=''>{
+                                selectedConversation.participants.find(
+                                    (participant: any) =>
+                                        participant._id !== user?._id
+                                ).displayName
+                            }</Typography.Title>
                         </div>
-                    );
-                })}
+                        <div id="conversation-body" className="flex-1">
+                            <div
+                                ref={cursorRef}
+                                className="w-full h-100 border-gray-100"
+                            ></div>
+                            {messages?.map((msg) => {
+                                return (
+                                    <div
+                                        key={msg._id}
+                                        className={`p-2 my-1 rounded-lg max-w-[70%] ${msg.senderId === user?._id
+                                            ? 'self-end bg-blue-500 text-white'
+                                            : 'self-start bg-gray-200'
+                                            }`}
+                                    >
+                                        <Typography.Text
+                                            className={
+                                                msg.senderId === user?._id
+                                                    ? 'text-white'
+                                                    : ''
+                                            }
+                                        >
+                                            {msg.content}
+                                        </Typography.Text>
+                                        <div className="text-[10px] opacity-70">
+                                            {timeAgo(msg.createdAt)}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
 
-                {/* 2. Vùng nhập liệu (Cố định ở đáy) */}
-                <div className="p-4 border-t border-gray-200">
-                    <Flex gap="small">
-                        <Input.TextArea
-                            value={newMessage}
-                            onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder="Nhập tin nhắn..."
-                            autoSize={{ minRows: 1, maxRows: 4 }}
-                            onPressEnter={(e) => {
-                                if (!e.shiftKey) {
-                                    e.preventDefault();
-                                    const friend =
-                                        selectedConversation.participants.find(
-                                            (participant: any) =>
-                                                participant._id !== user?._id
+                        {/* 2. Vùng nhập liệu (Cố định ở đáy) */}
+                        <Flex
+                            align="center"
+                            justify="center"
+                            gap="small"
+                            id="conversation-footer"
+                            className="px-6! border-t! h-50! border-gray-200!"
+                        >
+                            <Input.TextArea
+                                value={newMessage}
+                                onChange={(e) => setNewMessage(e.target.value)}
+                                placeholder="Nhập tin nhắn..."
+                                className="border-none! focus:ring-0!"
+                                autoSize={{ minRows: 1, maxRows: 4 }}
+                                onPressEnter={(e) => {
+                                    if (!e.shiftKey) {
+                                        e.preventDefault();
+                                        const friend =
+                                            selectedConversation.participants.find(
+                                                (participant: any) =>
+                                                    participant._id !==
+                                                    user?._id
+                                            );
+
+                                        handleSendDirectMessage(
+                                            friend?._id,
+                                            newMessage,
+                                            selectedConversation._id
                                         );
-
-                                    handleSendDirectMessage(
-                                        friend?._id,
-                                        newMessage,
-                                        selectedConversation._id
-                                    );
-                                }
-                            }}
-                        />
-                        <button className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
-                            Gửi
-                        </button>
+                                    }
+                                }}
+                            />
+                            <Button className="border-none! shadow-none!">
+                                <SendOutlined size={20} />
+                            </Button>
+                        </Flex>
                     </Flex>
-                </div>
+                ) : null}
             </Content>
         </Layout>
     );
