@@ -9,26 +9,26 @@ const timeAgo = (time: Date) => {
     const days = Math.floor(hours / 24);
 
     if (seconds < 60) {
-        return `${seconds} giây trước`;
+        return `${seconds} giây`;
     }
 
     if (minutes < 60) {
-        return `${minutes} phút trước`;
+        return `${minutes} phút`;
     }
 
     if (hours < 24) {
-        return `${hours} giờ trước`;
+        return `${hours} giờ`;
     }
 
     if (days < 30) {
-        return `${days} ngày trước`;
+        return `${days} ngày`;
     }
 
     if (days < 365) {
-        return `${Math.floor(days / 30)} tháng trước`;
+        return `${Math.floor(days / 30)} tháng`;
     }
 
-    return `${Math.floor(days / 365)} năm trước`;
+    return `${Math.floor(days / 365)} năm`;
 };
 
 export default timeAgo;
