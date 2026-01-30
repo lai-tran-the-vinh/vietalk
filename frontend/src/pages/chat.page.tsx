@@ -161,7 +161,7 @@ const Chat = () => {
                 </Flex>
 
                 {/* Sidebar body */}
-                <Flex className='p-6!'>
+                <Flex className="p-6!">
                     {/* Chat conversation */}
                     {conversations.map((conversation: any) => {
                         const friend = conversation.participants.find(
@@ -169,12 +169,11 @@ const Chat = () => {
                         );
                         return (
                             <Flex
-                                className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                                    selectedConversation?._id ===
+                                className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id ===
                                     conversation._id
-                                        ? 'bg-gray-100!'
-                                        : 'hover:bg-gray-50!'
-                                }`}
+                                    ? 'bg-gray-100!'
+                                    : 'hover:bg-gray-50!'
+                                    }`}
                                 align="center"
                                 onClick={() => {
                                     setSelectedConversation(conversation);
@@ -208,7 +207,7 @@ const Chat = () => {
                                         </Typography.Text>
                                     </Flex>
                                     <Flex justify="space-between">
-                                        <Typography.Text className='text-gray-500!'>
+                                        <Typography.Text className="text-gray-500!">
                                             {conversation.lastMessage.content}
                                         </Typography.Text>
                                         {/* <div>
@@ -252,34 +251,47 @@ const Chat = () => {
                                 }
                             </Typography.Title>
                         </div>
-                        <div id="conversation-body" className="flex-1 bg-gray-100">
+                        <div
+                            id="conversation-body"
+                            className="flex-1 bg-gray-100 p-10"
+                        >
                             <div
                                 ref={cursorRef}
                                 className="w-full h-100 border-gray-100"
                             ></div>
-                            {messages?.map((msg) => {
+                            {messages?.map((msg, idx) => {
+                                const sender = selectedConversation?.participants.find((p: any) => p._id === msg.senderId);
+                                const isMe = msg.senderId === user?._id;
+                                const prev = messages?.[idx - 1];
+                                const showAvatar = !isMe && (!prev || prev.senderId !== msg.senderId);
+
                                 return (
-                                    <div
+                                    <Flex
                                         key={msg._id}
-                                        className={`p-2 my-1 rounded-lg max-w-[70%] ${
-                                            msg.senderId === user?._id
-                                                ? 'self-end bg-blue-500 text-white'
-                                                : 'self-start bg-gray-200'
-                                        }`}
+                                        className={`w-full! ${isMe ? 'justify-end' : 'justify-start'}`}
+                                        align="flex-start"
                                     >
-                                        <Typography.Text
-                                            className={
-                                                msg.senderId === user?._id
-                                                    ? 'text-white'
-                                                    : ''
-                                            }
-                                        >
-                                            {msg.content}
-                                        </Typography.Text>
-                                        <div className="text-[10px] opacity-70">
-                                            {timeAgo(msg.createdAt)}
+                                        {!isMe && showAvatar ? (
+                                            <Image
+                                                src={sender?.avatarUrl}
+                                                preview={false}
+                                                alt={sender?.displayName}
+                                                className="w-40! h-40! rounded-full! mr-6!"
+                                                fallback="/default-avatar.svg"
+                                            />
+                                        ) : !isMe ? (
+                                            <div className="w-40! h-40! mr-6!" />
+                                        ) : null}
+
+                                        <div className={`p-10! border! border-gray-200! my-6! rounded-md! max-w-[70%]! ${isMe ? 'self-end! bg-white! text-white!' : 'self-start! bg-primary/15!'} `}>
+                                            <Typography.Text className={isMe ? 'text-white' : ''}>
+                                                {msg.content}
+                                            </Typography.Text>
+                                            {/* <div className="text-[10px] text-gray-950">
+                                                {timeAgo(msg.createdAt)}
+                                            </div> */}
                                         </div>
-                                    </div>
+                                    </Flex>
                                 );
                             })}
                         </div>
@@ -295,7 +307,11 @@ const Chat = () => {
                             <Input.TextArea
                                 value={newMessage}
                                 onChange={(e) => setNewMessage(e.target.value)}
-                                placeholder="Nhập tin nhắn..."
+                                placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
+                                    (participant: any) =>
+                                        participant._id !== user?._id
+                                )?.displayName || 'Người dùng'
+                                    }`}
                                 className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                                 autoSize={{ minRows: 1, maxRows: 4 }}
                                 onPressEnter={(e) => {
