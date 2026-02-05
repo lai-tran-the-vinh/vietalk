@@ -6,6 +6,6 @@ const router = express.Router();
 router.post('/signup', AuthenticationController.signup);
 router.post('/signin', AuthenticationController.signin);
 router.post('/signout', AuthenticationController.signout);
-router.post('refresh', AuthenticationController.refreshToken);
+router.post('/refresh', AuthenticationController.refreshToken);
 
 export default router;
