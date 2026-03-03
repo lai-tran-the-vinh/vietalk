@@ -10,7 +10,6 @@ import { useEffect, useState, useRef } from 'react';
 import ConversationService from '@/services/conversation.service';
 import useAuthenticationStore from '@/stores/authentication.store';
 import timeAgo from '@/helpers/time.helper';
-import MessageService from '@/services/message.service';
 
 const Chat = () => {
     const socket = getSocket();
@@ -95,6 +94,23 @@ const Chat = () => {
         socket?.on('recieve_message', (message: any) => {
             if (message.conversationId === selectedConversation._id) {
                 setMessages((prev) => [...prev, message]);
+                setConversations((conversations: any) => {
+                    return conversations
+                        .map((conversation: any) => {
+                            if (conversation._id === message.conversationId) {
+                                return {
+                                    ...conversation,
+                                    lastMessage: message,
+                                    lastMessageAt: message.createdAt
+                                };
+                            }
+                            return conversation;
+                        })
+                        .sort((a: any, b: any) =>
+                            new Date(b.lastMessageAt).getTime() -
+                            new Date(a.lastMessageAt).getTime()
+                        );
+                });
             }
         });
 
