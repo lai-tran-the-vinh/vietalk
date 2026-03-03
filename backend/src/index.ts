@@ -48,8 +48,8 @@ io.on('connection', (socket) => {
     socket.on('send_message', async (data) => {
         try {
             const { recipientId, content, conversationId } = data;
-            const message = await MessageService.sendDirectMessage((socket as any).userId, recipientId, content, conversationId)
-            io.to(message.conversationId.toString()).emit('recieve_message', message);
+            const messages = await MessageService.sendDirectMessage((socket as any).userId, recipientId, content, conversationId)
+            io.to(messages.conversationId.toString()).emit('recieve_message', messages);
         } catch (error) {
             console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
         }

@@ -76,12 +76,6 @@ const Chat = () => {
                 content,
                 conversationId
             });
-
-            socket?.on('recieve_message', (message: any) => {
-                if (message.conversationId === selectedConversation._id) {
-                    setMessages((prev) => [...prev, message]);
-                }
-            });
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
         }
@@ -95,6 +89,19 @@ const Chat = () => {
             behavior: "smooth",
         });
     }, [messages]);
+
+    useEffect(() => {
+        if (!socket) return;
+        socket?.on('recieve_message', (message: any) => {
+            if (message.conversationId === selectedConversation._id) {
+                setMessages((prev) => [...prev, message]);
+            }
+        });
+
+        return () => {
+            socket.off("recieve_message");
+        };
+    }, [socket, selectedConversation?._id]);
 
     useEffect(() => {
         getAllConversations();
