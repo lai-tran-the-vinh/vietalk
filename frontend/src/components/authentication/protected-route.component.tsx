@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { useEffect, useState } from 'react';
+import { initSocket } from '@/socket';
 
 const ProtectedRoute = () => {
     const { accessToken, user, loading, refresh, getUserInformation } =
@@ -25,6 +26,12 @@ const ProtectedRoute = () => {
     useEffect(() => {
         init();
     }, []);
+
+    useEffect(() => {
+        if (accessToken) {
+            initSocket(accessToken);
+        }
+    }, [accessToken]);
 
     if (starting || loading) {
         return (

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import MessageModel from '../models/message.model';
-import ConversationModel from '../models/conversation.model';
+import MessageService from '../services/message.service';
 import updateConversationAfterSendMessage from '../helpers/message.hepler';
 
 class MessageController {
@@ -10,44 +10,19 @@ class MessageController {
             const { recipientId, content, conversationId } = request.body;
             const senderId = request.user?._id;
 
-            let conversation;
-
             if (!content) {
                 return response.status(400).json({
                     message: 'Nội dung tin nhắn không được để trống.',
                 });
             }
 
-            if (conversationId) {
-                conversation = await ConversationModel.findById(conversationId);
-            }
-
-            if (!conversation) {
-                conversation = await ConversationModel.create({
-                    type: 'direct',
-                    participants: [
-                        { userId: senderId, joinedAt: new Date() },
-                        { userId: recipientId, joinedAt: new Date() },
-                    ],
-                    lastMessageAt: new Date(),
-                    unreadCount: new Map(),
-                });
-                await conversation.save();
-            }
-
-            const message = await MessageModel.create({
-                conversationId: conversation._id,
-                senderId,
+            const message = await MessageService.sendDirectMessage(
+                senderId?.toString() || '',
+                recipientId,
                 content,
-            });
-
-            updateConversationAfterSendMessage(
-                conversation,
-                message,
-                senderId?.toString()
+                conversationId
             );
-
-            await conversation.save();
+            
 
             return response.status(201).json({ message });
         } catch (error) {

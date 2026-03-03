@@ -5,6 +5,7 @@ import {
     UserAddOutlined,
     UsergroupAddOutlined,
 } from '@ant-design/icons';
+import { getSocket } from '@/socket';
 import { useEffect, useState, useRef } from 'react';
 import ConversationService from '@/services/conversation.service';
 import useAuthenticationStore from '@/stores/authentication.store';
@@ -12,6 +13,7 @@ import timeAgo from '@/helpers/time.helper';
 import MessageService from '@/services/message.service';
 
 const Chat = () => {
+    const socket = getSocket();
     const { Content, Sider } = Layout;
     const { user } = useAuthenticationStore.getState();
     const [conversations, setConversations] = useState([]);
@@ -66,33 +68,33 @@ const Chat = () => {
     ) => {
         if (!newMessage.trim() || !selectedConversation?._id) return;
 
-        const messageContent = newMessage;
-        setNewMessage(''); // Xóa ô input ngay lập tức để tạo cảm giác mượt mà
+        setNewMessage('');
 
         try {
-            // Gọi API gửi tin nhắn (Bạn cần định nghĩa hàm này trong ConversationService)
-            const sentMessage = await MessageService.sendDirectMessage(
+            socket?.emit('send_message', {
                 recipientId,
                 content,
                 conversationId
-            );
+            });
 
-            // Cập nhật tin nhắn mới vào danh sách hiện tại
-            setMessages((prev) => [...prev, sentMessage]);
-
-            // Tự động cuộn xuống cuối sau khi gửi
-            setTimeout(() => {
-                if (chatContainerRef.current) {
-                    chatContainerRef.current.scrollTo({
-                        top: chatContainerRef.current.scrollHeight,
-                        behavior: 'smooth',
-                    });
+            socket?.on('recieve_message', (message: any) => {
+                if (message.conversationId === selectedConversation._id) {
+                    setMessages((prev) => [...prev, message]);
                 }
-            }, 100);
+            });
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
         }
     };
+
+    useEffect(() => {
+        if (!chatContainerRef.current) return;
+
+        chatContainerRef.current.scrollTo({
+            top: chatContainerRef.current.scrollHeight,
+            behavior: "smooth",
+        });
+    }, [messages]);
 
     useEffect(() => {
         getAllConversations();
@@ -100,12 +102,21 @@ const Chat = () => {
 
     // Khi đổi cuộc hội thoại: Đặt lại tất cả về ban đầu
     useEffect(() => {
-        if (selectedConversation?._id) {
-            setMessages([]);
-            setNextCursor(null);
-            setHasMore(true);
-            getConversationMessages(selectedConversation._id, null);
-        }
+        if (!selectedConversation?._id) return;
+
+        const conversationId = selectedConversation._id;
+        setMessages([]);
+        setNextCursor(null);
+        setHasMore(true);
+
+        // load history
+        getConversationMessages(conversationId, null);
+
+        socket?.emit("join_room", conversationId);
+
+        return () => {
+            socket?.emit("leave_room", conversationId);
+        };
     }, [selectedConversation?._id]);
 
     // Thiết lập IntersectionObserver cho "tải lười"
@@ -134,10 +145,6 @@ const Chat = () => {
 
         return () => observer.disconnect();
     }, [nextCursor, hasMore, loading, selectedConversation?._id]);
-
-    // if (messages.length > 0) {
-    //     console.log('Messages:', messages);
-    // }
 
     return (
         <Layout>
@@ -210,13 +217,6 @@ const Chat = () => {
                                         <Typography.Text className="text-gray-500!">
                                             {conversation.lastMessage.content}
                                         </Typography.Text>
-                                        {/* <div>
-                                            {
-                                                conversation.unreadCount[
-                                                friend?._id
-                                                ]
-                                            }
-                                        </div> */}
                                     </Flex>
                                 </Flex>
                             </Flex>
@@ -229,7 +229,6 @@ const Chat = () => {
             </Sider>
 
             <Content
-                ref={chatContainerRef}
                 className="h-screen lg:w-full bg-white!"
             >
                 {selectedConversation ? (
@@ -252,8 +251,9 @@ const Chat = () => {
                             </Typography.Title>
                         </div>
                         <div
+                            ref={chatContainerRef}
                             id="conversation-body"
-                            className="flex-1 bg-gray-100 p-10"
+                            className="flex-1 overflow-y-scroll mt-60 bg-gray-100 p-10"
                         >
                             <div
                                 ref={cursorRef}
@@ -287,9 +287,6 @@ const Chat = () => {
                                             <Typography.Text className={isMe ? 'text-white' : ''}>
                                                 {msg.content}
                                             </Typography.Text>
-                                            {/* <div className="text-[10px] text-gray-950">
-                                                {timeAgo(msg.createdAt)}
-                                            </div> */}
                                         </div>
                                     </Flex>
                                 );
