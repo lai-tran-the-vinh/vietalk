@@ -29,12 +29,10 @@ export const verifyGroupMemberShip = async (
         );
 
         if (!isMember) {
-            return response
-                .status(403)
-                .json({
-                    message:
-                        'Bạn không phải là thành viên của cuộc trò chuyện này.',
-                });
+            return response.status(403).json({
+                message:
+                    'Bạn không phải là thành viên của cuộc trò chuyện này.',
+            });
         }
 
         (request as any).conversation = conversation;

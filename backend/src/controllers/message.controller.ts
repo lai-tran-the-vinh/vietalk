@@ -22,7 +22,6 @@ class MessageController {
                 content,
                 conversationId
             );
-            
 
             return response.status(201).json({ message });
         } catch (error) {

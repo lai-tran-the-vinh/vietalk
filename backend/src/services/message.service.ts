@@ -1,9 +1,14 @@
-import updateConversationAfterSendMessage from "../helpers/message.hepler";
-import ConversationModel from "../models/conversation.model";
-import MessageModel from "../models/message.model";
+import updateConversationAfterSendMessage from '../helpers/message.hepler';
+import ConversationModel from '../models/conversation.model';
+import MessageModel from '../models/message.model';
 
 class MessageService {
-    static sendDirectMessage = async (senderId: string, recipientId: string, content: string, conversationId: string) => {
+    static sendDirectMessage = async (
+        senderId: string,
+        recipientId: string,
+        content: string,
+        conversationId: string
+    ) => {
         let conversation;
 
         if (conversationId) {
@@ -39,6 +44,6 @@ class MessageService {
 
         return message;
     };
-};
+}
 
 export default MessageService;

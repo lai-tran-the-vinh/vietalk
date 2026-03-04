@@ -1,9 +1,9 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
-import http from "http";
+import http from 'http';
 import jwt from 'jsonwebtoken';
-import { Server } from "socket.io";
+import { Server } from 'socket.io';
 import MessageService from './services/message.service';
 import cookiesParser from 'cookie-parser';
 import route from './routes/index.route';
@@ -17,7 +17,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
     cors: {
-        origin: process.env.CLIENT_URL || "http://localhost:5173",
+        origin: process.env.CLIENT_URL || 'http://localhost:5173',
         credentials: true,
     },
 });
@@ -27,20 +27,24 @@ io.use((socket: any, next) => {
         const token = socket.handshake.auth?.token;
 
         if (!token) {
-            return next(new Error("Unauthorized"));
+            return next(new Error('Unauthorized'));
         }
 
-        const decoded: any = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string); // hàm verify JWT của bạn
+        const decoded: any = jwt.verify(
+            token,
+            process.env.ACCESS_TOKEN_SECRET as string
+        ); // hàm verify JWT của bạn
 
         socket.userId = decoded.userId;
 
         next();
     } catch (err) {
-        next(new Error("Unauthorized"));
+        next(new Error('Unauthorized'));
     }
 });
 
 io.on('connection', (socket) => {
+    socket.join(`user_${(socket as any).userId}`);
     socket.on('join_room', (conversationId) => {
         socket.join(conversationId);
     });
@@ -48,8 +52,18 @@ io.on('connection', (socket) => {
     socket.on('send_message', async (data) => {
         try {
             const { recipientId, content, conversationId } = data;
-            const messages = await MessageService.sendDirectMessage((socket as any).userId, recipientId, content, conversationId)
-            io.to(messages.conversationId.toString()).emit('recieve_message', messages);
+            const message = await MessageService.sendDirectMessage(
+                (socket as any).userId,
+                recipientId,
+                content,
+                conversationId
+            );
+            console.log('Tin nhắn vừa gửi:', message);
+            io.to(message.conversationId.toString()).emit(
+                'receive_message',
+                message
+            );
+            io.to(`user_${recipientId}`).emit('new_message_notification', message);
         } catch (error) {
             console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
         }

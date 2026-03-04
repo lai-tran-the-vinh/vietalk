@@ -14,15 +14,16 @@ import timeAgo from '@/helpers/time.helper';
 const Chat = () => {
     const socket = getSocket();
     const { Content, Sider } = Layout;
-    const { user } = useAuthenticationStore.getState();
-    const [conversations, setConversations] = useState([]);
-    const [selectedConversation, setSelectedConversation] = useState<any>(null);
-    const [messages, setMessages] = useState<any[]>([]);
-    const [nextCursor, setNextCursor] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
-    const chatContainerRef = useRef<HTMLDivElement>(null);
+    const [loading, setLoading] = useState(false);
     const cursorRef = useRef<HTMLDivElement>(null);
+    const [newMessage, setNewMessage] = useState('');
+    const { user } = useAuthenticationStore.getState();
+    const [messages, setMessages] = useState<any[]>([]);
+    const chatContainerRef = useRef<HTMLDivElement>(null);
+    const [conversations, setConversations] = useState([]);
+    const [nextCursor, setNextCursor] = useState<string | null>(null);
+    const [selectedConversation, setSelectedConversation] = useState<any>(null);
 
     const getAllConversations = async () => {
         try {
@@ -58,8 +59,6 @@ const Chat = () => {
         }
     };
 
-    const [newMessage, setNewMessage] = useState('');
-
     const handleSendDirectMessage = async (
         recipientId: string,
         content: string,
@@ -80,9 +79,58 @@ const Chat = () => {
         }
     };
 
+    const handleReceiveMessage = (message: any) => {
+        if (message.conversationId === selectedConversation._id) {
+            setMessages((prev) => [...prev, message]);
+            setConversations((conversations: any) => {
+                return conversations
+                    .map((conversation: any) => {
+                        if (conversation._id === message.conversationId) {
+                            return {
+                                ...conversation,
+                                lastMessage: message,
+                                lastMessageAt: message.createdAt
+                            };
+                        }
+                        return conversation;
+                    })
+                    .sort((a: any, b: any) =>
+                        new Date(b.lastMessageAt).getTime() -
+                        new Date(a.lastMessageAt).getTime()
+                    );
+            });
+        }
+    };
+
+    const handleNotification = (message: any) => {
+        setConversations((prev: any) => {
+            const updated = prev.map((conversation: any) => {
+                if (message.conversationId === selectedConversation?._id) {
+                    return;
+                }
+
+                if (conversation._id === message.conversationId) {
+                    return {
+                        ...conversation,
+                        lastMessage: message,
+                        lastMessageAt: message.createdAt,
+                        unreadCount: (conversation.unreadCount || 0) + 1
+                    };
+                }
+                return conversation;
+            });
+
+            return updated.sort(
+                (a: any, b: any) =>
+                    new Date(b.lastMessageAt).getTime() -
+                    new Date(a.lastMessageAt).getTime()
+            );
+        });
+    };
+
+    // scroll to bottom when new message comes in
     useEffect(() => {
         if (!chatContainerRef.current) return;
-
         chatContainerRef.current.scrollTo({
             top: chatContainerRef.current.scrollHeight,
             behavior: "smooth",
@@ -91,31 +139,10 @@ const Chat = () => {
 
     useEffect(() => {
         if (!socket) return;
-        socket?.on('recieve_message', (message: any) => {
-            if (message.conversationId === selectedConversation._id) {
-                setMessages((prev) => [...prev, message]);
-                setConversations((conversations: any) => {
-                    return conversations
-                        .map((conversation: any) => {
-                            if (conversation._id === message.conversationId) {
-                                return {
-                                    ...conversation,
-                                    lastMessage: message,
-                                    lastMessageAt: message.createdAt
-                                };
-                            }
-                            return conversation;
-                        })
-                        .sort((a: any, b: any) =>
-                            new Date(b.lastMessageAt).getTime() -
-                            new Date(a.lastMessageAt).getTime()
-                        );
-                });
-            }
-        });
+        socket?.on('receive_message', handleReceiveMessage);
 
         return () => {
-            socket.off("recieve_message");
+            socket.off("receive_message");
         };
     }, [socket, selectedConversation?._id]);
 
@@ -123,7 +150,7 @@ const Chat = () => {
         getAllConversations();
     }, []);
 
-    // Khi đổi cuộc hội thoại: Đặt lại tất cả về ban đầu
+    // Reset when user chanage conversation
     useEffect(() => {
         if (!selectedConversation?._id) return;
 
@@ -132,7 +159,6 @@ const Chat = () => {
         setNextCursor(null);
         setHasMore(true);
 
-        // load history
         getConversationMessages(conversationId, null);
 
         socket?.emit("join_room", conversationId);
@@ -141,6 +167,16 @@ const Chat = () => {
             socket?.emit("leave_room", conversationId);
         };
     }, [selectedConversation?._id]);
+
+    useEffect(() => {
+        if (!socket) return;
+
+        socket.on("new_message_notification", handleNotification);
+
+        return () => {
+            socket.off("new_message_notification", handleNotification);
+        };
+    }, [socket]);
 
     // Thiết lập IntersectionObserver cho "tải lười"
     useEffect(() => {
@@ -240,6 +276,17 @@ const Chat = () => {
                                         <Typography.Text className="text-gray-500!">
                                             {conversation.lastMessage.content}
                                         </Typography.Text>
+                                        {conversation.unreadCount[friend?._id] > 0 && (
+                                            <Flex
+                                                align="center"
+                                                justify="center"
+                                                className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
+                                            >
+                                                <Typography.Text className="text-[12px]!">
+                                                    {conversation.unreadCount[friend?._id]}
+                                                </Typography.Text>
+                                            </Flex>
+                                        )}
                                     </Flex>
                                 </Flex>
                             </Flex>
