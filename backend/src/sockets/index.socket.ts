@@ -1,0 +1,89 @@
+import jwt from 'jsonwebtoken';
+import { Server } from 'socket.io';
+import MessageService from '../services/message.service';
+import MessageModel from '../models/message.model';
+import ConversationModel from '../models/conversation.model';
+
+const runSocket = (server: any) => {
+    const io = new Server(server, {
+        cors: {
+            origin: process.env.CLIENT_URL || 'http://localhost:5173',
+            credentials: true,
+        },
+    });
+
+    io.use((socket: any, next) => {
+        try {
+            const token = socket.handshake.auth?.token;
+
+            if (!token) {
+                return next(new Error('Unauthorized'));
+            }
+
+            const decoded: any = jwt.verify(
+                token,
+                process.env.ACCESS_TOKEN_SECRET as string
+            ); // hàm verify JWT của bạn
+
+            socket.userId = decoded.userId;
+
+            next();
+        } catch (err) {
+            next(new Error('Unauthorized'));
+        }
+    });
+
+    io.on('connection', (socket) => {
+        socket.join(`user_${(socket as any).userId}`);
+        socket.on('join_room', (conversationId) => {
+            socket.join(conversationId);
+        });
+
+        socket.on('send_message', async (data) => {
+            try {
+                const { recipientId, content, conversationId } = data;
+                const message = await MessageService.sendDirectMessage(
+                    (socket as any).userId,
+                    recipientId,
+                    content,
+                    conversationId
+                );
+                console.log('Tin nhắn vừa gửi:', message);
+                io.to(message.conversationId.toString()).emit(
+                    'receive_message',
+                    message
+                );
+                io.to(`user_${recipientId}`).emit(
+                    'new_message_notification',
+                    message
+                );
+            } catch (error) {
+                console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
+            }
+        });
+
+        socket.on('mark_as_read', async (conversationId) => {
+            try {
+                const conversationNeedToUpdate = await ConversationModel.findByIdAndUpdate(
+                    conversationId,
+                    {
+                        $set: {
+                            [`unreadCount.${(socket as any).userId}`]: 0
+                        }
+                    },
+                    { new: true }
+                )
+                socket
+                    .to(`user_${(socket as any).userId}`)
+                    .emit('marked_as_read', conversationNeedToUpdate);
+            } catch (error) {
+                console.error(
+                    'Có lỗi xảy ra trong quá trình cập nhật tin nhắn chưa đọc:',
+                    error
+                );
+            }
+        });
+    });
+};
+
+export default runSocket;

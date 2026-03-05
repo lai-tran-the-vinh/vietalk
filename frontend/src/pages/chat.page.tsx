@@ -1,4 +1,4 @@
-import { Layout, Input, Flex, Image, Typography, Button } from 'antd';
+import { Layout, Input, Flex, Image, Typography, Button, Badge } from 'antd';
 import {
     SearchOutlined,
     SendOutlined,
@@ -21,7 +21,7 @@ const Chat = () => {
     const { user } = useAuthenticationStore.getState();
     const [messages, setMessages] = useState<any[]>([]);
     const chatContainerRef = useRef<HTMLDivElement>(null);
-    const [conversations, setConversations] = useState([]);
+    const [conversations, setConversations] = useState<any[]>([]);
     const [nextCursor, setNextCursor] = useState<string | null>(null);
     const [selectedConversation, setSelectedConversation] = useState<any>(null);
 
@@ -72,7 +72,7 @@ const Chat = () => {
             socket?.emit('send_message', {
                 recipientId,
                 content,
-                conversationId
+                conversationId,
             });
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
@@ -89,14 +89,15 @@ const Chat = () => {
                             return {
                                 ...conversation,
                                 lastMessage: message,
-                                lastMessageAt: message.createdAt
+                                lastMessageAt: message.createdAt,
                             };
                         }
                         return conversation;
                     })
-                    .sort((a: any, b: any) =>
-                        new Date(b.lastMessageAt).getTime() -
-                        new Date(a.lastMessageAt).getTime()
+                    .sort(
+                        (a: any, b: any) =>
+                            new Date(b.lastMessageAt).getTime() -
+                            new Date(a.lastMessageAt).getTime()
                     );
             });
         }
@@ -106,7 +107,7 @@ const Chat = () => {
         setConversations((prev: any) => {
             const updated = prev.map((conversation: any) => {
                 if (message.conversationId === selectedConversation?._id) {
-                    return;
+                    return conversation;
                 }
 
                 if (conversation._id === message.conversationId) {
@@ -114,7 +115,10 @@ const Chat = () => {
                         ...conversation,
                         lastMessage: message,
                         lastMessageAt: message.createdAt,
-                        unreadCount: (conversation.unreadCount || 0) + 1
+                        unreadCount: {
+                            ...conversation.unreadCount,
+                            [`${user?._id}`]: (conversation.unreadCount?.[`${user?._id}`] || 0) + 1
+                        }
                     };
                 }
                 return conversation;
@@ -128,12 +132,38 @@ const Chat = () => {
         });
     };
 
+    const handleMarkAsRead = async (conversationId: string) => {
+        if (!conversationId) return;
+        if (!socket) return;
+
+        socket.emit('mark_as_read', conversationId);
+    };
+
+    // Reset unread count
+    useEffect(() => {
+        if (!socket) return;
+        if (conversations.length === 0) return;
+        socket.on('marked_as_read', (conversationNeedToUpdate: any) => {
+            setConversations((prev: any[]) => {
+                return prev.map((conversation: any) => {
+                    return conversation._id === conversationNeedToUpdate._id
+                        ? conversationNeedToUpdate
+                        : conversation;
+                });
+            });
+        });
+
+        return () => {
+            socket.off('marked_as_read');
+        };
+    }, [socket]);
+
     // scroll to bottom when new message comes in
     useEffect(() => {
         if (!chatContainerRef.current) return;
         chatContainerRef.current.scrollTo({
             top: chatContainerRef.current.scrollHeight,
-            behavior: "smooth",
+            behavior: 'smooth',
         });
     }, [messages]);
 
@@ -142,7 +172,7 @@ const Chat = () => {
         socket?.on('receive_message', handleReceiveMessage);
 
         return () => {
-            socket.off("receive_message");
+            socket.off('receive_message');
         };
     }, [socket, selectedConversation?._id]);
 
@@ -161,20 +191,20 @@ const Chat = () => {
 
         getConversationMessages(conversationId, null);
 
-        socket?.emit("join_room", conversationId);
+        socket?.emit('join_room', conversationId);
 
         return () => {
-            socket?.emit("leave_room", conversationId);
+            socket?.emit('leave_room', conversationId);
         };
     }, [selectedConversation?._id]);
 
     useEffect(() => {
         if (!socket) return;
 
-        socket.on("new_message_notification", handleNotification);
+        socket.on('new_message_notification', handleNotification);
 
         return () => {
-            socket.off("new_message_notification", handleNotification);
+            socket.off('new_message_notification', handleNotification);
         };
     }, [socket]);
 
@@ -233,6 +263,7 @@ const Chat = () => {
                         const friend = conversation.participants.find(
                             (participant: any) => participant._id !== user?._id
                         );
+                        const unread = conversation.unreadCount?.[`${user?._id}`] ?? 0;
                         return (
                             <Flex
                                 className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id ===
@@ -243,6 +274,7 @@ const Chat = () => {
                                 align="center"
                                 onClick={() => {
                                     setSelectedConversation(conversation);
+                                    handleMarkAsRead(conversation._id);
                                 }}
                                 key={conversation?._id}
                             >
@@ -276,17 +308,18 @@ const Chat = () => {
                                         <Typography.Text className="text-gray-500!">
                                             {conversation.lastMessage.content}
                                         </Typography.Text>
-                                        {conversation.unreadCount[friend?._id] > 0 && (
-                                            <Flex
-                                                align="center"
-                                                justify="center"
-                                                className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
-                                            >
-                                                <Typography.Text className="text-[12px]!">
-                                                    {conversation.unreadCount[friend?._id]}
-                                                </Typography.Text>
-                                            </Flex>
-                                        )}
+                                        {user && conversation.unreadCount[user?._id] >
+                                            0 && (
+                                                <Flex
+                                                    align="center"
+                                                    justify="center"
+                                                    className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
+                                                >
+                                                    {unread > 0 && (
+                                                        <Badge>{unread}</Badge>
+                                                    )}
+                                                </Flex>
+                                            )}
                                     </Flex>
                                 </Flex>
                             </Flex>
@@ -298,9 +331,7 @@ const Chat = () => {
                 <Flex></Flex>
             </Sider>
 
-            <Content
-                className="h-screen lg:w-full bg-white!"
-            >
+            <Content className="h-screen lg:w-full bg-white!">
                 {selectedConversation ? (
                     <Flex
                         id="conversation-container"
@@ -330,10 +361,15 @@ const Chat = () => {
                                 className="w-full h-100 border-gray-100"
                             ></div>
                             {messages?.map((msg, idx) => {
-                                const sender = selectedConversation?.participants.find((p: any) => p._id === msg.senderId);
+                                const sender =
+                                    selectedConversation?.participants.find(
+                                        (p: any) => p._id === msg.senderId
+                                    );
                                 const isMe = msg.senderId === user?._id;
                                 const prev = messages?.[idx - 1];
-                                const showAvatar = !isMe && (!prev || prev.senderId !== msg.senderId);
+                                const showAvatar =
+                                    !isMe &&
+                                    (!prev || prev.senderId !== msg.senderId);
 
                                 return (
                                     <Flex
@@ -353,8 +389,14 @@ const Chat = () => {
                                             <div className="w-40! h-40! mr-6!" />
                                         ) : null}
 
-                                        <div className={`p-10! border! border-gray-200! my-6! rounded-md! max-w-[70%]! ${isMe ? 'self-end! bg-white! text-white!' : 'self-start! bg-primary/15!'} `}>
-                                            <Typography.Text className={isMe ? 'text-white' : ''}>
+                                        <div
+                                            className={`p-10! border! border-gray-200! my-6! rounded-md! max-w-[70%]! ${isMe ? 'self-end! bg-white! text-white!' : 'self-start! bg-primary/15!'} `}
+                                        >
+                                            <Typography.Text
+                                                className={
+                                                    isMe ? 'text-white' : ''
+                                                }
+                                            >
                                                 {msg.content}
                                             </Typography.Text>
                                         </div>
