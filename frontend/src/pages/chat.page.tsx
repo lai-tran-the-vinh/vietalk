@@ -1,4 +1,4 @@
-import { Layout, Input, Flex, Image, Typography, Button, Badge } from 'antd';
+import { Layout, Input, Flex, Image, Typography, Button, Badge, message } from 'antd';
 import {
     SearchOutlined,
     SendOutlined,
@@ -6,7 +6,7 @@ import {
     UsergroupAddOutlined,
 } from '@ant-design/icons';
 import { getSocket } from '@/socket';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import ConversationService from '@/services/conversation.service';
 import useAuthenticationStore from '@/stores/authentication.store';
 import timeAgo from '@/helpers/time.helper';
@@ -74,14 +74,13 @@ const Chat = () => {
                 content,
                 conversationId,
             });
-            handleMarkAsRead(conversationId);
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
         }
     };
 
     const handleReceiveMessage = (message: any) => {
-        if (message.conversationId === selectedConversation._id) {
+        if (message.conversationId === selectedConversation?._id) {
             setMessages((prev) => [...prev, message]);
             setConversations((conversations: any) => {
                 return conversations
@@ -101,37 +100,9 @@ const Chat = () => {
                             new Date(a.lastMessageAt).getTime()
                     );
             });
+            handleMarkAsRead(message.conversationId);
         }
     };
-
-    // const handleNotification = (message: any) => {
-    //     setConversations((prev: any) => {
-    //         const updated = prev.map((conversation: any) => {
-    //             if (message.conversationId === selectedConversation?._id) {
-    //                 return conversation;
-    //             }
-
-    //             if (conversation._id === message.conversationId) {
-    //                 return {
-    //                     ...conversation,
-    //                     lastMessage: message,
-    //                     lastMessageAt: message.createdAt,
-    //                     unreadCount: {
-    //                         ...conversation.unreadCount,
-    //                         [`${user?._id}`]: (conversation.unreadCounts?.[`${user?._id}`] || 0) + 1
-    //                     }
-    //                 };
-    //             }
-    //             return conversation;
-    //         });
-
-    //         return updated.sort(
-    //             (a: any, b: any) =>
-    //                 new Date(b.lastMessageAt).getTime() -
-    //                 new Date(a.lastMessageAt).getTime()
-    //         );
-    //     });
-    // };
 
     const handleMarkAsRead = async (conversationId: string) => {
         if (!conversationId) return;
@@ -140,24 +111,28 @@ const Chat = () => {
         socket.emit('mark_as_read', conversationId);
     };
 
+    const updateConversationSidebar = useCallback((conversationNeedToUpdate: any) => {
+        setConversations((prev: any[]) => {
+            return prev.map((conversation: any) => {
+                return conversation._id === conversationNeedToUpdate._id
+                    ? conversationNeedToUpdate
+                    : conversation;
+            });
+        });
+    }, []);
+
     // Reset unread count
     useEffect(() => {
         if (!socket) return;
-        if (conversations.length === 0) return;
-        socket.on('marked_as_read', (conversationNeedToUpdate: any) => {
-            setConversations((prev: any[]) => {
-                return prev.map((conversation: any) => {
-                    return conversation._id === conversationNeedToUpdate._id
-                        ? conversationNeedToUpdate
-                        : conversation;
-                });
-            });
-        });
+
+        socket.on('marked_as_read', updateConversationSidebar);
+        socket.on('new_message_notification', updateConversationSidebar);
 
         return () => {
-            socket.off('marked_as_read');
+            socket.off('marked_as_read', updateConversationSidebar);
+            socket.off('new_message_notification', updateConversationSidebar);
         };
-    }, [socket]);
+    }, [socket, updateConversationSidebar]);
 
     // scroll to bottom when new message comes in
     useEffect(() => {
@@ -170,10 +145,12 @@ const Chat = () => {
 
     useEffect(() => {
         if (!socket) return;
-        socket?.on('receive_message', handleReceiveMessage);
+        socket?.on('receive_message', (message: any) => {
+            handleReceiveMessage(message);
+        });
 
         return () => {
-            socket.off('receive_message');
+            socket.off('receive_message', handleReceiveMessage);
         };
     }, [socket, selectedConversation?._id]);
 
@@ -198,16 +175,6 @@ const Chat = () => {
             socket?.emit('leave_room', conversationId);
         };
     }, [selectedConversation?._id]);
-
-    // useEffect(() => {
-    //     if (!socket) return;
-
-    //     socket.on('new_message_notification', handleNotification);
-
-    //     return () => {
-    //         socket.off('new_message_notification', handleNotification);
-    //     };
-    // }, [socket]);
 
     // Thiết lập IntersectionObserver cho "tải lười"
     useEffect(() => {

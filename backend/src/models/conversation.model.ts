@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import MessageInterface from '../interfaces/message.interface';
 
 const participantSchema = new mongoose.Schema(
     {

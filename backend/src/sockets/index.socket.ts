@@ -48,15 +48,15 @@ const runSocket = (server: any) => {
                     content,
                     conversationId
                 );
-                console.log('Tin nhắn vừa gửi:', message);
                 io.to(message.conversationId.toString()).emit(
                     'receive_message',
                     message
                 );
-                // io.to(`user_${recipientId}`).emit(
-                //     'new_message_notification',
-                //     message
-                // );
+                const conversation = await ConversationModel.findById(message.conversationId).populate('participants.userId');
+                io.to(`user_${recipientId}`).emit(
+                    'new_message_notification',
+                    conversation
+                );
             } catch (error) {
                 console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
             }
