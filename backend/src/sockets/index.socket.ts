@@ -53,10 +53,10 @@ const runSocket = (server: any) => {
                     'receive_message',
                     message
                 );
-                io.to(`user_${recipientId}`).emit(
-                    'new_message_notification',
-                    message
-                );
+                // io.to(`user_${recipientId}`).emit(
+                //     'new_message_notification',
+                //     message
+                // );
             } catch (error) {
                 console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
             }

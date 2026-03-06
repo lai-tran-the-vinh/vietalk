@@ -74,6 +74,7 @@ const Chat = () => {
                 content,
                 conversationId,
             });
+            handleMarkAsRead(conversationId);
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
         }
@@ -103,34 +104,34 @@ const Chat = () => {
         }
     };
 
-    const handleNotification = (message: any) => {
-        setConversations((prev: any) => {
-            const updated = prev.map((conversation: any) => {
-                if (message.conversationId === selectedConversation?._id) {
-                    return conversation;
-                }
+    // const handleNotification = (message: any) => {
+    //     setConversations((prev: any) => {
+    //         const updated = prev.map((conversation: any) => {
+    //             if (message.conversationId === selectedConversation?._id) {
+    //                 return conversation;
+    //             }
 
-                if (conversation._id === message.conversationId) {
-                    return {
-                        ...conversation,
-                        lastMessage: message,
-                        lastMessageAt: message.createdAt,
-                        unreadCount: {
-                            ...conversation.unreadCount,
-                            [`${user?._id}`]: (conversation.unreadCount?.[`${user?._id}`] || 0) + 1
-                        }
-                    };
-                }
-                return conversation;
-            });
+    //             if (conversation._id === message.conversationId) {
+    //                 return {
+    //                     ...conversation,
+    //                     lastMessage: message,
+    //                     lastMessageAt: message.createdAt,
+    //                     unreadCount: {
+    //                         ...conversation.unreadCount,
+    //                         [`${user?._id}`]: (conversation.unreadCounts?.[`${user?._id}`] || 0) + 1
+    //                     }
+    //                 };
+    //             }
+    //             return conversation;
+    //         });
 
-            return updated.sort(
-                (a: any, b: any) =>
-                    new Date(b.lastMessageAt).getTime() -
-                    new Date(a.lastMessageAt).getTime()
-            );
-        });
-    };
+    //         return updated.sort(
+    //             (a: any, b: any) =>
+    //                 new Date(b.lastMessageAt).getTime() -
+    //                 new Date(a.lastMessageAt).getTime()
+    //         );
+    //     });
+    // };
 
     const handleMarkAsRead = async (conversationId: string) => {
         if (!conversationId) return;
@@ -198,15 +199,15 @@ const Chat = () => {
         };
     }, [selectedConversation?._id]);
 
-    useEffect(() => {
-        if (!socket) return;
+    // useEffect(() => {
+    //     if (!socket) return;
 
-        socket.on('new_message_notification', handleNotification);
+    //     socket.on('new_message_notification', handleNotification);
 
-        return () => {
-            socket.off('new_message_notification', handleNotification);
-        };
-    }, [socket]);
+    //     return () => {
+    //         socket.off('new_message_notification', handleNotification);
+    //     };
+    // }, [socket]);
 
     // Thiết lập IntersectionObserver cho "tải lười"
     useEffect(() => {
@@ -308,7 +309,7 @@ const Chat = () => {
                                         <Typography.Text className="text-gray-500!">
                                             {conversation.lastMessage.content}
                                         </Typography.Text>
-                                        {user && conversation.unreadCount[user?._id] >
+                                        {user && conversation?._id !== selectedConversation?._id && conversation.unreadCount[user?._id] >
                                             0 && (
                                                 <Flex
                                                     align="center"
