@@ -52,7 +52,20 @@ const runSocket = (server: any) => {
                     'receive_message',
                     message
                 );
-                const conversation = await ConversationModel.findById(message.conversationId).populate('participants.userId');
+
+                const conversation: any = await ConversationModel
+                    .findById(message.conversationId)
+                    .populate("participants.userId")
+                    .lean();
+
+                if (!conversation) return;
+                conversation.participants = conversation.participants.map((p: any) => ({
+                    ...p.userId,
+                    joinedAt: p.joinedAt
+                }));
+
+                console.log(conversation)
+
                 io.to(`user_${recipientId}`).emit(
                     'new_message_notification',
                     conversation

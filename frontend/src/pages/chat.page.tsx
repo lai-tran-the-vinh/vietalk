@@ -1,4 +1,4 @@
-import { Layout, Input, Flex, Image, Typography, Button, Badge, message } from 'antd';
+import { Layout, Input, Flex, Image, Typography, Button, Badge } from 'antd';
 import {
     SearchOutlined,
     SendOutlined,
@@ -231,6 +231,7 @@ const Chat = () => {
                         const friend = conversation.participants.find(
                             (participant: any) => participant._id !== user?._id
                         );
+                        console.log('Friend:', friend);
                         const unread = conversation.unreadCount?.[`${user?._id}`] ?? 0;
                         return (
                             <Flex
