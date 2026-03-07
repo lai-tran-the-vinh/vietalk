@@ -111,15 +111,18 @@ const Chat = () => {
         socket.emit('mark_as_read', conversationId);
     };
 
-    const updateConversationSidebar = useCallback((conversationNeedToUpdate: any) => {
-        setConversations((prev: any[]) => {
-            return prev.map((conversation: any) => {
-                return conversation._id === conversationNeedToUpdate._id
-                    ? conversationNeedToUpdate
-                    : conversation;
+    const updateConversationSidebar = useCallback(
+        (conversationNeedToUpdate: any) => {
+            setConversations((prev: any[]) => {
+                return prev.map((conversation: any) => {
+                    return conversation._id === conversationNeedToUpdate._id
+                        ? conversationNeedToUpdate
+                        : conversation;
+                });
             });
-        });
-    }, []);
+        },
+        []
+    );
 
     // Reset unread count
     useEffect(() => {
@@ -232,14 +235,16 @@ const Chat = () => {
                             (participant: any) => participant._id !== user?._id
                         );
                         console.log('Friend:', friend);
-                        const unread = conversation.unreadCount?.[`${user?._id}`] ?? 0;
+                        const unread =
+                            conversation.unreadCount?.[`${user?._id}`] ?? 0;
                         return (
                             <Flex
-                                className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id ===
+                                className={`w-full! p-10! rounded-lg! cursor-pointer ${
+                                    selectedConversation?._id ===
                                     conversation._id
-                                    ? 'bg-gray-100!'
-                                    : 'hover:bg-gray-50!'
-                                    }`}
+                                        ? 'bg-gray-100!'
+                                        : 'hover:bg-gray-50!'
+                                }`}
                                 align="center"
                                 onClick={() => {
                                     setSelectedConversation(conversation);
@@ -277,8 +282,12 @@ const Chat = () => {
                                         <Typography.Text className="text-gray-500!">
                                             {conversation.lastMessage.content}
                                         </Typography.Text>
-                                        {user && conversation?._id !== selectedConversation?._id && conversation.unreadCount[user?._id] >
-                                            0 && (
+                                        {user &&
+                                            conversation?._id !==
+                                                selectedConversation?._id &&
+                                            conversation.unreadCount[
+                                                user?._id
+                                            ] > 0 && (
                                                 <Flex
                                                     align="center"
                                                     justify="center"
@@ -385,11 +394,12 @@ const Chat = () => {
                             <Input.TextArea
                                 value={newMessage}
                                 onChange={(e) => setNewMessage(e.target.value)}
-                                placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
-                                    (participant: any) =>
-                                        participant._id !== user?._id
-                                )?.displayName || 'Người dùng'
-                                    }`}
+                                placeholder={`Nhập tin nhắn tới ${
+                                    selectedConversation.participants.find(
+                                        (participant: any) =>
+                                            participant._id !== user?._id
+                                    )?.displayName || 'Người dùng'
+                                }`}
                                 className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                                 autoSize={{ minRows: 1, maxRows: 4 }}
                                 onPressEnter={(e) => {

@@ -1,0 +1,142 @@
+import { create } from 'zustand';
+import { useCallback } from 'react';
+import ConversationService from '@/services/conversation.service';
+import { getSocket } from '@/socket';
+
+interface ChatStoreInterface {
+    hasMore: boolean;
+    loading: boolean;
+    messages: any[];
+    newMessage: string;
+    conversations: any[];
+    nextCursor: string | null;
+    selectedConversation: any | null;
+
+    getAllConversations: () => Promise<void>;
+    getConversationMessages: (
+        conversationId: string,
+        cursor: string | null
+    ) => Promise<void>;
+    handleSendDirectMessage: (
+        recipientId: string,
+        content: string,
+        conversationId: string
+    ) => Promise<void>;
+    handleReceiveMessage: (message: any) => void;
+    handleMarkAsRead: (conversationId: string) => Promise<void>;
+    updateConversationSidebar: (conversationNeedToUpdate: any) => void;
+}
+
+const useChatStore = create<ChatStoreInterface>((set, get) => ({
+    hasMore: true,
+    loading: false,
+    messages: [],
+    newMessage: '',
+    conversations: [],
+    nextCursor: null,
+    selectedConversation: null,
+
+    getAllConversations: async () => {
+        try {
+            const conversations =
+                await ConversationService.getAllConversations();
+            set({ conversations });
+        } catch (error) {
+            console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
+        }
+    },
+
+    getConversationMessages: async (
+        conversationId: string,
+        cursor: string | null = null
+    ) => {
+        if (!conversationId || get().loading) return;
+        set({ loading: true });
+        try {
+            const data = await ConversationService.getConversationMessages(
+                conversationId,
+                cursor
+            );
+            (set((state) => ({
+                messages: cursor
+                    ? [...data.messages, ...state.messages]
+                    : data.messages,
+            })),
+                set({ nextCursor: data.nextCursor }));
+
+            set({ hasMore: !!data.nextCursor });
+        } catch (error) {
+            console.error('Có lỗi xảy ra khi lấy tin nhắn:', error);
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    handleSendDirectMessage: async (
+        recipientId: string,
+        content: string,
+        conversationId: string
+    ) => {
+        const socket = getSocket();
+        if (!get().newMessage.trim() || !get().selectedConversation?._id)
+            return;
+
+        set({ newMessage: '' });
+
+        try {
+            socket?.emit('send_message', {
+                recipientId,
+                content,
+                conversationId,
+            });
+        } catch (error) {
+            console.error('Không thể gửi tin nhắn:', error);
+        }
+    },
+
+    handleReceiveMessage: (message: any) => {
+        if (message.conversationId === get().selectedConversation?._id) {
+            set((state) => ({ messages: [...state.messages, message] }));
+
+            set((state) => ({
+                conversations: state.conversations
+                    .map((conversation: any) => {
+                        if (conversation._id === message.conversationId) {
+                            return {
+                                ...conversation,
+                                lastMessage: message,
+                                lastMessageAt: message.createdAt,
+                            };
+                        }
+                        return conversation;
+                    })
+                    .sort(
+                        (a: any, b: any) =>
+                            new Date(b.lastMessageAt).getTime() -
+                            new Date(a.lastMessageAt).getTime()
+                    ),
+            }));
+            get().handleMarkAsRead(message.conversationId);
+        }
+    },
+
+    handleMarkAsRead: async (conversationId: string) => {
+        const socket = getSocket();
+        if (!conversationId) return;
+        if (!socket) return;
+
+        socket.emit('mark_as_read', conversationId);
+    },
+
+    updateConversationSidebar: useCallback((conversationNeedToUpdate: any) => {
+        set((state) => ({
+            conversations: state.conversations.map((conversation: any) => {
+                return conversation._id === conversationNeedToUpdate._id
+                    ? conversationNeedToUpdate
+                    : conversation;
+            }),
+        }));
+    }, []),
+}));
+
+export default useChatStore;

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { MessageInstance } from 'antd/es/message/interface';
 
-interface MessageStore {
+interface MessageStoreInterface {
     messageApi: MessageInstance | null;
     success: (content: string) => void;
     error: (content: string, duration?: number) => void;
@@ -9,7 +9,7 @@ interface MessageStore {
     setMessageApi: (message: MessageInstance) => void;
 }
 
-const useMessageStore = create<MessageStore>((set, get) => ({
+const useMessageStore = create<MessageStoreInterface>((set, get) => ({
     messageApi: null,
     success: (content) => {
         get().messageApi?.open({
