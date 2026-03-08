@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import ConversationService from '@/services/conversation.service';
 import { getSocket } from '@/socket';
 
-interface ChatStoreInterface {
+export interface ChatStoreInterface {
     hasMore: boolean;
     loading: boolean;
     messages: any[];
@@ -12,6 +12,7 @@ interface ChatStoreInterface {
     nextCursor: string | null;
     selectedConversation: any | null;
 
+    setSelectedConversation: (conversation: any) => void;
     getAllConversations: () => Promise<void>;
     getConversationMessages: (
         conversationId: string,
@@ -35,6 +36,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     conversations: [],
     nextCursor: null,
     selectedConversation: null,
+
+    setSelectedConversation: (conversation: any) => {
+        set({ selectedConversation: conversation });
+    },
 
     getAllConversations: async () => {
         try {

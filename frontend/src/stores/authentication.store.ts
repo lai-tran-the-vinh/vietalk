@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import useMessageStore from './message.store';
-import type { User } from '@/types/user.type.ts';
+import type { UserInterface } from '@/interfaces/user.interface';
 import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service.ts';
 
@@ -8,7 +8,7 @@ const messageStore = useMessageStore.getState();
 
 interface AuthenticationStoreInterface {
     accessToken: string | null;
-    user: User | null;
+    user: UserInterface | null;
     loading: boolean;
 
     setAccessToken: (accessToken: string) => void;

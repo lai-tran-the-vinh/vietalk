@@ -9,6 +9,7 @@ import { getSocket } from '@/socket';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import ConversationService from '@/services/conversation.service';
 import useAuthenticationStore from '@/stores/authentication.store';
+import Sidebar from '@/components/ui/chat-sidebar.component';
 import timeAgo from '@/helpers/time.helper';
 
 const Chat = () => {

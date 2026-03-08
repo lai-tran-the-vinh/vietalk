@@ -1,0 +1,24 @@
+export interface ParticipantInterface {
+    userId: string;
+    joinedAt: Date;
+    avatarUrl?: string;
+    displayName?: string;
+}
+
+interface LastMessageInterface {
+    _id: string;
+    senderId: string;
+    content: string;
+    createdAt: Date;
+}
+
+export interface ConversationInterface {
+    _id: string;
+    participants: ParticipantInterface[];
+    lastMessageAt: Date;
+    seenBy?: any[];
+    lastMessage: LastMessageInterface;
+    unreadCount: Record<string, number>;
+    createdAt: Date;
+    updatedAt: Date;
+}
