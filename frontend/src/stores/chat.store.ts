@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { useCallback } from 'react';
 import ConversationService from '@/services/conversation.service';
 import { getSocket } from '@/socket';
 
@@ -12,6 +11,10 @@ export interface ChatStoreInterface {
     nextCursor: string | null;
     selectedConversation: any | null;
 
+    setMessages: (messages: any[]) => void;
+    setNewMessage: (newMessage: string) => void;
+    setHasMore: (hasMore: boolean) => void;
+    setNextCursor: (nextCursor: string | null) => void;
     setSelectedConversation: (conversation: any) => void;
     getAllConversations: () => Promise<void>;
     getConversationMessages: (
@@ -39,6 +42,22 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
     setSelectedConversation: (conversation: any) => {
         set({ selectedConversation: conversation });
+    },
+
+    setMessages: (messages: any[]) => {
+        set({ messages });
+    },
+
+    setNewMessage: (newMessage: string) => {
+        set({ newMessage });
+    },
+
+    setHasMore: (hasMore: boolean) => {
+        set({ hasMore });
+    },
+
+    setNextCursor: (nextCursor: string | null) => {
+        set({ nextCursor });
     },
 
     getAllConversations: async () => {
@@ -133,7 +152,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         socket.emit('mark_as_read', conversationId);
     },
 
-    updateConversationSidebar: useCallback((conversationNeedToUpdate: any) => {
+    updateConversationSidebar: (conversationNeedToUpdate: any) => {
         set((state) => ({
             conversations: state.conversations.map((conversation: any) => {
                 return conversation._id === conversationNeedToUpdate._id
@@ -141,7 +160,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                     : conversation;
             }),
         }));
-    }, []),
+    },
 }));
 
 export default useChatStore;

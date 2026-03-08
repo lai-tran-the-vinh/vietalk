@@ -6,7 +6,7 @@ import AuthenticationService from '@/services/authentication.service.ts';
 
 const messageStore = useMessageStore.getState();
 
-interface AuthenticationStoreInterface {
+export interface AuthenticationStoreInterface {
     accessToken: string | null;
     user: UserInterface | null;
     loading: boolean;

@@ -6,7 +6,9 @@ import {
 } from '@ant-design/icons';
 import timeAgo from '@/helpers/time.helper';
 import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
-import useAuthenticationStore from '@/stores/authentication.store';
+import useAuthenticationStore, {
+    type AuthenticationStoreInterface,
+} from '@/stores/authentication.store';
 import type {
     ConversationInterface,
     ParticipantInterface,
@@ -18,18 +20,18 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ className }: SidebarProps) => {
-    const {
-        conversations,
-        selectedConversation,
-        setSelectedConversation,
-        handleMarkAsRead
-    } = useChatStore((store: ChatStoreInterface) => ({
-        conversations: store.conversations,
-        selectedConversation: store.selectedConversation,
-        setSelectedConversation: store.setSelectedConversation,
-        handleMarkAsRead: store.handleMarkAsRead
-    }));
-
+    const conversations = useChatStore(
+        (store: ChatStoreInterface) => store.conversations
+    );
+    const selectedConversation = useChatStore(
+        (store: ChatStoreInterface) => store.selectedConversation
+    );
+    const setSelectedConversation = useChatStore(
+        (store: ChatStoreInterface) => store.setSelectedConversation
+    );
+    const handleMarkAsRead = useChatStore(
+        (store: ChatStoreInterface) => store.handleMarkAsRead
+    );
     const user = useAuthenticationStore((store: any) => store.user);
     return (
         <Sider
@@ -59,14 +61,14 @@ const Sidebar = ({ className }: SidebarProps) => {
                         (participant: ParticipantInterface) =>
                             participant.userId !== user?._id
                     );
-                    const unread =
-                        conversation.unreadCount?.[user?._id] ?? 0;
+                    const unread = conversation.unreadCount?.[user?._id] ?? 0;
                     return (
                         <Flex
-                            className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id === conversation._id
-                                ? 'bg-gray-100!'
-                                : 'hover:bg-gray-50!'
-                                }`}
+                            className={`w-full! p-10! rounded-lg! cursor-pointer ${
+                                selectedConversation?._id === conversation._id
+                                    ? 'bg-gray-100!'
+                                    : 'hover:bg-gray-50!'
+                            }`}
                             align="center"
                             onClick={() => {
                                 setSelectedConversation(conversation);
@@ -103,7 +105,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                                     </Typography.Text>
                                     {user &&
                                         conversation?._id !==
-                                        selectedConversation?._id &&
+                                            selectedConversation?._id &&
                                         unread > 0 && (
                                             <Flex
                                                 align="center"

@@ -1,129 +1,48 @@
-import { Layout, Input, Flex, Image, Typography, Button, Badge } from 'antd';
-import {
-    SearchOutlined,
-    SendOutlined,
-    UserAddOutlined,
-    UsergroupAddOutlined,
-} from '@ant-design/icons';
+import { Layout, Input, Flex, Image, Typography, Button } from 'antd';
+import { SendOutlined } from '@ant-design/icons';
 import { getSocket } from '@/socket';
-import { useEffect, useState, useRef, useCallback } from 'react';
-import ConversationService from '@/services/conversation.service';
+import { useEffect, useRef } from 'react';
+
 import useAuthenticationStore from '@/stores/authentication.store';
 import Sidebar from '@/components/ui/chat-sidebar.component';
-import timeAgo from '@/helpers/time.helper';
+import useChatStore from '@/stores/chat.store';
 
 const Chat = () => {
     const socket = getSocket();
-    const { Content, Sider } = Layout;
-    const [hasMore, setHasMore] = useState(true);
-    const [loading, setLoading] = useState(false);
-    const cursorRef = useRef<HTMLDivElement>(null);
-    const [newMessage, setNewMessage] = useState('');
-    const { user } = useAuthenticationStore.getState();
-    const [messages, setMessages] = useState<any[]>([]);
-    const chatContainerRef = useRef<HTMLDivElement>(null);
-    const [conversations, setConversations] = useState<any[]>([]);
-    const [nextCursor, setNextCursor] = useState<string | null>(null);
-    const [selectedConversation, setSelectedConversation] = useState<any>(null);
-
-    const getAllConversations = async () => {
-        try {
-            const conversations =
-                await ConversationService.getAllConversations();
-            setConversations(conversations);
-        } catch (error) {
-            console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
-        }
-    };
-
-    const getConversationMessages = async (
-        conversationId: string,
-        cursor: string | null = null
-    ) => {
-        if (!conversationId || loading) return;
-        setLoading(true);
-        try {
-            const data = await ConversationService.getConversationMessages(
-                conversationId,
-                cursor
-            );
-            setMessages((prev) =>
-                cursor ? [...data.messages, ...prev] : data.messages
-            );
-
-            setNextCursor(data.nextCursor);
-            setHasMore(!!data.nextCursor);
-        } catch (error) {
-            console.error('Có lỗi xảy ra khi lấy tin nhắn:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleSendDirectMessage = async (
-        recipientId: string,
-        content: string,
-        conversationId: string
-    ) => {
-        if (!newMessage.trim() || !selectedConversation?._id) return;
-
-        setNewMessage('');
-
-        try {
-            socket?.emit('send_message', {
-                recipientId,
-                content,
-                conversationId,
-            });
-        } catch (error) {
-            console.error('Không thể gửi tin nhắn:', error);
-        }
-    };
-
-    const handleReceiveMessage = (message: any) => {
-        if (message.conversationId === selectedConversation?._id) {
-            setMessages((prev) => [...prev, message]);
-            setConversations((conversations: any) => {
-                return conversations
-                    .map((conversation: any) => {
-                        if (conversation._id === message.conversationId) {
-                            return {
-                                ...conversation,
-                                lastMessage: message,
-                                lastMessageAt: message.createdAt,
-                            };
-                        }
-                        return conversation;
-                    })
-                    .sort(
-                        (a: any, b: any) =>
-                            new Date(b.lastMessageAt).getTime() -
-                            new Date(a.lastMessageAt).getTime()
-                    );
-            });
-            handleMarkAsRead(message.conversationId);
-        }
-    };
-
-    const handleMarkAsRead = async (conversationId: string) => {
-        if (!conversationId) return;
-        if (!socket) return;
-
-        socket.emit('mark_as_read', conversationId);
-    };
-
-    const updateConversationSidebar = useCallback(
-        (conversationNeedToUpdate: any) => {
-            setConversations((prev: any[]) => {
-                return prev.map((conversation: any) => {
-                    return conversation._id === conversationNeedToUpdate._id
-                        ? conversationNeedToUpdate
-                        : conversation;
-                });
-            });
-        },
-        []
+    const nextCursor = useChatStore((store) => store.nextCursor);
+    const setMessages = useChatStore((store) => store.setMessages);
+    const setNewMessage = useChatStore((store) => store.setNewMessage);
+    const setHasMore = useChatStore((store) => store.setHasMore);
+    const setNextCursor = useChatStore((store) => store.setNextCursor);
+    const user = useAuthenticationStore((store) => store.user);
+    const hasMore = useChatStore((store) => store.hasMore);
+    const loading = useChatStore((store) => store.loading);
+    const newMessage = useChatStore((store) => store.newMessage);
+    const messages = useChatStore((store) => store.messages);
+    const selectedConversation = useChatStore(
+        (store) => store.selectedConversation
     );
+    const getAllConversations = useChatStore(
+        (store) => store.getAllConversations
+    );
+    const updateConversationSidebar = useChatStore(
+        (store) => store.updateConversationSidebar
+    );
+    const getConversationMessages = useChatStore(
+        (store) => store.getConversationMessages
+    );
+    const handleReceiveMessage = useChatStore(
+        (store) => store.handleReceiveMessage
+    );
+    const handleMarkAsRead = useChatStore((store) => store.handleMarkAsRead);
+    const handleSendDirectMessage = useChatStore(
+        (store) => store.handleSendDirectMessage
+    );
+    const { Content } = Layout;
+
+    const cursorRef = useRef<HTMLDivElement>(null);
+
+    const chatContainerRef = useRef<HTMLDivElement>(null);
 
     // Reset unread count
     useEffect(() => {
@@ -209,106 +128,7 @@ const Chat = () => {
 
     return (
         <Layout>
-            <Sider
-                width={300}
-                className="h-screen border border-gray-300 bg-white!"
-            >
-                {/* Sidebar header */}
-                <Flex
-                    align="center"
-                    className="border-b border-gray-300 px-10! py-8!"
-                >
-                    <Input
-                        placeholder="Tìm kiếm"
-                        prefix={<SearchOutlined />}
-                        variant="filled"
-                        className="mr-4! h-32!"
-                    />
-                    <UserAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" />
-                    <UsergroupAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" />
-                </Flex>
-
-                {/* Sidebar body */}
-                <Flex className="p-6!">
-                    {/* Chat conversation */}
-                    {conversations.map((conversation: any) => {
-                        const friend = conversation.participants.find(
-                            (participant: any) => participant._id !== user?._id
-                        );
-                        console.log('Friend:', friend);
-                        const unread =
-                            conversation.unreadCount?.[`${user?._id}`] ?? 0;
-                        return (
-                            <Flex
-                                className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                                    selectedConversation?._id ===
-                                    conversation._id
-                                        ? 'bg-gray-100!'
-                                        : 'hover:bg-gray-50!'
-                                }`}
-                                align="center"
-                                onClick={() => {
-                                    setSelectedConversation(conversation);
-                                    handleMarkAsRead(conversation._id);
-                                }}
-                                key={conversation?._id}
-                            >
-                                <Flex
-                                    className="border border-gray-300 rounded-full w-50! h-50! p-6! box-border!"
-                                    justify="center"
-                                >
-                                    <Image
-                                        src={friend?.avatarUrl}
-                                        preview={false}
-                                        alt="Anh dai dien"
-                                        className="rounded-full!"
-                                        fallback="/default-avatar.svg"
-                                    />
-                                </Flex>
-                                <Flex vertical className="ml-10! flex-1!">
-                                    <Flex
-                                        justify="space-between"
-                                        className="w-full!"
-                                    >
-                                        <Typography.Text className="block! text-[16px]!">
-                                            {friend?.displayName}
-                                        </Typography.Text>
-                                        <Typography.Text className="block! text-[12px]!">
-                                            {timeAgo(
-                                                conversation.lastMessageAt
-                                            )}
-                                        </Typography.Text>
-                                    </Flex>
-                                    <Flex justify="space-between">
-                                        <Typography.Text className="text-gray-500!">
-                                            {conversation.lastMessage.content}
-                                        </Typography.Text>
-                                        {user &&
-                                            conversation?._id !==
-                                                selectedConversation?._id &&
-                                            conversation.unreadCount[
-                                                user?._id
-                                            ] > 0 && (
-                                                <Flex
-                                                    align="center"
-                                                    justify="center"
-                                                    className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
-                                                >
-                                                    {unread > 0 && (
-                                                        <Badge>{unread}</Badge>
-                                                    )}
-                                                </Flex>
-                                            )}
-                                    </Flex>
-                                </Flex>
-                            </Flex>
-                        );
-                    })}
-                </Flex>
-
-                {/* Sidebar footer */}
-                <Flex></Flex>
-            </Sider>
+            <Sidebar className="" />
 
             <Content className="h-screen lg:w-full bg-white!">
                 {selectedConversation ? (
