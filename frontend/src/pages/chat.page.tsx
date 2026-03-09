@@ -7,9 +7,6 @@ import ChatContent from '@/components/ui/chat-content.component';
 
 const Chat = () => {
     const socket = getSocket();
-    const setMessages = useChatStore((store) => store.setMessages);
-    const setHasMore = useChatStore((store) => store.setHasMore);
-    const setNextCursor = useChatStore((store) => store.setNextCursor);
     const selectedConversation = useChatStore(
         (store) => store.selectedConversation
     );
@@ -18,9 +15,6 @@ const Chat = () => {
     );
     const updateConversationSidebar = useChatStore(
         (store) => store.updateConversationSidebar
-    );
-    const getConversationMessages = useChatStore(
-        (store) => store.getConversationMessages
     );
     const handleReceiveMessage = useChatStore(
         (store) => store.handleReceiveMessage
@@ -54,28 +48,9 @@ const Chat = () => {
         getAllConversations();
     }, []);
 
-    // Reset when user chanage conversation
-    useEffect(() => {
-        if (!selectedConversation?._id) return;
-
-        const conversationId = selectedConversation._id;
-        setMessages([]);
-        setNextCursor(null);
-        setHasMore(true);
-
-        getConversationMessages(conversationId, null);
-
-        socket?.emit('join_room', conversationId);
-
-        return () => {
-            socket?.emit('leave_room', conversationId);
-        };
-    }, [selectedConversation?._id]);
-
     return (
         <Layout>
-            <Sidebar className="" />
-
+            <Sidebar />
             <ChatContent />
         </Layout>
     );

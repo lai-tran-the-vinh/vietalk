@@ -1,4 +1,5 @@
 export interface ParticipantInterface {
+    _id: string;
     userId: string;
     joinedAt: Date;
     avatarUrl?: string;

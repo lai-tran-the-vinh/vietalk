@@ -1,8 +1,10 @@
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
-import { SendOutlined } from '@ant-design/icons';
-import { Layout, Input, Flex, Image, Typography, Button } from 'antd';
+import { SendOutlined, UserOutlined } from '@ant-design/icons';
+import { Layout, Input, Flex, Typography, Button, Avatar } from 'antd';
+import TimeHelper from '@/helpers/time.helper';
 import { useEffect, useRef } from 'react';
+import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 const { Content } = Layout;
 
 const ChatContent = () => {
@@ -25,7 +27,7 @@ const ChatContent = () => {
     const cursorRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
 
-    // scroll to bottom when new message comes in
+    // Scroll to bottom when new message comes in
     useEffect(() => {
         if (!chatContainerRef.current) return;
         chatContainerRef.current.scrollTo({
@@ -90,44 +92,46 @@ const ChatContent = () => {
                             ref={cursorRef}
                             className="w-full h-100 border-gray-100"
                         ></div>
-                        {messages?.map((msg, idx) => {
+                        {messages?.map((message, index) => {
                             const sender =
                                 selectedConversation?.participants.find(
-                                    (p: any) => p._id === msg.senderId
+                                    (participant: ParticipantInterface) => participant._id === message.senderId
                                 );
-                            const isMe = msg.senderId === user?._id;
-                            const prev = messages?.[idx - 1];
+                            const isMe = message.senderId === user?._id;
+                            const previousMessage = messages?.[index - 1];
                             const showAvatar =
                                 !isMe &&
-                                (!prev || prev.senderId !== msg.senderId);
-
+                                (!previousMessage || previousMessage.senderId !== message.senderId);
+                            const time = TimeHelper.formatMongoDateToVNTime(message.createdAt);
                             return (
                                 <Flex
-                                    key={msg._id}
+                                    key={message._id}
                                     className={`w-full! ${isMe ? 'justify-end' : 'justify-start'}`}
                                     align="flex-start"
                                 >
                                     {!isMe && showAvatar ? (
-                                        <Image
+                                        <Avatar
                                             src={sender?.avatarUrl}
-                                            preview={false}
+                                            icon={<UserOutlined />}
                                             alt={sender?.displayName}
                                             className="w-40! h-40! rounded-full! mr-6!"
-                                            fallback="/default-avatar.svg"
                                         />
                                     ) : !isMe ? (
                                         <div className="w-40! h-40! mr-6!" />
                                     ) : null}
 
-                                    <div
+                                    <Flex vertical
                                         className={`p-10! border! border-gray-200! my-6! rounded-md! max-w-[70%]! ${isMe ? 'self-end! bg-white! text-white!' : 'self-start! bg-primary/15!'} `}
                                     >
                                         <Typography.Text
                                             className={isMe ? 'text-white' : ''}
                                         >
-                                            {msg.content}
+                                            {message.content}
                                         </Typography.Text>
-                                    </div>
+                                        <Typography.Text className="text-xs! text-gray-500! mt-2! mr-auto!">
+                                            {time}
+                                        </Typography.Text>
+                                    </Flex>
                                 </Flex>
                             );
                         })}
@@ -144,12 +148,11 @@ const ChatContent = () => {
                         <Input.TextArea
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder={`Nhập tin nhắn tới ${
-                                selectedConversation.participants.find(
-                                    (participant: any) =>
-                                        participant._id !== user?._id
-                                )?.displayName || 'Người dùng'
-                            }`}
+                            placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
+                                (participant: any) =>
+                                    participant._id !== user?._id
+                            )?.displayName || 'Người dùng'
+                                }`}
                             className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                             autoSize={{ minRows: 1, maxRows: 4 }}
                             onPressEnter={(e) => {

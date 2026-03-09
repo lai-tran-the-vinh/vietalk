@@ -1,16 +1,19 @@
 import { Badge, Input, Layout, Typography, Flex, Avatar } from 'antd';
 import {
     SearchOutlined,
+    UserOutlined,
     UserAddOutlined,
     UsergroupAddOutlined,
 } from '@ant-design/icons';
-import timeAgo from '@/helpers/time.helper';
+import TimeHelper from '@/helpers/time.helper';
 import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import type {
     ConversationInterface,
     ParticipantInterface,
 } from '@/interfaces/conversation.interface';
+import { useEffect } from 'react';
+import { getSocket } from '@/socket';
 const { Sider } = Layout;
 
 interface SidebarProps {
@@ -18,8 +21,15 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ className }: SidebarProps) => {
+    const socket = getSocket();
     const conversations = useChatStore(
         (store: ChatStoreInterface) => store.conversations
+    );
+    const setMessages = useChatStore((store) => store.setMessages);
+    const setHasMore = useChatStore((store) => store.setHasMore);
+    const setNextCursor = useChatStore((store) => store.setNextCursor);
+    const getConversationMessages = useChatStore(
+        (store) => store.getConversationMessages
     );
     const selectedConversation = useChatStore(
         (store: ChatStoreInterface) => store.selectedConversation
@@ -31,6 +41,25 @@ const Sidebar = ({ className }: SidebarProps) => {
         (store: ChatStoreInterface) => store.handleMarkAsRead
     );
     const user = useAuthenticationStore((store: any) => store.user);
+
+    // Reset when user chanage conversation
+    useEffect(() => {
+        if (!selectedConversation?._id) return;
+
+        const conversationId = selectedConversation._id;
+        setMessages([]);
+        setNextCursor(null);
+        setHasMore(true);
+
+        getConversationMessages(conversationId, null);
+
+        socket?.emit('join_room', conversationId);
+
+        return () => {
+            socket?.emit('leave_room', conversationId);
+        };
+    }, [selectedConversation?._id]);
+
     return (
         <Sider
             width={300}
@@ -62,11 +91,10 @@ const Sidebar = ({ className }: SidebarProps) => {
                     const unread = conversation.unreadCount?.[user?._id] ?? 0;
                     return (
                         <Flex
-                            className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                                selectedConversation?._id === conversation._id
-                                    ? 'bg-gray-100!'
-                                    : 'hover:bg-gray-50!'
-                            }`}
+                            className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id === conversation._id
+                                ? 'bg-gray-100!'
+                                : 'hover:bg-gray-50!'
+                                }`}
                             align="center"
                             onClick={() => {
                                 setSelectedConversation(conversation);
@@ -74,16 +102,12 @@ const Sidebar = ({ className }: SidebarProps) => {
                             }}
                             key={conversation?._id}
                         >
-                            <Flex
-                                className="border border-gray-300 rounded-full w-50! h-50! p-6! box-border!"
-                                justify="center"
-                            >
-                                <Avatar
-                                    src={friend?.avatarUrl}
-                                    alt="Anh dai dien"
-                                    className="rounded-full!"
-                                />
-                            </Flex>
+                            <Avatar
+                                size={50}
+                                src={friend?.avatarUrl}
+                                icon={<UserOutlined />}
+                                alt="Anh dai dien"
+                            />
                             <Flex vertical className="ml-10! flex-1!">
                                 <Flex
                                     justify="space-between"
@@ -93,7 +117,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                                         {friend?.displayName}
                                     </Typography.Text>
                                     <Typography.Text className="block! text-[12px]!">
-                                        {timeAgo(conversation.lastMessageAt)}
+                                        {TimeHelper.timeAgo(conversation.lastMessageAt)}
                                     </Typography.Text>
                                 </Flex>
                                 <Flex justify="space-between">
@@ -103,7 +127,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                                     </Typography.Text>
                                     {user &&
                                         conversation?._id !==
-                                            selectedConversation?._id &&
+                                        selectedConversation?._id &&
                                         unread > 0 && (
                                             <Flex
                                                 align="center"

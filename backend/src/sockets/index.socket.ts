@@ -53,18 +53,21 @@ const runSocket = (server: any) => {
                     message
                 );
 
-                const conversation: any = await ConversationModel
-                    .findById(message.conversationId)
-                    .populate("participants.userId")
+                const conversation: any = await ConversationModel.findById(
+                    message.conversationId
+                )
+                    .populate('participants.userId')
                     .lean();
 
                 if (!conversation) return;
-                conversation.participants = conversation.participants.map((p: any) => ({
-                    ...p.userId,
-                    joinedAt: p.joinedAt
-                }));
+                conversation.participants = conversation.participants.map(
+                    (p: any) => ({
+                        ...p.userId,
+                        joinedAt: p.joinedAt,
+                    })
+                );
 
-                console.log(conversation)
+                console.log(conversation);
 
                 io.to(`user_${recipientId}`).emit(
                     'new_message_notification',
@@ -77,15 +80,16 @@ const runSocket = (server: any) => {
 
         socket.on('mark_as_read', async (conversationId) => {
             try {
-                const conversationNeedToUpdate = await ConversationModel.findByIdAndUpdate(
-                    conversationId,
-                    {
-                        $set: {
-                            [`unreadCount.${(socket as any).userId}`]: 0
-                        }
-                    },
-                    { new: true }
-                )
+                const conversationNeedToUpdate =
+                    await ConversationModel.findByIdAndUpdate(
+                        conversationId,
+                        {
+                            $set: {
+                                [`unreadCount.${(socket as any).userId}`]: 0,
+                            },
+                        },
+                        { new: true }
+                    );
                 socket
                     .to(`user_${(socket as any).userId}`)
                     .emit('marked_as_read', conversationNeedToUpdate);
