@@ -6,9 +6,7 @@ import {
 } from '@ant-design/icons';
 import timeAgo from '@/helpers/time.helper';
 import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
-import useAuthenticationStore, {
-    type AuthenticationStoreInterface,
-} from '@/stores/authentication.store';
+import useAuthenticationStore from '@/stores/authentication.store';
 import type {
     ConversationInterface,
     ParticipantInterface,
