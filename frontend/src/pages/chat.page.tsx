@@ -48,6 +48,28 @@ const Chat = () => {
         getAllConversations();
     }, []);
 
+    useEffect(() => {
+        if (!socket) return;
+
+        const { updateUserStatus } = useChatStore.getState();
+
+        const handleUserOnline = ({ userId }: { userId: string }) => {
+            updateUserStatus(userId, true);
+        };
+
+        const handleUserOffline = ({ userId }: { userId: string }) => {
+            updateUserStatus(userId, false, new Date());
+        };
+
+        socket.on("user_online", handleUserOnline);
+        socket.on("user_offline", handleUserOffline);
+
+        return () => {
+            socket.off("user_online", handleUserOnline);
+            socket.off("user_offline", handleUserOffline);
+        };
+    }, [socket]);
+
     return (
         <Layout>
             <Sidebar />

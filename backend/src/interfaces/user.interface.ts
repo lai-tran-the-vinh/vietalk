@@ -6,6 +6,7 @@ interface UserInterface extends Document {
     hashedPassword: string;
     email: string;
     displayName: string;
+    lastOnlineAt: Date;
     avatarUrl?: string;
     avatarId?: string;
     bio?: string;

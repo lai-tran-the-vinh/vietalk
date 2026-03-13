@@ -72,16 +72,29 @@ const ChatContent = () => {
                 >
                     <div
                         id="conversation-header"
-                        className="absolute p-12 top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-60"
+                        className="absolute p-10 top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-60"
                     >
-                        <Typography.Title className="font-normal! text-xl!">
+                        <Typography.Title className="font-normal! text-xl! border! mb-0!">
                             {
                                 selectedConversation.participants.find(
-                                    (participant: any) =>
+                                    (participant: ParticipantInterface) =>
                                         participant._id !== user?._id
                                 ).displayName
                             }
                         </Typography.Title>
+                        <Typography.Text className="text-gray-500! text-sm! border!">
+                            {selectedConversation.participants.find(
+                                (participant: ParticipantInterface) =>
+                                    participant._id !== user?._id
+                            )?.isOnline
+                                ? 'Đang hoạt động'
+                                : `Hoạt động lần cuối ${TimeHelper.formatMongoDateToVNTime(
+                                    selectedConversation.participants.find(
+                                        (participant: ParticipantInterface) =>
+                                            participant._id !== user?._id
+                                    )?.lastOnlineAt
+                                )}`}
+                        </Typography.Text>
                     </div>
                     <div
                         ref={chatContainerRef}

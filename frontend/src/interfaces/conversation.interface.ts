@@ -3,6 +3,7 @@ export interface ParticipantInterface {
     userId: string;
     joinedAt: Date;
     avatarUrl?: string;
+    lastOnlineAt?: Date;
     displayName?: string;
 }
 

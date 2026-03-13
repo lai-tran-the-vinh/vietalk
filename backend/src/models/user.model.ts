@@ -19,6 +19,7 @@ const userSchema = new mongoose.Schema<UserInterface>(
             lowercase: true,
         },
         displayName: { type: String, required: true, trim: true },
+        lastOnlineAt: { type: Date, default: Date.now },
         avatarUrl: { type: String },
         avatarId: { type: String },
         bio: { type: String, maxLength: 500 },

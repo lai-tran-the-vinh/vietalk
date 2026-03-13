@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import ConversationService from '@/services/conversation.service';
 import { getSocket } from '@/socket';
+import type { ConversationInterface, ParticipantInterface } from '@/interfaces/conversation.interface';
 
 export interface ChatStoreInterface {
     hasMore: boolean;
@@ -17,6 +18,7 @@ export interface ChatStoreInterface {
     setNextCursor: (nextCursor: string | null) => void;
     setSelectedConversation: (conversation: any) => void;
     getAllConversations: () => Promise<void>;
+    updateUserStatus: (userId: string, isOnline: boolean, lastOnlineAt?: Date) => void;
     getConversationMessages: (
         conversationId: string,
         cursor: string | null
@@ -68,6 +70,42 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
         }
+    },
+
+    updateUserStatus: (userId, isOnline, lastOnlineAt) => {
+        set((state) => ({
+            conversations: state.conversations.map((conversation: ConversationInterface) => ({
+                ...conversation,
+                participants: conversation.participants.map((participant: ParticipantInterface) =>
+                    participant._id === userId
+                        ? {
+                            ...participant,
+                            isOnline,
+                            lastOnlineAt: isOnline
+                                ? participant.lastOnlineAt
+                                : lastOnlineAt || new Date(),
+                        }
+                        : participant
+                ),
+            })),
+            selectedConversation:
+                state.selectedConversation &&
+                {
+                    ...state.selectedConversation,
+                    participants:
+                        state.selectedConversation.participants.map((participant: ParticipantInterface) =>
+                            participant._id === userId
+                                ? {
+                                    ...participant,
+                                    isOnline,
+                                    lastOnlineAt: isOnline
+                                        ? participant.lastOnlineAt
+                                        : lastOnlineAt || new Date(),
+                                }
+                                : participant
+                        ),
+                },
+        }));
     },
 
     getConversationMessages: async (

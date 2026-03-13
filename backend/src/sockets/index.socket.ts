@@ -1,8 +1,8 @@
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
 import MessageService from '../services/message.service';
-import MessageModel from '../models/message.model';
 import ConversationModel from '../models/conversation.model';
+import UserModel from '../models/user.model';
 
 const runSocket = (server: any) => {
     const io = new Server(server, {
@@ -33,8 +33,13 @@ const runSocket = (server: any) => {
         }
     });
 
+    const onlineUsers = new Map<string, string>();
     io.on('connection', (socket) => {
-        socket.join(`user_${(socket as any).userId}`);
+        const userId = (socket as any).userId;
+        socket.join(`user_${userId}`);
+        onlineUsers.set(userId, socket.id);
+        io.emit('user_online', { userId });
+
         socket.on('join_room', (conversationId) => {
             socket.join(conversationId);
         });
@@ -99,6 +104,18 @@ const runSocket = (server: any) => {
                     error
                 );
             }
+        });
+
+        socket.on('disconnect', async () => {
+            const userId = (socket as any).userId;
+
+            onlineUsers.delete(userId);
+
+            await UserModel.findByIdAndUpdate(userId, {
+                lastOnlineAt: new Date()
+            });
+
+            io.emit('user_offline', { userId });
         });
     });
 };
