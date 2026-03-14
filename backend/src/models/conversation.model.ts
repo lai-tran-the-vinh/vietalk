@@ -59,6 +59,11 @@ const conversationSchema = new mongoose.Schema(
         lastMessageAt: {
             type: Date,
         },
+        lastReadMessage: {
+            type: Map,
+            of: mongoose.Schema.Types.ObjectId,
+            default: {},
+        },
         seenBy: [
             {
                 type: mongoose.Schema.Types.ObjectId,

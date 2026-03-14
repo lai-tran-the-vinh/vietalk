@@ -5,6 +5,7 @@ interface MessageInterface extends Document {
     senderId: mongoose.Types.ObjectId;
     content?: string;
     imageUrl?: string;
+    status: 'sending' | 'sent' | 'failed';
     createdAt: Date;
     updatedAt: Date;
 }

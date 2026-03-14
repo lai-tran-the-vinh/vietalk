@@ -139,17 +139,32 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         content: string,
         conversationId: string
     ) => {
+        const tempId = crypto.randomUUID();
         const socket = getSocket();
         if (!get().newMessage.trim() || !get().selectedConversation?._id)
             return;
 
         set({ newMessage: '' });
 
+        const tempMessage = {
+            _id: tempId,
+            conversationId,
+            content,
+            senderId: (socket as any).userId,
+            createdAt: new Date(),
+            status: 'sending',
+        };
+
+        set(state => ({
+            messages: [...state.messages, tempMessage]
+        }));
+
         try {
             socket?.emit('send_message', {
                 recipientId,
                 content,
                 conversationId,
+                tempId
             });
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
@@ -157,27 +172,40 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     },
 
     handleReceiveMessage: (message: any) => {
+        const { tempId, ...realMessage } = message;
         if (message.conversationId === get().selectedConversation?._id) {
-            set((state) => ({ messages: [...state.messages, message] }));
-
             set((state) => ({
+                messages: tempId
+                    ? state.messages.map((message: any) =>
+                        message._id === tempId
+                            ? { ...realMessage, status: "sent" }
+                            : message
+                    )
+                    : [...state.messages, realMessage],
                 conversations: state.conversations
-                    .map((conversation: any) => {
+                    .map((conversation: ConversationInterface) => {
                         if (conversation._id === message.conversationId) {
                             return {
                                 ...conversation,
-                                lastMessage: message,
-                                lastMessageAt: message.createdAt,
+                                lastMessage: realMessage,
+                                lastMessageAt: realMessage.createdAt,
                             };
                         }
                         return conversation;
                     })
                     .sort(
-                        (a: any, b: any) =>
+                        (a: ConversationInterface, b: ConversationInterface) =>
                             new Date(b.lastMessageAt).getTime() -
                             new Date(a.lastMessageAt).getTime()
                     ),
+
+                selectedConversation: {
+                    ...state.selectedConversation,
+                    lastMessage: realMessage,
+                    lastMessageAt: realMessage.createdAt,
+                },
             }));
+
             get().handleMarkAsRead(message.conversationId);
         }
     },

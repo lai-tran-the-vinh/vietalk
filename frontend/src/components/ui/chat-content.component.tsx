@@ -1,15 +1,18 @@
-import useAuthenticationStore from '@/stores/authentication.store';
+const { Content } = Layout;
+import { useEffect, useRef } from 'react';
+import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { SendOutlined, UserOutlined } from '@ant-design/icons';
+import useAuthenticationStore from '@/stores/authentication.store';
 import { Layout, Input, Flex, Typography, Button, Avatar } from 'antd';
-import TimeHelper from '@/helpers/time.helper';
-import { useEffect, useRef } from 'react';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
-const { Content } = Layout;
 
 const ChatContent = () => {
     const selectedConversation = useChatStore(
         (store) => store.selectedConversation
+    );
+    const setSelectedConversation = useChatStore(
+        (store) => store.setSelectedConversation
     );
     const user = useAuthenticationStore((store) => store.user);
     const hasMore = useChatStore((store) => store.hasMore);
@@ -145,6 +148,7 @@ const ChatContent = () => {
                                             {time}
                                         </Typography.Text>
                                     </Flex>
+                                    <Typography.Text>{message.status === 'sending' ? 'Đang gửi' : 'Đã gửi'}</Typography.Text>
                                 </Flex>
                             );
                         })}

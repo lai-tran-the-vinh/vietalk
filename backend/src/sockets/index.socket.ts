@@ -46,7 +46,7 @@ const runSocket = (server: any) => {
 
         socket.on('send_message', async (data) => {
             try {
-                const { recipientId, content, conversationId } = data;
+                const { recipientId, content, conversationId, tempId } = data;
                 const message = await MessageService.sendDirectMessage(
                     (socket as any).userId,
                     recipientId,
@@ -55,7 +55,7 @@ const runSocket = (server: any) => {
                 );
                 io.to(message.conversationId.toString()).emit(
                     'receive_message',
-                    message
+                    { ...(message as any).toObject(), tempId }
                 );
 
                 const conversation: any = await ConversationModel.findById(
