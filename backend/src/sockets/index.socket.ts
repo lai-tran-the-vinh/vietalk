@@ -72,8 +72,6 @@ const runSocket = (server: any) => {
                     })
                 );
 
-                console.log(conversation);
-
                 io.to(`user_${recipientId}`).emit(
                     'new_message_notification',
                     conversation

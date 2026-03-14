@@ -148,7 +148,11 @@ const ChatContent = () => {
                                             {time}
                                         </Typography.Text>
                                     </Flex>
-                                    <Typography.Text>{message.status === 'sending' ? 'Đang gửi' : 'Đã gửi'}</Typography.Text>
+                                    {isMe && (
+                                        <Typography.Text className="text-xs text-gray-400">
+                                            {message.status === "sending" ? "Đang gửi" : "Đã gửi"}
+                                        </Typography.Text>
+                                    )}
                                 </Flex>
                             );
                         })}

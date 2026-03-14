@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import ConversationService from '@/services/conversation.service';
 import { getSocket } from '@/socket';
 import type { ConversationInterface, ParticipantInterface } from '@/interfaces/conversation.interface';
+import useAuthenticationStore from './authentication.store';
 
 export interface ChatStoreInterface {
     hasMore: boolean;
@@ -32,6 +33,8 @@ export interface ChatStoreInterface {
     handleMarkAsRead: (conversationId: string) => Promise<void>;
     updateConversationSidebar: (conversationNeedToUpdate: any) => void;
 }
+
+const currentUserId = useAuthenticationStore.getState().user?._id;
 
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
     hasMore: true,
@@ -150,7 +153,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             _id: tempId,
             conversationId,
             content,
-            senderId: (socket as any).userId,
+            senderId: currentUserId,
             createdAt: new Date(),
             status: 'sending',
         };
