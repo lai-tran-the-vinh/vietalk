@@ -73,11 +73,11 @@ const ChatContent = () => {
                     vertical
                     className="h-screen relative!"
                 >
-                    <div
+                    <Flex vertical justify='center'
                         id="conversation-header"
-                        className="absolute p-10 top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-60"
+                        className="absolute p-10! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-52"
                     >
-                        <Typography.Title className="font-normal! text-xl! border! mb-0!">
+                        <Typography.Title className="font-normal! text-lg! mb-0!">
                             {
                                 selectedConversation.participants.find(
                                     (participant: ParticipantInterface) =>
@@ -85,7 +85,7 @@ const ChatContent = () => {
                                 ).displayName
                             }
                         </Typography.Title>
-                        <Typography.Text className="text-gray-500! text-sm! border!">
+                        <Typography.Text className="text-gray-500! text-sm!">
                             {selectedConversation.participants.find(
                                 (participant: ParticipantInterface) =>
                                     participant._id !== user?._id
@@ -98,11 +98,11 @@ const ChatContent = () => {
                                     )?.lastOnlineAt
                                 )}`}
                         </Typography.Text>
-                    </div>
+                    </Flex>
                     <div
                         ref={chatContainerRef}
                         id="conversation-body"
-                        className="flex-1 overflow-y-scroll mt-60 bg-gray-100 p-10"
+                        className="flex-1 overflow-y-scroll mt-52 bg-gray-100 p-10"
                     >
                         <div
                             ref={cursorRef}
@@ -137,22 +137,25 @@ const ChatContent = () => {
                                     ) : null}
 
                                     <Flex vertical
-                                        className={`p-10! border! border-gray-200! my-6! rounded-md! max-w-[70%]! ${isMe ? 'self-end! bg-white! text-white!' : 'self-start! bg-primary/15!'} `}
+                                        className={`my-6! max-w-[70%]! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/15!'} `}
                                     >
-                                        <Typography.Text
-                                            className={isMe ? 'text-white' : ''}
-                                        >
-                                            {message.content}
-                                        </Typography.Text>
-                                        <Typography.Text className="text-xs! text-gray-500! mt-2! mr-auto!">
-                                            {time}
-                                        </Typography.Text>
+                                        <Flex vertical className={`p-10! border! border-gray-200! rounded-md! bg-white!`}>
+
+                                            <Typography.Text
+                                                className={isMe ? 'text-white' : ''}
+                                            >
+                                                {message.content}
+                                            </Typography.Text>
+                                            <Typography.Text className="text-xs! text-gray-500! mt-2! mr-auto!">
+                                                {time}
+                                            </Typography.Text>
+                                        </Flex>
+                                        {isMe && (
+                                            <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
+                                                {message.status === "sending" ? "Đang gửi" : "Đã gửi"}
+                                            </Typography.Text>
+                                        )}
                                     </Flex>
-                                    {isMe && (
-                                        <Typography.Text className="text-xs text-gray-400">
-                                            {message.status === "sending" ? "Đang gửi" : "Đã gửi"}
-                                        </Typography.Text>
-                                    )}
                                 </Flex>
                             );
                         })}
