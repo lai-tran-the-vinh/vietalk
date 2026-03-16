@@ -11,9 +11,6 @@ const ChatContent = () => {
     const selectedConversation = useChatStore(
         (store) => store.selectedConversation
     );
-    const setSelectedConversation = useChatStore(
-        (store) => store.setSelectedConversation
-    );
     const user = useAuthenticationStore((store) => store.user);
     const hasMore = useChatStore((store) => store.hasMore);
     const loading = useChatStore((store) => store.loading);
@@ -29,14 +26,47 @@ const ChatContent = () => {
     );
     const cursorRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
+    // const lastMessageRef = useChatStore((store) => store.lastMessageRef)
 
-    // Scroll to bottom when new message comes in
+    // useEffect(() => {
+    //     if (!selectedConversation) return;
+    //     if (messages.length > 0) {
+    //         if (lastMessageRef._id !== messages[messages.length - 1]._id) return;
+    //         chatContainerRef.current?.scrollTo({ top: chatContainerRef.current.scrollHeight })
+    //     }
+    // }, [selectedConversation, messages])
+
+
+
+
+
+    const prevScrollHeightRef = useRef<number>(0);
+
     useEffect(() => {
-        if (!chatContainerRef.current) return;
-        chatContainerRef.current.scrollTo({
-            top: chatContainerRef.current.scrollHeight,
-        });
+        const container = chatContainerRef.current;
+        if (!container || messages.length === 0) return;
+
+        // 1. Tính độ chênh lệch chiều cao sau khi tin nhắn mới hiện ra
+        const scrollDiff = container.scrollHeight - prevScrollHeightRef.current;
+
+        // 2. Kiểm tra xem là Tin nhắn mới hay Load More
+        // Nếu là tin nhắn mới (hoặc mới vào chat), chiều cao chênh lệch sẽ cực lớn
+        // Nếu là load more 20 tin, chiều cao chênh lệch sẽ nhỏ (bằng đúng đoạn tin nhắn vừa thêm)
+
+        const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 200;
+
+        if (scrollDiff > 0 && !isAtBottom) {
+            // Đây là Load More: Bù đắp lại khoảng cách bị nhảy
+            container.scrollTop += scrollDiff;
+        } else if (isAtBottom || prevScrollHeightRef.current === 0) {
+            // Đây là Tin nhắn mới hoặc Vừa vào chat: Cuộn hẳn xuống đáy
+            container.scrollTo({ top: 1000000 });
+        }
+
+        // 3. Cập nhật lại chiều cao để so sánh lần sau
+        prevScrollHeightRef.current = container.scrollHeight;
     }, [messages]);
+
 
     // Config IntersectionObserver for lazy loading
     useEffect(() => {
@@ -102,6 +132,9 @@ const ChatContent = () => {
                     <div
                         ref={chatContainerRef}
                         id="conversation-body"
+                        style={{
+                            overflowAnchor: 'none',
+                        }}
                         className="flex-1 overflow-y-scroll mt-52 bg-gray-100 p-10"
                     >
                         <div
@@ -193,6 +226,8 @@ const ChatContent = () => {
                                         newMessage,
                                         selectedConversation._id
                                     );
+
+                                    chatContainerRef.current?.scrollTo({ top: 100000 })
                                 }
                             }}
                         />

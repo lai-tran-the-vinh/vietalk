@@ -8,6 +8,7 @@ export interface ChatStoreInterface {
     hasMore: boolean;
     loading: boolean;
     messages: any[];
+    lastMessageRef: any
     newMessage: string;
     conversations: any[];
     nextCursor: string | null;
@@ -39,6 +40,7 @@ const currentUserId = useAuthenticationStore.getState().user?._id;
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
     hasMore: true,
     loading: false,
+    lastMessageRef: null,
     messages: [],
     newMessage: '',
     conversations: [],
@@ -122,12 +124,13 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                 conversationId,
                 cursor
             );
-            (set((state) => ({
+            set({ lastMessageRef: data.messages[data.messages.length - 1] })
+            set((state) => ({
                 messages: cursor
                     ? [...data.messages, ...state.messages]
-                    : data.messages,
+                    : data.messages
             })),
-                set({ nextCursor: data.nextCursor }));
+                set({ nextCursor: data.nextCursor });
 
             set({ hasMore: !!data.nextCursor });
         } catch (error) {
