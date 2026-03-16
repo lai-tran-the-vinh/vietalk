@@ -42,7 +42,6 @@ export interface ChatStoreInterface {
     updateConversationSidebar: (conversationNeedToUpdate: any) => void;
 }
 
-const currentUserId = useAuthenticationStore.getState().user?._id;
 
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
     hasMore: true,
@@ -93,12 +92,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                         (participant: ParticipantInterface) =>
                             participant._id === userId
                                 ? {
-                                      ...participant,
-                                      isOnline,
-                                      lastOnlineAt: isOnline
-                                          ? participant.lastOnlineAt
-                                          : lastOnlineAt || new Date(),
-                                  }
+                                    ...participant,
+                                    isOnline,
+                                    lastOnlineAt: isOnline
+                                        ? participant.lastOnlineAt
+                                        : lastOnlineAt || new Date(),
+                                }
                                 : participant
                     ),
                 })
@@ -109,12 +108,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                     (participant: ParticipantInterface) =>
                         participant._id === userId
                             ? {
-                                  ...participant,
-                                  isOnline,
-                                  lastOnlineAt: isOnline
-                                      ? participant.lastOnlineAt
-                                      : lastOnlineAt || new Date(),
-                              }
+                                ...participant,
+                                isOnline,
+                                lastOnlineAt: isOnline
+                                    ? participant.lastOnlineAt
+                                    : lastOnlineAt || new Date(),
+                            }
                             : participant
                 ),
             },
@@ -153,6 +152,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         content: string,
         conversationId: string
     ) => {
+        const currentUser = useAuthenticationStore.getState().user;
         const tempId = crypto.randomUUID();
         const socket = getSocket();
         if (!get().newMessage.trim() || !get().selectedConversation?._id)
@@ -164,7 +164,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             _id: tempId,
             conversationId,
             content,
-            senderId: currentUserId,
+            senderId: currentUser?._id,
             createdAt: new Date(),
             status: 'sending',
         };
@@ -191,10 +191,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             set((state) => ({
                 messages: tempId
                     ? state.messages.map((message: any) =>
-                          message._id === tempId
-                              ? { ...realMessage, status: 'sent' }
-                              : message
-                      )
+                        message._id === tempId
+                            ? { ...realMessage, status: 'sent' }
+                            : message
+                    )
                     : [...state.messages, realMessage],
                 conversations: state.conversations
                     .map((conversation: ConversationInterface) => {
