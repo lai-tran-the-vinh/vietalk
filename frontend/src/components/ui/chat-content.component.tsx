@@ -1,5 +1,5 @@
 const { Content } = Layout;
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, memo } from 'react';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { SendOutlined, UserOutlined } from '@ant-design/icons';
@@ -26,47 +26,23 @@ const ChatContent = () => {
     );
     const cursorRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
-    // const lastMessageRef = useChatStore((store) => store.lastMessageRef)
-
-    // useEffect(() => {
-    //     if (!selectedConversation) return;
-    //     if (messages.length > 0) {
-    //         if (lastMessageRef._id !== messages[messages.length - 1]._id) return;
-    //         chatContainerRef.current?.scrollTo({ top: chatContainerRef.current.scrollHeight })
-    //     }
-    // }, [selectedConversation, messages])
-
-
-
-
 
     const prevScrollHeightRef = useRef<number>(0);
 
     useEffect(() => {
         const container = chatContainerRef.current;
         if (!container || messages.length === 0) return;
-
-        // 1. Tính độ chênh lệch chiều cao sau khi tin nhắn mới hiện ra
         const scrollDiff = container.scrollHeight - prevScrollHeightRef.current;
-
-        // 2. Kiểm tra xem là Tin nhắn mới hay Load More
-        // Nếu là tin nhắn mới (hoặc mới vào chat), chiều cao chênh lệch sẽ cực lớn
-        // Nếu là load more 20 tin, chiều cao chênh lệch sẽ nhỏ (bằng đúng đoạn tin nhắn vừa thêm)
-
-        const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 200;
-
+        const isAtBottom =
+            container.scrollHeight - container.scrollTop <=
+            container.clientHeight + 200;
         if (scrollDiff > 0 && !isAtBottom) {
-            // Đây là Load More: Bù đắp lại khoảng cách bị nhảy
             container.scrollTop += scrollDiff;
         } else if (isAtBottom || prevScrollHeightRef.current === 0) {
-            // Đây là Tin nhắn mới hoặc Vừa vào chat: Cuộn hẳn xuống đáy
             container.scrollTo({ top: 1000000 });
         }
-
-        // 3. Cập nhật lại chiều cao để so sánh lần sau
         prevScrollHeightRef.current = container.scrollHeight;
     }, [messages]);
-
 
     // Config IntersectionObserver for lazy loading
     useEffect(() => {
@@ -103,7 +79,9 @@ const ChatContent = () => {
                     vertical
                     className="h-screen relative!"
                 >
-                    <Flex vertical justify='center'
+                    <Flex
+                        vertical
+                        justify="center"
                         id="conversation-header"
                         className="absolute p-10! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-52"
                     >
@@ -122,11 +100,11 @@ const ChatContent = () => {
                             )?.isOnline
                                 ? 'Đang hoạt động'
                                 : `Hoạt động lần cuối ${TimeHelper.formatMongoDateToVNTime(
-                                    selectedConversation.participants.find(
-                                        (participant: ParticipantInterface) =>
-                                            participant._id !== user?._id
-                                    )?.lastOnlineAt
-                                )}`}
+                                      selectedConversation.participants.find(
+                                          (participant: ParticipantInterface) =>
+                                              participant._id !== user?._id
+                                      )?.lastOnlineAt
+                                  )}`}
                         </Typography.Text>
                     </Flex>
                     <div
@@ -144,14 +122,19 @@ const ChatContent = () => {
                         {messages?.map((message, index) => {
                             const sender =
                                 selectedConversation?.participants.find(
-                                    (participant: ParticipantInterface) => participant._id === message.senderId
+                                    (participant: ParticipantInterface) =>
+                                        participant._id === message.senderId
                                 );
                             const isMe = message.senderId === user?._id;
                             const previousMessage = messages?.[index - 1];
                             const showAvatar =
                                 !isMe &&
-                                (!previousMessage || previousMessage.senderId !== message.senderId);
-                            const time = TimeHelper.formatMongoDateToVNTime(message.createdAt);
+                                (!previousMessage ||
+                                    previousMessage.senderId !==
+                                        message.senderId);
+                            const time = TimeHelper.formatMongoDateToVNTime(
+                                message.createdAt
+                            );
                             return (
                                 <Flex
                                     key={message._id}
@@ -169,13 +152,18 @@ const ChatContent = () => {
                                         <div className="w-40! h-40! mr-6!" />
                                     ) : null}
 
-                                    <Flex vertical
+                                    <Flex
+                                        vertical
                                         className={`my-6! max-w-[70%]! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/15!'} `}
                                     >
-                                        <Flex vertical className={`p-10! border! border-gray-200! rounded-md! bg-white!`}>
-
+                                        <Flex
+                                            vertical
+                                            className={`p-10! border! border-gray-200! rounded-md! bg-white!`}
+                                        >
                                             <Typography.Text
-                                                className={isMe ? 'text-white' : ''}
+                                                className={
+                                                    isMe ? 'text-white' : ''
+                                                }
                                             >
                                                 {message.content}
                                             </Typography.Text>
@@ -185,7 +173,9 @@ const ChatContent = () => {
                                         </Flex>
                                         {isMe && (
                                             <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
-                                                {message.status === "sending" ? "Đang gửi" : "Đã gửi"}
+                                                {message.status === 'sending'
+                                                    ? 'Đang gửi'
+                                                    : 'Đã gửi'}
                                             </Typography.Text>
                                         )}
                                     </Flex>
@@ -205,11 +195,12 @@ const ChatContent = () => {
                         <Input.TextArea
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
-                                (participant: any) =>
-                                    participant._id !== user?._id
-                            )?.displayName || 'Người dùng'
-                                }`}
+                            placeholder={`Nhập tin nhắn tới ${
+                                selectedConversation.participants.find(
+                                    (participant: any) =>
+                                        participant._id !== user?._id
+                                )?.displayName || 'Người dùng'
+                            }`}
                             className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                             autoSize={{ minRows: 1, maxRows: 4 }}
                             onPressEnter={(e) => {
@@ -227,7 +218,9 @@ const ChatContent = () => {
                                         selectedConversation._id
                                     );
 
-                                    chatContainerRef.current?.scrollTo({ top: 100000 })
+                                    chatContainerRef.current?.scrollTo({
+                                        top: 100000,
+                                    });
                                 }
                             }}
                         />
@@ -241,4 +234,4 @@ const ChatContent = () => {
     );
 };
 
-export default ChatContent;
+export default memo(ChatContent);

@@ -61,12 +61,12 @@ const Chat = () => {
             updateUserStatus(userId, false, new Date());
         };
 
-        socket.on("user_online", handleUserOnline);
-        socket.on("user_offline", handleUserOffline);
+        socket.on('user_online', handleUserOnline);
+        socket.on('user_offline', handleUserOffline);
 
         return () => {
-            socket.off("user_online", handleUserOnline);
-            socket.off("user_offline", handleUserOffline);
+            socket.off('user_online', handleUserOnline);
+            socket.off('user_offline', handleUserOffline);
         };
     }, [socket]);
 

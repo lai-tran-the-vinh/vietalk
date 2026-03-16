@@ -1,14 +1,17 @@
 import { create } from 'zustand';
 import ConversationService from '@/services/conversation.service';
 import { getSocket } from '@/socket';
-import type { ConversationInterface, ParticipantInterface } from '@/interfaces/conversation.interface';
+import type {
+    ConversationInterface,
+    ParticipantInterface,
+} from '@/interfaces/conversation.interface';
 import useAuthenticationStore from './authentication.store';
 
 export interface ChatStoreInterface {
     hasMore: boolean;
     loading: boolean;
     messages: any[];
-    lastMessageRef: any
+    lastMessageRef: any;
     newMessage: string;
     conversations: any[];
     nextCursor: string | null;
@@ -20,7 +23,11 @@ export interface ChatStoreInterface {
     setNextCursor: (nextCursor: string | null) => void;
     setSelectedConversation: (conversation: any) => void;
     getAllConversations: () => Promise<void>;
-    updateUserStatus: (userId: string, isOnline: boolean, lastOnlineAt?: Date) => void;
+    updateUserStatus: (
+        userId: string,
+        isOnline: boolean,
+        lastOnlineAt?: Date
+    ) => void;
     getConversationMessages: (
         conversationId: string,
         cursor: string | null
@@ -79,37 +86,38 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
     updateUserStatus: (userId, isOnline, lastOnlineAt) => {
         set((state) => ({
-            conversations: state.conversations.map((conversation: ConversationInterface) => ({
-                ...conversation,
-                participants: conversation.participants.map((participant: ParticipantInterface) =>
-                    participant._id === userId
-                        ? {
-                            ...participant,
-                            isOnline,
-                            lastOnlineAt: isOnline
-                                ? participant.lastOnlineAt
-                                : lastOnlineAt || new Date(),
-                        }
-                        : participant
-                ),
-            })),
-            selectedConversation:
-                state.selectedConversation &&
-                {
-                    ...state.selectedConversation,
-                    participants:
-                        state.selectedConversation.participants.map((participant: ParticipantInterface) =>
+            conversations: state.conversations.map(
+                (conversation: ConversationInterface) => ({
+                    ...conversation,
+                    participants: conversation.participants.map(
+                        (participant: ParticipantInterface) =>
                             participant._id === userId
                                 ? {
-                                    ...participant,
-                                    isOnline,
-                                    lastOnlineAt: isOnline
-                                        ? participant.lastOnlineAt
-                                        : lastOnlineAt || new Date(),
-                                }
+                                      ...participant,
+                                      isOnline,
+                                      lastOnlineAt: isOnline
+                                          ? participant.lastOnlineAt
+                                          : lastOnlineAt || new Date(),
+                                  }
                                 : participant
-                        ),
-                },
+                    ),
+                })
+            ),
+            selectedConversation: state.selectedConversation && {
+                ...state.selectedConversation,
+                participants: state.selectedConversation.participants.map(
+                    (participant: ParticipantInterface) =>
+                        participant._id === userId
+                            ? {
+                                  ...participant,
+                                  isOnline,
+                                  lastOnlineAt: isOnline
+                                      ? participant.lastOnlineAt
+                                      : lastOnlineAt || new Date(),
+                              }
+                            : participant
+                ),
+            },
         }));
     },
 
@@ -124,13 +132,13 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                 conversationId,
                 cursor
             );
-            set({ lastMessageRef: data.messages[data.messages.length - 1] })
-            set((state) => ({
+            set({ lastMessageRef: data.messages[data.messages.length - 1] });
+            (set((state) => ({
                 messages: cursor
                     ? [...data.messages, ...state.messages]
-                    : data.messages
+                    : data.messages,
             })),
-                set({ nextCursor: data.nextCursor });
+                set({ nextCursor: data.nextCursor }));
 
             set({ hasMore: !!data.nextCursor });
         } catch (error) {
@@ -161,8 +169,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             status: 'sending',
         };
 
-        set(state => ({
-            messages: [...state.messages, tempMessage]
+        set((state) => ({
+            messages: [...state.messages, tempMessage],
         }));
 
         try {
@@ -170,7 +178,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                 recipientId,
                 content,
                 conversationId,
-                tempId
+                tempId,
             });
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
@@ -183,10 +191,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             set((state) => ({
                 messages: tempId
                     ? state.messages.map((message: any) =>
-                        message._id === tempId
-                            ? { ...realMessage, status: "sent" }
-                            : message
-                    )
+                          message._id === tempId
+                              ? { ...realMessage, status: 'sent' }
+                              : message
+                      )
                     : [...state.messages, realMessage],
                 conversations: state.conversations
                     .map((conversation: ConversationInterface) => {

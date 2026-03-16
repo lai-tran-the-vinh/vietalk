@@ -32,15 +32,15 @@ class TimeHelper {
     };
 
     static formatMongoDateToVNTime = (mongoDate: any): string => {
-        if (!mongoDate) return "--:--";
+        if (!mongoDate) return '--:--';
         const date = new Date(mongoDate);
-        if (isNaN(date.getTime())) return "--:--";
+        if (isNaN(date.getTime())) return '--:--';
 
         return new Intl.DateTimeFormat('en-GB', {
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
-            timeZone: 'Asia/Ho_Chi_Minh'
+            timeZone: 'Asia/Ho_Chi_Minh',
         }).format(date);
     };
 }
