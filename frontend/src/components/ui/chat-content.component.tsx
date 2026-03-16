@@ -27,9 +27,33 @@ const ChatContent = () => {
     const cursorRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
 
+    // Chiều cao đoạn tin nhắn trước khi tải thêm tin nhắn cũ
     const prevScrollHeightRef = useRef<number>(0);
 
     useEffect(() => {
+        /**
+         * prevScrollHeight: Chiều cao của toàn bộ danh sách trước khi nạp tin nhắn cũ.
+         * container.scrollHeight: Chiều cao của danh sách sau khi nạp thêm tin nhắn cũ.
+         * scrollDiff (1500 - 1000 = 500px): Đây chính là chiều cao của đoạn tin nhắn cũ vừa được chèn vào phía trên.
+            ┌───────────────────────────┐ <── Đỉnh của tất cả tin nhắn
+            │                           │
+            │      Phần đã bị cuộn      │  ▒▒  <── Khoảng cách này chính là 
+            │      khuất lên trên       │  ▒▒      scrollTop
+            │                           │
+            ├─┬───────────────────────┬─┤ <── Mép trên khung chat (bắt đầu thấy được)
+            │ │                       │ │  ▲
+            │ │   PHẦN TIN NHẮN       │ │  │
+            │ │   ĐANG HIỂN THỊ       │ │  │  Đây là clientHeight
+            │ │   (Mắt nhìn thấy)     │ │  │  (Phần "cửa sổ")
+            │ │                       │ │  ▼
+            ├─┴───────────────────────┴─┤ <── Mép dưới khung chat
+            │                           │
+            │      Phần tin nhắn        │
+            │      đang nằm chờ         │  Toàn bộ chiều dài từ Đỉnh đến Đáy 
+            │      ở phía dưới          │  chính là scrollHeight
+            │                           │
+            └───────────────────────────┘ <── Đáy của tất cả tin nhắn
+         */
         const container = chatContainerRef.current;
         if (!container || messages.length === 0) return;
         const scrollDiff = container.scrollHeight - prevScrollHeightRef.current;
@@ -100,11 +124,11 @@ const ChatContent = () => {
                             )?.isOnline
                                 ? 'Đang hoạt động'
                                 : `Hoạt động lần cuối ${TimeHelper.formatMongoDateToVNTime(
-                                      selectedConversation.participants.find(
-                                          (participant: ParticipantInterface) =>
-                                              participant._id !== user?._id
-                                      )?.lastOnlineAt
-                                  )}`}
+                                    selectedConversation.participants.find(
+                                        (participant: ParticipantInterface) =>
+                                            participant._id !== user?._id
+                                    )?.lastOnlineAt
+                                )}`}
                         </Typography.Text>
                     </Flex>
                     <div
@@ -131,7 +155,7 @@ const ChatContent = () => {
                                 !isMe &&
                                 (!previousMessage ||
                                     previousMessage.senderId !==
-                                        message.senderId);
+                                    message.senderId);
                             const time = TimeHelper.formatMongoDateToVNTime(
                                 message.createdAt
                             );
@@ -154,11 +178,11 @@ const ChatContent = () => {
 
                                     <Flex
                                         vertical
-                                        className={`my-6! max-w-[70%]! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/15!'} `}
+                                        className={`my-6! max-w-[70%]! rounded-md! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/12!'} `}
                                     >
                                         <Flex
                                             vertical
-                                            className={`p-10! border! border-gray-200! rounded-md! bg-white!`}
+                                            className={`p-10! border! border-gray-200! rounded-md! ${isMe ? 'bg-white!' : ''}`}
                                         >
                                             <Typography.Text
                                                 className={
@@ -195,12 +219,11 @@ const ChatContent = () => {
                         <Input.TextArea
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder={`Nhập tin nhắn tới ${
-                                selectedConversation.participants.find(
-                                    (participant: any) =>
-                                        participant._id !== user?._id
-                                )?.displayName || 'Người dùng'
-                            }`}
+                            placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
+                                (participant: any) =>
+                                    participant._id !== user?._id
+                            )?.displayName || 'Người dùng'
+                                }`}
                             className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                             autoSize={{ minRows: 1, maxRows: 4 }}
                             onPressEnter={(e) => {
@@ -211,7 +234,6 @@ const ChatContent = () => {
                                             (participant: any) =>
                                                 participant._id !== user?._id
                                         );
-
                                     handleSendDirectMessage(
                                         friend?._id,
                                         newMessage,
