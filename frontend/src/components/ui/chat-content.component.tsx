@@ -68,6 +68,8 @@ const ChatContent = () => {
         prevScrollHeightRef.current = container.scrollHeight;
     }, [messages]);
 
+    if(selectedConversation) console.log('Selected conversation:', selectedConversation)
+
     // Config IntersectionObserver for lazy loading
     useEffect(() => {
         const observer = new IntersectionObserver(
@@ -124,11 +126,11 @@ const ChatContent = () => {
                             )?.isOnline
                                 ? 'Đang hoạt động'
                                 : `Hoạt động lần cuối ${TimeHelper.formatMongoDateToVNTime(
-                                    selectedConversation.participants.find(
-                                        (participant: ParticipantInterface) =>
-                                            participant._id !== user?._id
-                                    )?.lastOnlineAt
-                                )}`}
+                                      selectedConversation.participants.find(
+                                          (participant: ParticipantInterface) =>
+                                              participant._id !== user?._id
+                                      )?.lastOnlineAt
+                                  )}`}
                         </Typography.Text>
                     </Flex>
                     <div
@@ -155,7 +157,7 @@ const ChatContent = () => {
                                 !isMe &&
                                 (!previousMessage ||
                                     previousMessage.senderId !==
-                                    message.senderId);
+                                        message.senderId);
                             const time = TimeHelper.formatMongoDateToVNTime(
                                 message.createdAt
                             );
@@ -195,7 +197,7 @@ const ChatContent = () => {
                                                 {time}
                                             </Typography.Text>
                                         </Flex>
-                                        {isMe && (
+                                        {isMe && message == messages[messages.length - 1] && (
                                             <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
                                                 {message.status === 'sending'
                                                     ? 'Đang gửi'
@@ -219,11 +221,12 @@ const ChatContent = () => {
                         <Input.TextArea
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
-                                (participant: any) =>
-                                    participant._id !== user?._id
-                            )?.displayName || 'Người dùng'
-                                }`}
+                            placeholder={`Nhập tin nhắn tới ${
+                                selectedConversation.participants.find(
+                                    (participant: any) =>
+                                        participant._id !== user?._id
+                                )?.displayName || 'Người dùng'
+                            }`}
                             className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                             autoSize={{ minRows: 1, maxRows: 4 }}
                             onPressEnter={(e) => {
