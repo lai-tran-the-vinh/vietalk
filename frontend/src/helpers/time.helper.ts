@@ -62,7 +62,12 @@ class TimeHelper {
 
         const day = date.getDate().toString().padStart(2, '0');
         const month = (date.getMonth() + 1).toString().padStart(2, '0');
-        return `${day}/${month}/${date.getFullYear()}`;
+        const year = date.getFullYear();
+        const currentYear = new Date().getFullYear();
+
+        return currentYear === year
+            ? `${day}/${month}`
+            : `${day}/${month}/${year}`;
     };
 
     static formatMongoDateToTime = (mongoDate: any): string => {
