@@ -77,6 +77,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         try {
             const conversations =
                 await ConversationService.getAllConversations();
+                // console.log(conversations)
             set({ conversations });
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);

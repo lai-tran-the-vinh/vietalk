@@ -106,7 +106,7 @@ class ConversationController {
                 .populate([
                     {
                         path: 'participants.userId',
-                        select: 'displayName avatarUrl',
+                        select: 'displayName avatarUrl lastOnlineAt',
                     },
                     { path: 'seenBy', select: 'displayName avatarUrl' },
                     {
@@ -123,6 +123,7 @@ class ConversationController {
                             displayName: participant.userId?.displayName,
                             avatarUrl: participant.userId?.avatarUrl ?? null,
                             joinedAt: participant.joinedAt,
+                            lastOnlineAt: participant.userId.lastOnlineAt
                         };
                     }
                 );
