@@ -1,13 +1,14 @@
 const { Content } = Layout;
-import { useEffect, useRef, memo } from 'react';
+import { useEffect, useRef, memo, useState } from 'react';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { SendOutlined, UserOutlined } from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { Layout, Input, Flex, Typography, Button, Avatar } from 'antd';
+import { Layout, Input, Flex, Typography, Button, Avatar, Modal } from 'antd';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 
 const ChatContent = () => {
+    const [viewMessageDetail, setViewMessageDetail] = useState<boolean>(false);
     const selectedConversation = useChatStore(
         (store) => store.selectedConversation
     );
@@ -207,6 +208,8 @@ const ChatContent = () => {
                             );
                         })}
                     </div>
+
+                    <Modal centered title='Chi tiết tin nhắn' open={viewMessageDetail} keyboard onCancel={() => { setViewMessageDetail(false) }}>Alo</Modal>
 
                     {/* 2. Vùng nhập liệu (Cố định ở đáy) */}
                     <Flex
