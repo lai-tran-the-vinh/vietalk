@@ -16,7 +16,7 @@ const messageSchema = new mongoose.Schema<MessageInterface>(
         },
         status: {
             type: String,
-            enum: ['sending', 'sent', 'failed'],
+            enum: ['sending', 'sent', 'seen', 'failed'],
         },
         content: {
             type: String,

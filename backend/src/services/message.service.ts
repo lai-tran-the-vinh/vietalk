@@ -32,7 +32,15 @@ class MessageService {
             conversationId: conversation._id,
             senderId,
             content,
+            status: 'sending',
         });
+
+        if (message) {
+            await MessageModel.findByIdAndUpdate(message._id, {
+                status: 'sent',
+            })
+            await message.save();
+        }
 
         updateConversationAfterSendMessage(
             conversation,

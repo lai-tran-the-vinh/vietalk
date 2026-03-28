@@ -3,6 +3,7 @@ import { Server } from 'socket.io';
 import MessageService from '../services/message.service';
 import ConversationModel from '../models/conversation.model';
 import UserModel from '../models/user.model';
+import MessageModel from '../models/message.model';
 
 const runSocket = (server: any) => {
     const io = new Server(server, {
@@ -83,10 +84,22 @@ const runSocket = (server: any) => {
 
         socket.on('mark_as_read', async (conversationId) => {
             try {
+                const userId = (socket as any).userId;
+                const conversation: any = await ConversationModel.findById(
+                    conversationId
+                ).lean();
+                if (!conversation) return;
+
+                const lastMessageId = conversation?.lastMessage?._id.toString();
+                const messageNeedToUpdate = await MessageModel.findOneAndUpdate(
+                    { _id: lastMessageId },
+                    { status: 'seen' }
+                );
                 const conversationNeedToUpdate =
                     await ConversationModel.findByIdAndUpdate(
                         conversationId,
                         {
+                            [`lastReadMessage.${userId}`]: lastMessageId,
                             $set: {
                                 [`unreadCount.${(socket as any).userId}`]: 0,
                             },

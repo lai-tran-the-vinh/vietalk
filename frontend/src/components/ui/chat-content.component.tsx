@@ -96,6 +96,10 @@ const ChatContent = () => {
         return () => observer.disconnect();
     }, [nextCursor, hasMore, loading, selectedConversation?._id]);
 
+    if (messages.length > 0) {
+        console.log(messages[messages.length - 1].status);
+    }
+
     return (
         <Content className="h-screen lg:w-full bg-white!">
             {selectedConversation ? (
@@ -196,13 +200,13 @@ const ChatContent = () => {
                                                 {time}
                                             </Typography.Text>
                                         </Flex>
-                                        {isMe && message == messages[messages.length - 1] && (
+                                        {isMe && message == messages[messages.length - 1] && message.status !== 'seen' && (
                                             <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
-                                                {message.status === 'sending'
-                                                    ? 'Đang gửi'
-                                                    : 'Đã gửi'}
-                                            </Typography.Text>
-                                        )}
+                                                {message.status === 'sending' && 'Đang gửi'}
+                                                {message.status === 'sent' && 'Đã gửi'}
+                                                {message.status === 'failed' && 'Gửi thất bại'}
+                                            </Typography.Text>)}
+                                        {isMe && message == messages[messages.length - 1] && message.status === 'seen' && <Avatar src={user?.avatar} icon={<UserOutlined />} className="ml-auto! border! bg-gray-400! rounded-full! mt-4!" size={16} />}
                                     </Flex>
                                 </Flex>
                             );
