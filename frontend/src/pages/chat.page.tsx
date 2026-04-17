@@ -1,12 +1,15 @@
-import { Layout } from 'antd';
+import { Avatar, Layout } from 'antd';
 import { getSocket } from '@/socket';
 import { useEffect } from 'react';
 import Sidebar from '@/components/ui/chat-sidebar.component';
 import useChatStore from '@/stores/chat.store';
 import ChatContent from '@/components/ui/chat-content.component';
+import UserOutlined from '@ant-design/icons/lib/icons/UserOutlined';
+import useAuthenticationStore from '@/stores/authentication.store';
 
 const Chat = () => {
     const socket = getSocket();
+    const user = useAuthenticationStore((store) => store.user);
     const selectedConversation = useChatStore(
         (store) => store.selectedConversation
     );
@@ -72,6 +75,22 @@ const Chat = () => {
 
     return (
         <Layout>
+            <div className='h-screen w-60'>
+                <div className='flex justify-center mt-10 cursor-pointer'>
+                    <Avatar
+                        size={40}
+                        src={user?.avatar}
+                        icon={<UserOutlined />}
+                        alt="Anh dai dien"
+                    />
+                    <div></div>
+                </div>
+
+                <div>
+
+                </div>
+
+            </div>
             <Sidebar />
             <ChatContent />
         </Layout>

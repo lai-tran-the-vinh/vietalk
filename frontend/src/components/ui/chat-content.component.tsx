@@ -4,7 +4,7 @@ import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { SendOutlined, UserOutlined } from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { Layout, Input, Flex, Typography, Button, Avatar, Modal } from 'antd';
+import { Layout, Input, Flex, Typography, Button, Avatar, Modal, Image } from 'antd';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 
 const ChatContent = () => {
@@ -102,6 +102,10 @@ const ChatContent = () => {
 
     return (
         <Content className="h-screen lg:w-full bg-white!">
+            {!selectedConversation && <div className='flex flex-col w-full h-full justify-center items-center'>
+                <Image src='/empty.svg' preview={false} alt='No conversation' width={200} height={200} />
+                <Typography.Text className='text-gray-500! text-[16px]!'>Hiện bạn chưa có đoạn hội thoại nào, hãy kết bạn để trò chuyện nhé!</Typography.Text>
+            </div>}
             {selectedConversation ? (
                 <Flex
                     id="conversation-container"

@@ -82,6 +82,11 @@ const Sidebar = ({ className }: SidebarProps) => {
 
             {/* Sidebar body */}
             <Flex className="p-6! overflow-y-auto!">
+                {conversations.length === 0 && (
+                    <Typography.Text className="text-gray-500! mx-auto! mt-20!">
+                        Chưa có cuộc trò chuyện nào
+                    </Typography.Text>
+                )}
                 {/* Chat conversation */}
                 {conversations.map((conversation: ConversationInterface) => {
                     const friend = conversation.participants.find(
