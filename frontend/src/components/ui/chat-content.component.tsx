@@ -103,8 +103,9 @@ const ChatContent = () => {
     return (
         <Content className="h-screen lg:w-full bg-white!">
             {!selectedConversation && <div className='flex flex-col w-full h-full justify-center items-center'>
-                <Image src='/empty.svg' preview={false} alt='No conversation' width={200} height={200} />
-                <Typography.Text className='text-gray-500! text-[16px]!'>Hiện bạn chưa có đoạn hội thoại nào, hãy kết bạn để trò chuyện nhé!</Typography.Text>
+                <Image src='/chat.svg' preview={false} alt='No conversation' width={200} height={200} />
+                <Typography.Text className='text-lg! text-primary! font-medium!'>Trao kết nối, tỏa yêu thương</Typography.Text>
+                <Typography.Text className='text-gray-700! text-[16px]!'>Hãy cùng trò chuyện và lan tỏa những điều tốt đẹp đến bạn bè</Typography.Text>
             </div>}
             {selectedConversation ? (
                 <Flex

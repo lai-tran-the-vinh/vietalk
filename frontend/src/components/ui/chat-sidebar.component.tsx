@@ -12,8 +12,9 @@ import type {
     ConversationInterface,
     ParticipantInterface,
 } from '@/interfaces/conversation.interface';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { getSocket } from '@/socket';
+import FriendRequestModal from './friend-request-modal.component';
 const { Sider } = Layout;
 
 interface SidebarProps {
@@ -21,6 +22,7 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ className }: SidebarProps) => {
+    const [open, setOpen] = useState(false);
     const socket = getSocket();
     const conversations = useChatStore(
         (store: ChatStoreInterface) => store.conversations
@@ -65,6 +67,8 @@ const Sidebar = ({ className }: SidebarProps) => {
             width={300}
             className={`${className} h-screen border border-gray-300 bg-white!`}
         >
+            <FriendRequestModal open={open} onClose={() => setOpen(false)} />
+
             {/* Sidebar header */}
             <Flex
                 align="center"
@@ -76,7 +80,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                     variant="filled"
                     className="mr-4! h-32!"
                 />
-                <UserAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" />
+                <UserAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" onClick={() => setOpen(true)} />
                 <UsergroupAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" />
             </Flex>
 

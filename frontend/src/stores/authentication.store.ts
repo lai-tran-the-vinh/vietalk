@@ -64,7 +64,6 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>(
                 );
                 messageStore.success('Đăng ký thành công!');
             } catch (error) {
-                console.error('Đã có lỗi xảy ra:', error);
                 messageStore.error('Đăng ký không thành công!');
             } finally {
                 set({ loading: false });
@@ -82,7 +81,6 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>(
                 await get().getUserInformation();
                 messageStore.success('Chào mừng bạn quay lại với Vietalk.');
             } catch (error) {
-                console.error(error);
                 messageStore.error('Đăng nhập không thành công.');
             } finally {
                 set({ loading: false });
@@ -95,7 +93,6 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>(
                 await AuthenticationService.signout();
                 messageStore.success('Đăng xuất thành công.');
             } catch (error) {
-                console.error(error);
                 messageStore.error('Đã có lỗi xảy ra khi đăng xuất.');
             }
         },
@@ -106,7 +103,6 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>(
                 const user = await UserService.getUserInformation();
                 set({ user });
             } catch (error) {
-                console.error(error);
                 set({ user: null, accessToken: null });
                 messageStore.error(
                     'Có lỗi xảy ra khi lấy thông tin người dùng.'
@@ -126,7 +122,6 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>(
                     getUserInformation();
                 }
             } catch (error) {
-                console.error(error);
                 messageStore.error(
                     'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!'
                 );
