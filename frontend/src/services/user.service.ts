@@ -20,7 +20,7 @@ export interface SearchUsersResponse {
 class UserService {
     static getUserInformation = async () => {
         const response = await api.get('/user/me', { withCredentials: true });
-        return response.data.user;
+        return response.data.data;
     };
 
     static async searchUsers(keyword: string): Promise<SearchUsersResponse> {

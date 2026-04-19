@@ -1,5 +1,5 @@
 const { Content } = Layout;
-import { useEffect, useRef, memo, useState } from 'react';
+import { useEffect, useRef, memo, useState, useMemo } from 'react';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { SendOutlined, UserOutlined } from '@ant-design/icons';
@@ -105,6 +105,12 @@ const ChatContent = () => {
         return () => observer.disconnect();
     }, [nextCursor, hasMore, loading, selectedConversation?._id]);
 
+    const friend = useMemo(() => {
+        return selectedConversation?.participants.find(
+            (participant: ParticipantInterface) => participant._id !== user?._id
+        );
+    }, [selectedConversation, user]);
+
     return (
         <Content className="h-screen lg:w-full bg-white!">
             {!selectedConversation && (
@@ -139,10 +145,7 @@ const ChatContent = () => {
                     >
                         <Typography.Title className="font-normal! text-lg! mb-0!">
                             {
-                                selectedConversation.participants.find(
-                                    (participant: ParticipantInterface) =>
-                                        participant._id !== user?._id
-                                ).displayName
+                                friend?.displayName
                             }
                         </Typography.Title>
                         <Typography.Text className="text-gray-500! text-sm!">
@@ -152,11 +155,11 @@ const ChatContent = () => {
                             )?.isOnline
                                 ? 'Đang hoạt động'
                                 : `Hoạt động lần cuối ${TimeHelper.formatMongoDateToVNTime(
-                                      selectedConversation.participants.find(
-                                          (participant: ParticipantInterface) =>
-                                              participant._id !== user?._id
-                                      )?.lastOnlineAt
-                                  )}`}
+                                    selectedConversation.participants.find(
+                                        (participant: ParticipantInterface) =>
+                                            participant._id !== user?._id
+                                    )?.lastOnlineAt
+                                )}`}
                         </Typography.Text>
                     </Flex>
                     <div
@@ -183,7 +186,7 @@ const ChatContent = () => {
                                 !isMe &&
                                 (!previousMessage ||
                                     previousMessage.senderId !==
-                                        message.senderId);
+                                    message.senderId);
                             const time = TimeHelper.formatMongoDateToTime(
                                 message.createdAt
                             );
@@ -225,7 +228,7 @@ const ChatContent = () => {
                                         </Flex>
                                         {isMe &&
                                             message ==
-                                                messages[messages.length - 1] &&
+                                            messages[messages.length - 1] &&
                                             message.status !== 'seen' && (
                                                 <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
                                                     {message.status ===
@@ -239,7 +242,7 @@ const ChatContent = () => {
                                             )}
                                         {isMe &&
                                             message ==
-                                                messages[messages.length - 1] &&
+                                            messages[messages.length - 1] &&
                                             message.status === 'seen' && (
                                                 <Avatar
                                                     src={user?.avatar}
@@ -277,12 +280,11 @@ const ChatContent = () => {
                         <Input.TextArea
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder={`Nhập tin nhắn tới ${
-                                selectedConversation.participants.find(
-                                    (participant: any) =>
-                                        participant._id !== user?._id
-                                )?.displayName || 'Người dùng'
-                            }`}
+                            placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
+                                (participant: any) =>
+                                    participant._id !== user?._id
+                            )?.displayName || 'Người dùng'
+                                }`}
                             className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                             autoSize={{ minRows: 1, maxRows: 4 }}
                             onPressEnter={(e) => {
