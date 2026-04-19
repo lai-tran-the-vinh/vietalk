@@ -75,8 +75,8 @@ const Chat = () => {
 
     return (
         <Layout>
-            <div className='h-screen w-60'>
-                <div className='flex justify-center mt-10 cursor-pointer'>
+            <div className="h-screen w-60">
+                <div className="flex justify-center mt-10 cursor-pointer">
                     <Avatar
                         size={40}
                         src={user?.avatar}
@@ -86,10 +86,7 @@ const Chat = () => {
                     <div></div>
                 </div>
 
-                <div>
-
-                </div>
-
+                <div></div>
             </div>
             <Sidebar />
             <ChatContent />

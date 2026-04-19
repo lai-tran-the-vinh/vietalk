@@ -9,6 +9,11 @@ router.post(
     '/request/:requestId/decline',
     FriendController.declineFriendRequest
 );
+router.delete(
+  '/request/:requestId',
+  FriendController.cancelFriendRequest
+);
+router.delete('/:userId', FriendController.removeFriend);
 router.get('/', FriendController.getAllFriends);
 router.get('/requests', FriendController.getAllFriendRequests);
 

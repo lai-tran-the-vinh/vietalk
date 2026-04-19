@@ -38,7 +38,7 @@ class MessageService {
         if (message) {
             await MessageModel.findByIdAndUpdate(message._id, {
                 status: 'sent',
-            })
+            });
             await message.save();
         }
 

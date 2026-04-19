@@ -85,9 +85,8 @@ const runSocket = (server: any) => {
         socket.on('mark_as_read', async (conversationId) => {
             try {
                 const userId = (socket as any).userId;
-                const conversation: any = await ConversationModel.findById(
-                    conversationId
-                ).lean();
+                const conversation: any =
+                    await ConversationModel.findById(conversationId).lean();
                 if (!conversation) return;
 
                 const lastMessageId = conversation?.lastMessage?._id.toString();
@@ -123,7 +122,7 @@ const runSocket = (server: any) => {
             onlineUsers.delete(userId);
 
             await UserModel.findByIdAndUpdate(userId, {
-                lastOnlineAt: new Date()
+                lastOnlineAt: new Date(),
             });
 
             io.emit('user_offline', { userId });

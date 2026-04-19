@@ -123,7 +123,7 @@ class ConversationController {
                             displayName: participant.userId?.displayName,
                             avatarUrl: participant.userId?.avatarUrl ?? null,
                             joinedAt: participant.joinedAt,
-                            lastOnlineAt: participant.userId.lastOnlineAt
+                            lastOnlineAt: participant.userId.lastOnlineAt,
                         };
                     }
                 );

@@ -4,7 +4,16 @@ import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { SendOutlined, UserOutlined } from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { Layout, Input, Flex, Typography, Button, Avatar, Modal, Image } from 'antd';
+import {
+    Layout,
+    Input,
+    Flex,
+    Typography,
+    Button,
+    Avatar,
+    Modal,
+    Image,
+} from 'antd';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 
 const ChatContent = () => {
@@ -96,17 +105,26 @@ const ChatContent = () => {
         return () => observer.disconnect();
     }, [nextCursor, hasMore, loading, selectedConversation?._id]);
 
-    if (messages.length > 0) {
-        console.log(messages[messages.length - 1].status);
-    }
-
     return (
         <Content className="h-screen lg:w-full bg-white!">
-            {!selectedConversation && <div className='flex flex-col w-full h-full justify-center items-center'>
-                <Image src='/chat.svg' preview={false} alt='No conversation' width={200} height={200} />
-                <Typography.Text className='text-lg! text-primary! font-medium!'>Trao kết nối, tỏa yêu thương</Typography.Text>
-                <Typography.Text className='text-gray-700! text-[16px]!'>Hãy cùng trò chuyện và lan tỏa những điều tốt đẹp đến bạn bè</Typography.Text>
-            </div>}
+            {!selectedConversation && (
+                <div className="flex flex-col w-full h-full justify-center items-center">
+                    <Image
+                        src="/chat.svg"
+                        preview={false}
+                        alt="No conversation"
+                        width={200}
+                        height={200}
+                    />
+                    <Typography.Text className="text-lg! text-primary! font-medium!">
+                        Trao kết nối, tỏa yêu thương
+                    </Typography.Text>
+                    <Typography.Text className="text-gray-700! text-[16px]!">
+                        Hãy cùng trò chuyện và lan tỏa những điều tốt đẹp đến
+                        bạn bè
+                    </Typography.Text>
+                </div>
+            )}
             {selectedConversation ? (
                 <Flex
                     id="conversation-container"
@@ -134,11 +152,11 @@ const ChatContent = () => {
                             )?.isOnline
                                 ? 'Đang hoạt động'
                                 : `Hoạt động lần cuối ${TimeHelper.formatMongoDateToVNTime(
-                                    selectedConversation.participants.find(
-                                        (participant: ParticipantInterface) =>
-                                            participant._id !== user?._id
-                                    )?.lastOnlineAt
-                                )}`}
+                                      selectedConversation.participants.find(
+                                          (participant: ParticipantInterface) =>
+                                              participant._id !== user?._id
+                                      )?.lastOnlineAt
+                                  )}`}
                         </Typography.Text>
                     </Flex>
                     <div
@@ -165,7 +183,7 @@ const ChatContent = () => {
                                 !isMe &&
                                 (!previousMessage ||
                                     previousMessage.senderId !==
-                                    message.senderId);
+                                        message.senderId);
                             const time = TimeHelper.formatMongoDateToTime(
                                 message.createdAt
                             );
@@ -205,20 +223,48 @@ const ChatContent = () => {
                                                 {time}
                                             </Typography.Text>
                                         </Flex>
-                                        {isMe && message == messages[messages.length - 1] && message.status !== 'seen' && (
-                                            <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
-                                                {message.status === 'sending' && 'Đang gửi'}
-                                                {message.status === 'sent' && 'Đã gửi'}
-                                                {message.status === 'failed' && 'Gửi thất bại'}
-                                            </Typography.Text>)}
-                                        {isMe && message == messages[messages.length - 1] && message.status === 'seen' && <Avatar src={user?.avatar} icon={<UserOutlined />} className="ml-auto! border! bg-gray-400! rounded-full! mt-4!" size={16} />}
+                                        {isMe &&
+                                            message ==
+                                                messages[messages.length - 1] &&
+                                            message.status !== 'seen' && (
+                                                <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
+                                                    {message.status ===
+                                                        'sending' && 'Đang gửi'}
+                                                    {message.status ===
+                                                        'sent' && 'Đã gửi'}
+                                                    {message.status ===
+                                                        'failed' &&
+                                                        'Gửi thất bại'}
+                                                </Typography.Text>
+                                            )}
+                                        {isMe &&
+                                            message ==
+                                                messages[messages.length - 1] &&
+                                            message.status === 'seen' && (
+                                                <Avatar
+                                                    src={user?.avatar}
+                                                    icon={<UserOutlined />}
+                                                    className="ml-auto! border! bg-gray-400! rounded-full! mt-4!"
+                                                    size={16}
+                                                />
+                                            )}
                                     </Flex>
                                 </Flex>
                             );
                         })}
                     </div>
 
-                    <Modal centered title='Chi tiết tin nhắn' open={viewMessageDetail} keyboard onCancel={() => { setViewMessageDetail(false) }}>Alo</Modal>
+                    <Modal
+                        centered
+                        title="Chi tiết tin nhắn"
+                        open={viewMessageDetail}
+                        keyboard
+                        onCancel={() => {
+                            setViewMessageDetail(false);
+                        }}
+                    >
+                        Alo
+                    </Modal>
 
                     {/* 2. Vùng nhập liệu (Cố định ở đáy) */}
                     <Flex
@@ -231,11 +277,12 @@ const ChatContent = () => {
                         <Input.TextArea
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder={`Nhập tin nhắn tới ${selectedConversation.participants.find(
-                                (participant: any) =>
-                                    participant._id !== user?._id
-                            )?.displayName || 'Người dùng'
-                                }`}
+                            placeholder={`Nhập tin nhắn tới ${
+                                selectedConversation.participants.find(
+                                    (participant: any) =>
+                                        participant._id !== user?._id
+                                )?.displayName || 'Người dùng'
+                            }`}
                             className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                             autoSize={{ minRows: 1, maxRows: 4 }}
                             onPressEnter={(e) => {

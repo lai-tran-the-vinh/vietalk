@@ -159,6 +159,73 @@ class FriendController {
         }
     };
 
+    // [DELETE] /api/friend/request/:requestId
+    static cancelFriendRequest = async (
+        request: Request,
+        response: Response
+    ) => {
+        try {
+            const { requestId } = request.params;
+            const userId = request.user?._id;
+
+            const requestData = await FriendRequestModel.findById(requestId);
+
+            if (!requestData) {
+                return response.status(404).json({
+                    message: 'Yêu cầu kết bạn không tồn tại.',
+                });
+            }
+
+            // chỉ người gửi mới được hủy
+            if (requestData.from.toString() !== userId?.toString()) {
+                return response.status(403).json({
+                    message: 'Bạn không có quyền hủy yêu cầu này.',
+                });
+            }
+
+            await FriendRequestModel.findByIdAndDelete(requestId);
+
+            return response.status(200).json({
+                message: 'Đã hủy lời mời kết bạn.',
+            });
+        } catch (error) {
+            console.error('Lỗi khi hủy lời mời kết bạn:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống.' });
+        }
+    };
+
+    // [DELETE] /api/friend/:userId
+    static removeFriend = async (request: Request, response: Response) => {
+        try {
+            const { userId: targetUserId } = request.params;
+            const currentUserId = request.user?._id;
+
+            let userA = currentUserId?.toString();
+            let userB = targetUserId.toString();
+
+            if (userA && userA > userB) {
+                [userA, userB] = [userB, userA];
+            }
+
+            const friend = await FriendModel.findOne({ userA, userB });
+
+            if (!friend) {
+                return response.status(404).json({
+                    message: 'Hai người chưa là bạn bè.',
+                });
+            }
+
+            await FriendModel.deleteOne({ _id: friend._id });
+
+            return response.status(200).json({
+                message: 'Đã hủy kết bạn.',
+            });
+        } catch (error) {
+            console.error('Lỗi khi hủy kết bạn:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống.' });
+        }
+    };
+
     // [GET] /api/friend
     static getAllFriends = async (request: Request, response: Response) => {
         try {

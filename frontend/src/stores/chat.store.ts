@@ -42,7 +42,6 @@ export interface ChatStoreInterface {
     updateConversationSidebar: (conversationNeedToUpdate: any) => void;
 }
 
-
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
     hasMore: true,
     loading: false,
@@ -77,7 +76,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         try {
             const conversations =
                 await ConversationService.getAllConversations();
-                // console.log(conversations)
+            // console.log(conversations)
             set({ conversations });
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
@@ -93,12 +92,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                         (participant: ParticipantInterface) =>
                             participant._id === userId
                                 ? {
-                                    ...participant,
-                                    isOnline,
-                                    lastOnlineAt: isOnline
-                                        ? participant.lastOnlineAt
-                                        : lastOnlineAt || new Date(),
-                                }
+                                      ...participant,
+                                      isOnline,
+                                      lastOnlineAt: isOnline
+                                          ? participant.lastOnlineAt
+                                          : lastOnlineAt || new Date(),
+                                  }
                                 : participant
                     ),
                 })
@@ -109,12 +108,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                     (participant: ParticipantInterface) =>
                         participant._id === userId
                             ? {
-                                ...participant,
-                                isOnline,
-                                lastOnlineAt: isOnline
-                                    ? participant.lastOnlineAt
-                                    : lastOnlineAt || new Date(),
-                            }
+                                  ...participant,
+                                  isOnline,
+                                  lastOnlineAt: isOnline
+                                      ? participant.lastOnlineAt
+                                      : lastOnlineAt || new Date(),
+                              }
                             : participant
                 ),
             },
@@ -192,10 +191,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             set((state) => ({
                 messages: tempId
                     ? state.messages.map((message: any) =>
-                        message._id === tempId
-                            ? { ...realMessage, status: 'sent' }
-                            : message
-                    )
+                          message._id === tempId
+                              ? { ...realMessage, status: 'sent' }
+                              : message
+                      )
                     : [...state.messages, realMessage],
                 conversations: state.conversations
                     .map((conversation: ConversationInterface) => {
