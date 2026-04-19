@@ -51,9 +51,9 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
     };
 
     // Helper
-    const updateUserStatus = (id: string, status: FriendRequestStatus) => {
+    const updateUser = (id: string, data: Partial<any>) => {
         setUsers(prev =>
-            prev.map(u => (u._id === id ? { ...u, status } : u))
+            prev.map(u => (u._id === id ? { ...u, ...data } : u))
         );
     };
 
@@ -62,29 +62,52 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
             setActionLoadingId(user._id);
 
             switch (user.status) {
-                case FriendRequestStatus.NONE:
-                    await FriendService.sendFriendRequest({ to: user._id });
+                case FriendRequestStatus.NONE: {
+                    const res = await FriendService.sendFriendRequest({ to: user._id });
+
                     message.success("Đã gửi lời mời");
-                    updateUserStatus(user._id, FriendRequestStatus.SENT);
-                    break;
 
-                case FriendRequestStatus.SENT:
-                    await FriendService.cancelRequest(user._id);
+                    updateUser(user._id, {
+                        status: FriendRequestStatus.SENT,
+                        requestId: res.friendRequest._id, // 🔥 QUAN TRỌNG
+                    });
+                    break;
+                }
+
+                case FriendRequestStatus.SENT: {
+                    await FriendService.cancelRequest(user.requestId); // 🔥 dùng requestId
+
                     message.success("Đã hủy lời mời");
-                    updateUserStatus(user._id, FriendRequestStatus.NONE);
-                    break;
 
-                case FriendRequestStatus.RECEIVED:
-                    await FriendService.acceptRequest(user._id);
+                    updateUser(user._id, {
+                        status: FriendRequestStatus.NONE,
+                        requestId: undefined,
+                    });
+                    break;
+                }
+
+                case FriendRequestStatus.RECEIVED: {
+                    await FriendService.acceptRequest(user.requestId); // 🔥 dùng requestId
+
                     message.success("Đã trở thành bạn bè");
-                    updateUserStatus(user._id, FriendRequestStatus.FRIEND);
-                    break;
 
-                case FriendRequestStatus.FRIEND:
-                    await FriendService.removeFriend(user._id);
-                    message.success("Đã hủy kết bạn");
-                    updateUserStatus(user._id, FriendRequestStatus.NONE);
+                    updateUser(user._id, {
+                        status: FriendRequestStatus.FRIEND,
+                        requestId: undefined,
+                    });
                     break;
+                }
+
+                case FriendRequestStatus.FRIEND: {
+                    await FriendService.removeFriend(user._id);
+
+                    message.success("Đã hủy kết bạn");
+
+                    updateUser(user._id, {
+                        status: FriendRequestStatus.NONE,
+                    });
+                    break;
+                }
             }
         } catch (err: any) {
             message.error(err?.response?.data?.message || "Lỗi thao tác");
