@@ -17,7 +17,7 @@ const SigninForm = ({
 
     const onFinish = async (values: FieldType) => {
         await signin(values.username, values.password);
-        navigate('/');
+        navigate('/chat');
     };
 
     return (
