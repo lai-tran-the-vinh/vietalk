@@ -47,7 +47,9 @@ class FriendService {
         return res.data;
     }
 
-    static async acceptRequest(requestId: string): Promise<AcceptFriendResponse> {
+    static async acceptRequest(
+        requestId: string
+    ): Promise<AcceptFriendResponse> {
         const res = await api.post(`/friend/request/${requestId}/accept`);
         return res.data;
     }
@@ -56,7 +58,9 @@ class FriendService {
         await api.post(`/friend/request/${requestId}/decline`);
     }
 
-    static async cancelRequest(requestId: string): Promise<{ message: string }> {
+    static async cancelRequest(
+        requestId: string
+    ): Promise<{ message: string }> {
         const res = await api.delete(`/friend/request/${requestId}`);
         return res.data;
     }

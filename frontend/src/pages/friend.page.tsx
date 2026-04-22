@@ -1,136 +1,325 @@
-import { useState } from "react";
-import { Typography, List, Avatar, Button, Empty } from "antd";
-import { UserOutlined, UserAddOutlined, UserDeleteOutlined } from "@ant-design/icons";
+import { useEffect, useState } from 'react';
+import { Typography, List, Avatar, Button, Empty, Skeleton } from 'antd';
+import { UserOutlined } from '@ant-design/icons';
+import FriendService from '@/services/friend.service';
+import useMessageStore from '@/stores/message.store';
 
 type TabType = 'friends-list' | 'sent-requests' | 'received-requests';
 
+interface Friend {
+    _id: string;
+    displayName?: string;
+    avatarUrl?: string;
+}
+
+interface FriendRequest {
+    _id: string;
+    from?: Friend;
+    to?: Friend;
+}
+
 const Friend: React.FC = () => {
     const [activeTab, setActiveTab] = useState<TabType>('friends-list');
+    const [friendsList, setFriendsList] = useState<Friend[]>([]);
+    const [sentRequests, setSentRequests] = useState<FriendRequest[]>([]);
+    const [receivedRequests, setReceivedRequests] = useState<FriendRequest[]>(
+        []
+    );
+    const [loading, setLoading] = useState(false);
+    const messageApi = useMessageStore((store) => store.messageApi);
 
-    // Mock data
-    const friendsList = [
-        { id: 1, name: 'Nguyễn Văn A', avatar: '', lastMessage: 'Chào bạn' },
-        { id: 2, name: 'Trần Thị B', avatar: '', lastMessage: 'Ổn không?' },
-        { id: 3, name: 'Phạm Văn C', avatar: '', lastMessage: 'Bây giờ online không?' },
-    ];
+    const fetchData = async () => {
+        try {
+            setLoading(true);
+            const [friendsRes, requestsRes] = await Promise.all([
+                FriendService.getAllFriends(),
+                FriendService.getAllRequests(),
+            ]);
 
-    const sentRequests = [
-        { id: 1, name: 'Lê Văn D', avatar: '', sentTime: '2 ngày trước' },
-        { id: 2, name: 'Đỗ Thị E', avatar: '', sentTime: '1 ngày trước' },
-    ];
+            setFriendsList(friendsRes.friends);
+            setSentRequests(requestsRes.sent);
+            setReceivedRequests(requestsRes.received);
+        } catch (error) {
+            console.error('Lỗi khi lấy dữ liệu:', error);
+            messageApi?.error('Không thể tải dữ liệu');
+        } finally {
+            setLoading(false);
+        }
+    };
 
-    const receivedRequests = [
-        { id: 1, name: 'Hoàng Văn F', avatar: '', sentTime: '3 ngày trước' },
-        { id: 2, name: 'Vũ Thị G', avatar: '', sentTime: '5 giờ trước' },
-    ];
+    useEffect(() => {
+        fetchData();
+    }, []);
 
-    return <div className="w-full h-screen flex flex-col">
-        <div className="flex flex-1">
-            <div className="flex flex-col gap-10 border border-gray-300 w-300 py-30 px-10">
-                <Typography.Text
-                    onClick={() => setActiveTab('friends-list')}
-                    className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+    const handleRemoveFriend = async (userId: string) => {
+        try {
+            await FriendService.removeFriend(userId);
+            messageApi?.success('Đã hủy kết bạn');
+            fetchData();
+        } catch (error) {
+            console.error('Lỗi khi hủy kết bạn:', error);
+            messageApi?.error('Không thể hủy kết bạn');
+        }
+    };
+
+    const handleCancelRequest = async (requestId: string) => {
+        try {
+            await FriendService.cancelRequest(requestId);
+            messageApi?.success('Đã hủy lời mời');
+            fetchData();
+        } catch (error) {
+            console.error('Lỗi khi hủy lời mời:', error);
+            messageApi?.error('Không thể hủy lời mời');
+        }
+    };
+
+    const handleAcceptRequest = async (requestId: string) => {
+        try {
+            await FriendService.acceptRequest(requestId);
+            messageApi?.success('Đã chấp nhận lời mời');
+            fetchData();
+        } catch (error) {
+            console.error('Lỗi khi chấp nhận lời mời:', error);
+            messageApi?.error('Không thể chấp nhận lời mời');
+        }
+    };
+
+    const handleDeclineRequest = async (requestId: string) => {
+        try {
+            await FriendService.declineRequest(requestId);
+            messageApi?.success('Đã từ chối lời mời');
+            fetchData();
+        } catch (error) {
+            console.error('Lỗi khi từ chối lời mời:', error);
+            messageApi?.error('Không thể từ chối lời mời');
+        }
+    };
+
+    const SkeletonLoader = () => (
+        <div className="space-y-4 flex flex-col gap-8 mt-20">
+            {[1, 2, 3].map((i) => (
+                <div
+                    key={i}
+                    className="flex items-center justify-between gap-10 pb-4"
                 >
-                    Danh sách bạn bè
-                </Typography.Text>
-                <Typography.Text
-                    onClick={() => setActiveTab('sent-requests')}
-                    className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
-                >
-                    Lời mời đã gửi
-                </Typography.Text>
-                <Typography.Text
-                    onClick={() => setActiveTab('received-requests')}
-                    className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
-                >
-                    Lời mời đã nhận
-                </Typography.Text>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-20">
-                {activeTab === 'friends-list' && (
-                    <div>
-                        <Typography.Title level={4}>Danh sách bạn bè ({friendsList.length})</Typography.Title>
-                        {friendsList.length > 0 ? (
-                            <List
-                                dataSource={friendsList}
-                                renderItem={(friend) => (
-                                    <List.Item className="border-b pb-4 mb-4">
-                                        <List.Item.Meta
-                                            avatar={<Avatar icon={<UserOutlined />} />}
-                                            title={<Typography.Text strong>{friend.name}</Typography.Text>}
-                                            description={friend.lastMessage}
-                                        />
-                                        <Button type="text" danger className="h-40!">
-                                            Hủy kết bạn
-                                        </Button>
-                                    </List.Item>
-                                )}
+                    <div className="flex items-start gap-10">
+                        <Skeleton.Avatar active size={40} shape="circle" />
+                        <div className="flex-1 flex flex-col space-y-2">
+                            <Skeleton.Input
+                                active
+                                style={{ width: 150, height: 22 }}
+                                className="h-30"
+                                size="small"
                             />
-                        ) : (
-                            <Empty description="Chưa có bạn bè" />
-                        )}
-                    </div>
-                )}
-
-                {activeTab === 'sent-requests' && (
-                    <div>
-                        <Typography.Title level={4}>Lời mời đã gửi ({sentRequests.length})</Typography.Title>
-                        {sentRequests.length > 0 ? (
-                            <List
-                                dataSource={sentRequests}
-                                renderItem={(request) => (
-                                    <List.Item className="border-b pb-4 mb-4">
-                                        <List.Item.Meta
-                                            avatar={<Avatar icon={<UserOutlined />} />}
-                                            title={<Typography.Text strong>{request.name}</Typography.Text>}
-                                            description={`Gửi ${request.sentTime}`}
-                                        />
-                                        <Button type="text" danger className="h-40!">
-                                            Hủy lời mời
-                                        </Button>
-                                    </List.Item>
-                                )}
+                            <Skeleton.Input
+                                active
+                                style={{ width: 120, height: 20 }}
+                                className="h-30"
+                                size="small"
                             />
-                        ) : (
-                            <Empty description="Không có lời mời đã gửi" />
-                        )}
+                        </div>
                     </div>
-                )}
+                    <Skeleton.Button
+                        active
+                        size="small"
+                        style={{ width: 80 }}
+                    />
+                </div>
+            ))}
+        </div>
+    );
 
-                {activeTab === 'received-requests' && (
-                    <div>
-                        <Typography.Title level={4}>Lời mời đã nhận ({receivedRequests.length})</Typography.Title>
-                        {receivedRequests.length > 0 ? (
-                            <List
-                                dataSource={receivedRequests}
-                                renderItem={(request) => (
-                                    <List.Item className="border-b pb-4 mb-4">
-                                        <List.Item.Meta
-                                            avatar={<Avatar icon={<UserOutlined />} />}
-                                            title={<Typography.Text strong>{request.name}</Typography.Text>}
-                                            description={`Gửi ${request.sentTime}`}
-                                        />
-                                        <div className="flex gap-10">
-                                            <Button type="primary" className="shadow-none! min-w-90! h-40!">
-                                                Chấp nhận
+    return (
+        <div className="w-full h-screen flex flex-col">
+            <div className="flex flex-1">
+                <div className="flex flex-col gap-10 border border-gray-300 w-300 py-30 px-10">
+                    <Typography.Text
+                        onClick={() => setActiveTab('friends-list')}
+                        className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                    >
+                        Danh sách bạn bè
+                    </Typography.Text>
+                    <Typography.Text
+                        onClick={() => setActiveTab('sent-requests')}
+                        className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                    >
+                        Lời mời đã gửi
+                    </Typography.Text>
+                    <Typography.Text
+                        onClick={() => setActiveTab('received-requests')}
+                        className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                    >
+                        Lời mời đã nhận
+                    </Typography.Text>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-20">
+                    {activeTab === 'friends-list' && (
+                        <div>
+                            <Typography.Title level={4}>
+                                Danh sách bạn bè ({friendsList.length})
+                            </Typography.Title>
+                            {loading ? (
+                                <SkeletonLoader />
+                            ) : friendsList.length > 0 ? (
+                                <List
+                                    dataSource={friendsList}
+                                    renderItem={(friend) => (
+                                        <List.Item className="border-b pb-4 mb-4">
+                                            <List.Item.Meta
+                                                avatar={
+                                                    <Avatar
+                                                        src={friend.avatarUrl}
+                                                        icon={<UserOutlined />}
+                                                    />
+                                                }
+                                                title={
+                                                    <Typography.Text strong>
+                                                        {friend.displayName}
+                                                    </Typography.Text>
+                                                }
+                                            />
+                                            <Button
+                                                type="text"
+                                                danger
+                                                className="h-40!"
+                                                onClick={() =>
+                                                    handleRemoveFriend(
+                                                        friend._id
+                                                    )
+                                                }
+                                            >
+                                                Hủy kết bạn
                                             </Button>
-                                            <Button type="text" danger className="shadow-none! min-w-90! h-40!">
-                                                Từ chối
+                                        </List.Item>
+                                    )}
+                                />
+                            ) : (
+                                <Empty description="Chưa có bạn bè" />
+                            )}
+                        </div>
+                    )}
+
+                    {activeTab === 'sent-requests' && (
+                        <div>
+                            <Typography.Title level={4}>
+                                Lời mời đã gửi ({sentRequests.length})
+                            </Typography.Title>
+                            {loading ? (
+                                <SkeletonLoader />
+                            ) : sentRequests.length > 0 ? (
+                                <List
+                                    dataSource={sentRequests}
+                                    renderItem={(request) => (
+                                        <List.Item className="border-b pb-4 mb-4">
+                                            <List.Item.Meta
+                                                avatar={
+                                                    <Avatar
+                                                        src={
+                                                            request.to
+                                                                ?.avatarUrl
+                                                        }
+                                                        icon={<UserOutlined />}
+                                                    />
+                                                }
+                                                title={
+                                                    <Typography.Text strong>
+                                                        {
+                                                            request.to
+                                                                ?.displayName
+                                                        }
+                                                    </Typography.Text>
+                                                }
+                                            />
+                                            <Button
+                                                type="text"
+                                                danger
+                                                className="h-40!"
+                                                onClick={() =>
+                                                    handleCancelRequest(
+                                                        request._id
+                                                    )
+                                                }
+                                            >
+                                                Hủy lời mời
                                             </Button>
-                                        </div>
-                                    </List.Item>
-                                )}
-                            />
-                        ) : (
-                            <Empty description="Không có lời mời đã nhận" />
-                        )}
-                    </div>
-                )}
+                                        </List.Item>
+                                    )}
+                                />
+                            ) : (
+                                <Empty description="Không có lời mời đã gửi" />
+                            )}
+                        </div>
+                    )}
+
+                    {activeTab === 'received-requests' && (
+                        <div>
+                            <Typography.Title level={4}>
+                                Lời mời đã nhận ({receivedRequests.length})
+                            </Typography.Title>
+                            {loading ? (
+                                <SkeletonLoader />
+                            ) : receivedRequests.length > 0 ? (
+                                <List
+                                    dataSource={receivedRequests}
+                                    renderItem={(request) => (
+                                        <List.Item className="border-b pb-4 mb-4">
+                                            <List.Item.Meta
+                                                avatar={
+                                                    <Avatar
+                                                        src={
+                                                            request.from
+                                                                ?.avatarUrl
+                                                        }
+                                                        icon={<UserOutlined />}
+                                                    />
+                                                }
+                                                title={
+                                                    <Typography.Text strong>
+                                                        {
+                                                            request.from
+                                                                ?.displayName
+                                                        }
+                                                    </Typography.Text>
+                                                }
+                                            />
+                                            <div className="flex gap-10">
+                                                <Button
+                                                    type="primary"
+                                                    className="shadow-none! min-w-90! h-40!"
+                                                    onClick={() =>
+                                                        handleAcceptRequest(
+                                                            request._id
+                                                        )
+                                                    }
+                                                >
+                                                    Chấp nhận
+                                                </Button>
+                                                <Button
+                                                    type="text"
+                                                    danger
+                                                    className="shadow-none! min-w-90! h-40!"
+                                                    onClick={() =>
+                                                        handleDeclineRequest(
+                                                            request._id
+                                                        )
+                                                    }
+                                                >
+                                                    Từ chối
+                                                </Button>
+                                            </div>
+                                        </List.Item>
+                                    )}
+                                />
+                            ) : (
+                                <Empty description="Không có lời mời đã nhận" />
+                            )}
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
-
-    </div>;
+    );
 };
 
 export default Friend;

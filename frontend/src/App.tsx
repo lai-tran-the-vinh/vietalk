@@ -36,7 +36,10 @@ const App: React.FC = () => {
                     {/* Đường dẫn cần xác thực */}
                     <Route element={<ProtectedRoute />}>
                         <Route element={<AppLayout />}>
-                            <Route index element={<Navigate to="/chat" replace />} />
+                            <Route
+                                index
+                                element={<Navigate to="/chat" replace />}
+                            />
                             <Route path="chat" element={<Chat />} />
                             <Route path="friends" element={<Friend />} />
                         </Route>

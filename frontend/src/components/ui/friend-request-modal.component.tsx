@@ -52,8 +52,8 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
 
     // Helper
     const updateUser = (id: string, data: Partial<any>) => {
-        setUsers(prev =>
-            prev.map(u => (u._id === id ? { ...u, ...data } : u))
+        setUsers((prev) =>
+            prev.map((u) => (u._id === id ? { ...u, ...data } : u))
         );
     };
 
@@ -63,9 +63,11 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
 
             switch (user.status) {
                 case FriendRequestStatus.NONE: {
-                    const res = await FriendService.sendFriendRequest({ to: user._id });
+                    const res = await FriendService.sendFriendRequest({
+                        to: user._id,
+                    });
 
-                    message.success("Đã gửi lời mời");
+                    message.success('Đã gửi lời mời');
 
                     updateUser(user._id, {
                         status: FriendRequestStatus.SENT,
@@ -77,7 +79,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                 case FriendRequestStatus.SENT: {
                     await FriendService.cancelRequest(user.requestId); // 🔥 dùng requestId
 
-                    message.success("Đã hủy lời mời");
+                    message.success('Đã hủy lời mời');
 
                     updateUser(user._id, {
                         status: FriendRequestStatus.NONE,
@@ -89,7 +91,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                 case FriendRequestStatus.RECEIVED: {
                     await FriendService.acceptRequest(user.requestId); // 🔥 dùng requestId
 
-                    message.success("Đã trở thành bạn bè");
+                    message.success('Đã trở thành bạn bè');
 
                     updateUser(user._id, {
                         status: FriendRequestStatus.FRIEND,
@@ -101,7 +103,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                 case FriendRequestStatus.FRIEND: {
                     await FriendService.removeFriend(user._id);
 
-                    message.success("Đã hủy kết bạn");
+                    message.success('Đã hủy kết bạn');
 
                     updateUser(user._id, {
                         status: FriendRequestStatus.NONE,
@@ -110,7 +112,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                 }
             }
         } catch (err: any) {
-            message.error(err?.response?.data?.message || "Lỗi thao tác");
+            message.error(err?.response?.data?.message || 'Lỗi thao tác');
         } finally {
             setActionLoadingId(null);
         }
@@ -226,7 +228,11 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                                 <Button
                                     key={user._id}
                                     loading={actionLoadingId === user._id}
-                                    type={user.status === 'none' ? 'primary' : 'default'}
+                                    type={
+                                        user.status === 'none'
+                                            ? 'primary'
+                                            : 'default'
+                                    }
                                     danger={user.status === 'friend'}
                                     onClick={() => handleAction(user)}
                                 >
@@ -234,7 +240,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                                     {user.status === 'sent' && 'Hủy lời mời'}
                                     {user.status === 'received' && 'Chấp nhận'}
                                     {user.status === 'friend' && 'Hủy kết bạn'}
-                                </Button>
+                                </Button>,
                             ]}
                         >
                             {user.username}
