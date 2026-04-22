@@ -1,16 +1,16 @@
+import { Avatar } from "antd";
+import { Outlet, useNavigate, useMatch } from "react-router";
 import { MessageOutlined, UserOutlined } from "@ant-design/icons";
-import { Avatar, Layout } from "antd";
-import { Outlet, useLocation, useNavigate } from "react-router";
 import useAuthenticationStore from "@/stores/authentication.store";
 
 const AppLayout: React.FC = () => {
-    const user = useAuthenticationStore((store) => store.user);
-    const location = useLocation();
     const navigate = useNavigate();
-    const isChat = location.pathname === '/chat';
-    const isFriends = location.pathname === '/friends';
-    return <Layout>
-        <div className="h-screen w-60">
+    const isChat = useMatch('/chat') !== null;
+    const isFriends = useMatch('/friends') !== null;
+    const user = useAuthenticationStore((store) => store.user);
+
+    return <div className="flex h-screen">
+        <div className="shrink-0 w-65 bg-white">
             <div className="flex flex-col items-center mt-10 cursor-pointer">
                 <Avatar
                     size={40}
@@ -18,21 +18,23 @@ const AppLayout: React.FC = () => {
                     icon={<UserOutlined />}
                     alt="Anh dai dien"
                 />
-                <div className="mt-60 flex flex-col gap-20 items-center">
-                    {/* Các biểu tượng trò chuyện, bạn bè, kiểm tra nếu route là /chat thì highlight biểu tượng trò chuyện, còn /friends thì là bạn bè */}
-                    <MessageOutlined 
-                        className={`cursor-pointer! ${isChat ? 'text-blue-500!' : ''}`} 
-                        onClick={() => navigate('/chat')} 
-                    />
-                    <UserOutlined 
-                        className={`cursor-pointer! ${isFriends ? 'text-blue-500!' : ''}`} 
-                        onClick={() => navigate('/friends')} 
-                    />
+                <div className="mt-30 flex flex-col gap-8 items-center">
+                    <div className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md ${isChat ? 'bg-primary/15' : ''}`} onClick={() => navigate('/chat')}>
+                        <MessageOutlined
+                        />
+                    </div>
+
+                    <div className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md ${isFriends ? 'bg-primary/15' : ''}`} onClick={() => navigate('/friends')}>
+                        <UserOutlined
+                        />
+                    </div>
                 </div>
             </div>
         </div>
-        <Outlet></Outlet>
-    </Layout>
+        <div className="flex-1">
+            <Outlet />
+        </div>
+    </div>
 };
 
 export default AppLayout;

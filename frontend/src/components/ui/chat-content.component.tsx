@@ -122,7 +122,7 @@ const ChatContent = () => {
                         width={200}
                         height={200}
                     />
-                    <Typography.Text className="text-lg! text-primary! font-medium!">
+                    <Typography.Text className="text-lg! text-primary!">
                         Trao kết nối, tỏa yêu thương
                     </Typography.Text>
                     <Typography.Text className="text-gray-700! text-[16px]!">

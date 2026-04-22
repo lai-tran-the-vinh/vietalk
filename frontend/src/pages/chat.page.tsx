@@ -70,10 +70,10 @@ const Chat = () => {
     }, [socket]);
 
     return (
-        <>
+        <div className='flex'>
             <Sidebar />
             <ChatContent />
-        </>
+        </div>
     );
 };
 

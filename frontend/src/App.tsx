@@ -1,14 +1,15 @@
-import Chat from './pages/chat.page';
 import { useEffect } from 'react';
-import SignUp from './pages/sign-up.page';
+import Chat from './pages/chat.page';
+import Friend from './pages/friend.page';
 import SignIn from './pages/sign-in.page';
+import SignUp from './pages/sign-up.page';
+import AppLayout from './layouts/app.layout';
 import { ConfigProvider, message } from 'antd';
 import useMessageStore from './stores/message.store';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router';
 import ProtectedRoute from './components/authentication/protected-route.component';
-import AppLayout from './layouts/app.layout';
 
-const App = () => {
+const App: React.FC = () => {
     const [messageApi, contextHolder] = message.useMessage();
     const setMessageApi = useMessageStore((store) => store.setMessageApi);
 
@@ -37,6 +38,7 @@ const App = () => {
                         <Route element={<AppLayout />}>
                             <Route index element={<Navigate to="/chat" replace />} />
                             <Route path="chat" element={<Chat />} />
+                            <Route path="friends" element={<Friend />} />
                         </Route>
                     </Route>
                 </Routes>
