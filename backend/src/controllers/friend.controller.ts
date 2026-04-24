@@ -4,6 +4,7 @@ import FriendModel from '../models/friend.model';
 import UserInterface from '../interfaces/user.interface';
 import FriendRequestModel from '../models/friend-request.model';
 import FriendRequestInterface from '../interfaces/friend-request.interface';
+import ConversationModel from '../models/conversation.model';
 
 class FriendController {
     // [POST] /api/friend/request
@@ -97,12 +98,43 @@ class FriendController {
                 });
             }
 
-            const friend = await FriendModel.create({
-                userA: requestData.from,
-                userB: requestData.to,
+            const [friend] = await Promise.all([
+                FriendModel.create({
+                    userA: requestData.from,
+                    userB: requestData.to,
+                }),
+                FriendRequestModel.findByIdAndDelete(requestId),
+            ]);
+
+            // Tìm hoặc tạo cuộc hội thoại direct giữa 2 người
+            let conversation = await ConversationModel.findOne({
+                type: 'direct',
+                participants: {
+                    $all: [
+                        { $elemMatch: { userId: requestData.from } },
+                        { $elemMatch: { userId: requestData.to } },
+                    ],
+                },
             });
 
-            await FriendRequestModel.findByIdAndDelete(requestId);
+            if (!conversation) {
+                conversation = await ConversationModel.create({
+                    type: 'direct',
+                    participants: [
+                        { userId: requestData.from, joinedAt: new Date() },
+                        { userId: requestData.to, joinedAt: new Date() },
+                    ],
+                    lastMessageAt: new Date(),
+                    unreadCount: new Map(),
+                });
+            }
+
+            await conversation.populate([
+                {
+                    path: 'participants.userId',
+                    select: 'displayName avatarUrl',
+                },
+            ]);
 
             const fromUser = (await UserModel.findById(requestData.from)
                 .select('_id displayName avatarUrl')
@@ -127,6 +159,7 @@ class FriendController {
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
+
 
     // [POST] /api/friend/request/:requestId/decline
     static declineFriendRequest = async (
@@ -234,7 +267,7 @@ class FriendController {
             const friendShips = await FriendModel.find({
                 $or: [{ userA: userId }, { userB: userId }],
             })
-                .populate('userA userB', '_id displayName avatarUrl')
+                .populate('userA userB', '_id displayName avatarUrl username')
                 .lean();
 
             if (friendShips.length === 0) {

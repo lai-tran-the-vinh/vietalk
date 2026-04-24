@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Typography, List, Avatar, Button, Empty, Skeleton } from 'antd';
+import { Typography, List, Avatar, Button, Empty, Skeleton, Flex } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import FriendService from '@/services/friend.service';
 import useMessageStore from '@/stores/message.store';
@@ -9,6 +9,7 @@ type TabType = 'friends-list' | 'sent-requests' | 'received-requests';
 interface Friend {
     _id: string;
     displayName?: string;
+    username?: string;
     avatarUrl?: string;
 }
 
@@ -169,16 +170,29 @@ const Friend: React.FC = () => {
                                             <List.Item.Meta
                                                 avatar={
                                                     <Avatar
+                                                        size={40}
                                                         src={friend.avatarUrl}
                                                         icon={<UserOutlined />}
                                                     />
                                                 }
                                                 title={
-                                                    <Typography.Text strong>
-                                                        {friend.displayName}
-                                                    </Typography.Text>
+                                                    <Flex vertical>
+                                                        <Typography.Text strong>
+                                                            {friend.displayName}
+                                                        </Typography.Text>
+                                                        <Typography.Text>
+                                                            {'@' + friend.username}
+                                                        </Typography.Text>
+                                                    </Flex>
                                                 }
                                             />
+                                            <Button
+                                                type="primary"
+                                                className="h-40! shadow-none!"
+                                                onClick={() => {}}
+                                            >
+                                                Nhắn tin
+                                            </Button>
                                             <Button
                                                 type="text"
                                                 danger
