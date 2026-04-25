@@ -39,7 +39,10 @@ export interface ChatStoreInterface {
     ) => Promise<void>;
     handleReceiveMessage: (message: any) => void;
     handleMarkAsRead: (conversationId: string) => Promise<void>;
-    handleMessageSeen: (data: { messageId: string; conversationId: string }) => void;
+    handleMessageSeen: (data: {
+        messageId: string;
+        conversationId: string;
+    }) => void;
     updateConversationSidebar: (conversationNeedToUpdate: any) => void;
     openOrCreateDirectConversation: (friendId: string) => Promise<void>;
 }
@@ -191,8 +194,11 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         const { tempId, ...realMessage } = message;
         if (message.conversationId === get().selectedConversation?._id) {
             set((state) => {
-                const hasTempMessage = tempId && state.messages.some((m: any) => m._id === tempId);
-                const hasRealMessage = state.messages.some((m: any) => m._id === realMessage._id);
+                const hasTempMessage =
+                    tempId && state.messages.some((m: any) => m._id === tempId);
+                const hasRealMessage = state.messages.some(
+                    (m: any) => m._id === realMessage._id
+                );
 
                 let newMessages = state.messages;
 
@@ -220,7 +226,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                             return conversation;
                         })
                         .sort(
-                            (a: ConversationInterface, b: ConversationInterface) =>
+                            (
+                                a: ConversationInterface,
+                                b: ConversationInterface
+                            ) =>
                                 new Date(b.lastMessageAt).getTime() -
                                 new Date(a.lastMessageAt).getTime()
                         ),
@@ -258,13 +267,15 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     updateConversationSidebar: (conversationNeedToUpdate: any) => {
         set((state) => {
             let isExist = false;
-            const updatedConversations = state.conversations.map((conversation: any) => {
-                if (conversation._id === conversationNeedToUpdate._id) {
-                    isExist = true;
-                    return conversationNeedToUpdate;
+            const updatedConversations = state.conversations.map(
+                (conversation: any) => {
+                    if (conversation._id === conversationNeedToUpdate._id) {
+                        isExist = true;
+                        return conversationNeedToUpdate;
+                    }
+                    return conversation;
                 }
-                return conversation;
-            });
+            );
 
             if (!isExist) {
                 updatedConversations.push(conversationNeedToUpdate);
@@ -288,12 +299,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             (conv: any) =>
                 conv.type === 'direct' &&
                 conv.participants.some(
-                    (p: any) =>
-                        (p._id ?? p.userId) === friendId
+                    (p: any) => (p._id ?? p.userId) === friendId
                 ) &&
                 conv.participants.some(
-                    (p: any) =>
-                        (p._id ?? p.userId) === currentUser?._id
+                    (p: any) => (p._id ?? p.userId) === currentUser?._id
                 )
         );
 

@@ -15,9 +15,7 @@ const Chat = () => {
     const handleReceiveMessage = useChatStore(
         (store) => store.handleReceiveMessage
     );
-    const handleMessageSeen = useChatStore(
-        (store) => store.handleMessageSeen
-    );
+    const handleMessageSeen = useChatStore((store) => store.handleMessageSeen);
 
     // Reset unread count
     useEffect(() => {

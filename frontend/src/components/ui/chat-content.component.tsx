@@ -2,7 +2,11 @@ const { Content } = Layout;
 import { useEffect, useRef, memo, useState, useMemo } from 'react';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
-import { SendOutlined, UserOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import {
+    SendOutlined,
+    UserOutlined,
+    ArrowLeftOutlined,
+} from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
 import {
     Layout,
@@ -115,7 +119,9 @@ const ChatContent = () => {
     }, [selectedConversation, user]);
 
     return (
-        <Content className={`h-screen bg-white! flex-1! ${!selectedConversation ? 'hidden! md:block!' : 'block!'}`}>
+        <Content
+            className={`h-screen bg-white! flex-1! ${!selectedConversation ? 'hidden! md:block!' : 'block!'}`}
+        >
             {!selectedConversation && (
                 <div className="flex flex-col w-full h-full justify-center items-center">
                     <Image
@@ -156,16 +162,10 @@ const ChatContent = () => {
                                 {friend?.displayName}
                             </Typography.Title>
                             <Typography.Text className="text-gray-500! text-sm!">
-                                {selectedConversation.participants.find(
-                                    (participant: ParticipantInterface) =>
-                                        participant._id !== user?._id
-                                )?.isOnline
+                                {friend?.isOnline
                                     ? 'Đang hoạt động'
                                     : `Truy cập ${TimeHelper.formatMongoDateToVNTime(
-                                          selectedConversation.participants.find(
-                                              (participant: ParticipantInterface) =>
-                                                  participant._id !== user?._id
-                                          )?.lastOnlineAt
+                                          friend?.lastOnlineAt
                                       )}`}
                             </Typography.Text>
                         </Flex>
@@ -288,12 +288,7 @@ const ChatContent = () => {
                         <Input.TextArea
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder={`Nhập tin nhắn tới ${
-                                selectedConversation.participants.find(
-                                    (participant: any) =>
-                                        participant._id !== user?._id
-                                )?.displayName || 'Người dùng'
-                            }`}
+                            placeholder={`Nhập tin nhắn tới ${friend?.displayName || 'Người dùng'}`}
                             className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
                             autoSize={{ minRows: 1, maxRows: 4 }}
                             onPressEnter={(e) => {

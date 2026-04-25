@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Typography, List, Avatar, Button, Empty, Skeleton, Flex, Dropdown } from 'antd';
+import {
+    Typography,
+    List,
+    Avatar,
+    Button,
+    Empty,
+    Skeleton,
+    Flex,
+    Dropdown,
+} from 'antd';
 import type { MenuProps } from 'antd';
 import { UserOutlined, MoreOutlined } from '@ant-design/icons';
 import FriendService from '@/services/friend.service';
@@ -189,7 +198,8 @@ const Friend: React.FC = () => {
                                                             {friend.displayName}
                                                         </Typography.Text>
                                                         <Typography.Text>
-                                                            {'@' + friend.username}
+                                                            {'@' +
+                                                                friend.username}
                                                         </Typography.Text>
                                                     </Flex>
                                                 }
@@ -233,26 +243,41 @@ const Friend: React.FC = () => {
                                                             {
                                                                 key: 'message',
                                                                 label: 'Nhắn tin',
-                                                                onClick: async () => {
-                                                                    try {
-                                                                        await openOrCreateDirectConversation(friend._id);
-                                                                        navigate('/chat');
-                                                                    } catch {
-                                                                        messageApi?.error('Không thể mở đoạn hội thoại');
-                                                                    }
-                                                                }
+                                                                onClick:
+                                                                    async () => {
+                                                                        try {
+                                                                            await openOrCreateDirectConversation(
+                                                                                friend._id
+                                                                            );
+                                                                            navigate(
+                                                                                '/chat'
+                                                                            );
+                                                                        } catch {
+                                                                            messageApi?.error(
+                                                                                'Không thể mở đoạn hội thoại'
+                                                                            );
+                                                                        }
+                                                                    },
                                                             },
                                                             {
                                                                 key: 'unfriend',
                                                                 label: 'Hủy kết bạn',
                                                                 danger: true,
-                                                                onClick: () => handleRemoveFriend(friend._id)
-                                                            }
-                                                        ]
+                                                                onClick: () =>
+                                                                    handleRemoveFriend(
+                                                                        friend._id
+                                                                    ),
+                                                            },
+                                                        ],
                                                     }}
                                                     trigger={['click']}
                                                 >
-                                                    <Button type="text" icon={<MoreOutlined className="text-xl! text-gray-600!" />} />
+                                                    <Button
+                                                        type="text"
+                                                        icon={
+                                                            <MoreOutlined className="text-xl! text-gray-600!" />
+                                                        }
+                                                    />
                                                 </Dropdown>
                                             </div>
                                         </List.Item>
@@ -317,13 +342,21 @@ const Friend: React.FC = () => {
                                                                 key: 'cancel',
                                                                 label: 'Hủy lời mời',
                                                                 danger: true,
-                                                                onClick: () => handleCancelRequest(request._id)
-                                                            }
-                                                        ]
+                                                                onClick: () =>
+                                                                    handleCancelRequest(
+                                                                        request._id
+                                                                    ),
+                                                            },
+                                                        ],
                                                     }}
                                                     trigger={['click']}
                                                 >
-                                                    <Button type="text" icon={<MoreOutlined className="text-xl! text-gray-600!" />} />
+                                                    <Button
+                                                        type="text"
+                                                        icon={
+                                                            <MoreOutlined className="text-xl! text-gray-600!" />
+                                                        }
+                                                    />
                                                 </Dropdown>
                                             </div>
                                         </List.Item>
@@ -398,19 +431,30 @@ const Friend: React.FC = () => {
                                                             {
                                                                 key: 'accept',
                                                                 label: 'Chấp nhận',
-                                                                onClick: () => handleAcceptRequest(request._id)
+                                                                onClick: () =>
+                                                                    handleAcceptRequest(
+                                                                        request._id
+                                                                    ),
                                                             },
                                                             {
                                                                 key: 'decline',
                                                                 label: 'Từ chối',
                                                                 danger: true,
-                                                                onClick: () => handleDeclineRequest(request._id)
-                                                            }
-                                                        ]
+                                                                onClick: () =>
+                                                                    handleDeclineRequest(
+                                                                        request._id
+                                                                    ),
+                                                            },
+                                                        ],
                                                     }}
                                                     trigger={['click']}
                                                 >
-                                                    <Button type="text" icon={<MoreOutlined className="text-xl! text-gray-600!" />} />
+                                                    <Button
+                                                        type="text"
+                                                        icon={
+                                                            <MoreOutlined className="text-xl! text-gray-600!" />
+                                                        }
+                                                    />
                                                 </Dropdown>
                                             </div>
                                         </List.Item>
