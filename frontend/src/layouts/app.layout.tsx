@@ -1,8 +1,9 @@
-import { Avatar, Flex, Typography } from 'antd';
+import { Avatar, Flex, Typography, Dropdown, type MenuProps } from 'antd';
 import { Outlet, useNavigate, useMatch } from 'react-router';
 import {
     MessageOutlined,
     UserOutlined,
+    LogoutOutlined,
 } from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
@@ -13,7 +14,10 @@ const AppLayout: React.FC = () => {
     const isFriends = useMatch('/friends') !== null;
     const isProfile = useMatch('/profile') !== null;
     const user = useAuthenticationStore((store: any) => store.user);
-    const selectedConversation = useChatStore((store) => store.selectedConversation);
+    const signout = useAuthenticationStore((store: any) => store.signout);
+    const selectedConversation = useChatStore(
+        (store) => store.selectedConversation
+    );
 
     const navItems = [
         {
@@ -45,21 +49,43 @@ const AppLayout: React.FC = () => {
         },
     ];
 
+    const profileMenuItems: MenuProps['items'] = [
+        {
+            key: 'profile',
+            label: 'Xem trang cá nhân',
+            icon: <UserOutlined />,
+            onClick: () => navigate('/profile'),
+        },
+        {
+            type: 'divider',
+        },
+        {
+            key: 'logout',
+            label: 'Đăng xuất',
+            icon: <LogoutOutlined />,
+            danger: true,
+            onClick: signout,
+        },
+    ];
+
     return (
         <div className="flex flex-col md:flex-row h-screen w-full overflow-hidden bg-white">
             {/* Sidebar cho Desktop */}
             <div className="hidden md:flex shrink-0 w-65 bg-white border-r border-gray-300 flex-col items-center py-10">
-                <div
-                    className="flex flex-col items-center cursor-pointer mb-30"
-                    onClick={() => navigate('/profile')}
+                <Dropdown
+                    menu={{ items: profileMenuItems }}
+                    trigger={['click']}
+                    placement="bottomRight"
                 >
-                    <Avatar
-                        size={40}
-                        src={user?.avatarUrl}
-                        icon={<UserOutlined />}
-                        alt="Anh dai dien"
-                    />
-                </div>
+                    <div className="flex flex-col items-center cursor-pointer mb-30">
+                        <Avatar
+                            size={40}
+                            src={user?.avatarUrl}
+                            icon={<UserOutlined />}
+                            alt="Anh dai dien"
+                        />
+                    </div>
+                </Dropdown>
 
                 <div className="flex flex-col gap-8 items-center">
                     <div
@@ -99,7 +125,9 @@ const AppLayout: React.FC = () => {
                             <div
                                 key={item.key}
                                 className={`flex flex-col items-center justify-center gap-1 w-full h-full cursor-pointer transition-colors ${
-                                    item.active ? 'text-primary' : 'text-gray-400'
+                                    item.active
+                                        ? 'text-primary'
+                                        : 'text-gray-400'
                                 }`}
                                 onClick={() => navigate(item.path)}
                             >

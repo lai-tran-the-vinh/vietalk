@@ -3,6 +3,7 @@ import Chat from './pages/chat.page';
 import Friend from './pages/friend.page';
 import SignIn from './pages/sign-in.page';
 import SignUp from './pages/sign-up.page';
+import Profile from './pages/profile.page';
 import AppLayout from './layouts/app.layout';
 import { ConfigProvider, message } from 'antd';
 import useMessageStore from './stores/message.store';
@@ -42,14 +43,7 @@ const App: React.FC = () => {
                             />
                             <Route path="chat" element={<Chat />} />
                             <Route path="friends" element={<Friend />} />
-                            <Route
-                                path="profile"
-                                element={
-                                    <div className="flex items-center justify-center h-full">
-                                        Trang cá nhân (Đang phát triển)
-                                    </div>
-                                }
-                            />
+                            <Route path="profile" element={<Profile />} />
                         </Route>
                     </Route>
                 </Routes>
