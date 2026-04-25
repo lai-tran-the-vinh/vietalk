@@ -95,15 +95,15 @@ const runSocket = (server: any) => {
                     { status: 'seen' }
                 );
                 await ConversationModel.findByIdAndUpdate(
-                        conversationId,
-                        {
-                            [`lastReadMessage.${userId}`]: lastMessageId,
-                            $set: {
-                                [`unreadCount.${(socket as any).userId}`]: 0,
-                            },
+                    conversationId,
+                    {
+                        [`lastReadMessage.${userId}`]: lastMessageId,
+                        $set: {
+                            [`unreadCount.${(socket as any).userId}`]: 0,
                         },
-                        { new: true }
-                    );
+                    },
+                    { new: true }
+                );
 
                 // Populate participants để frontend có đủ displayName, avatarUrl...
                 const populatedConversation: any = await ConversationModel.findById(conversationId)

@@ -165,8 +165,8 @@ const ChatContent = () => {
                                 {friend?.isOnline
                                     ? 'Đang hoạt động'
                                     : `Truy cập ${TimeHelper.formatMongoDateToVNTime(
-                                          friend?.lastOnlineAt
-                                      )}`}
+                                        friend?.lastOnlineAt
+                                    )}`}
                             </Typography.Text>
                         </Flex>
                     </Flex>
@@ -194,7 +194,7 @@ const ChatContent = () => {
                                 !isMe &&
                                 (!previousMessage ||
                                     previousMessage.senderId !==
-                                        message.senderId);
+                                    message.senderId);
                             const time = TimeHelper.formatMongoDateToTime(
                                 message.createdAt
                             );
@@ -236,7 +236,7 @@ const ChatContent = () => {
                                         </Flex>
                                         {isMe &&
                                             message ==
-                                                messages[messages.length - 1] &&
+                                            messages[messages.length - 1] &&
                                             message.status !== 'seen' && (
                                                 <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
                                                     {message.status ===
@@ -250,10 +250,10 @@ const ChatContent = () => {
                                             )}
                                         {isMe &&
                                             message ==
-                                                messages[messages.length - 1] &&
+                                            messages[messages.length - 1] &&
                                             message.status === 'seen' && (
                                                 <Avatar
-                                                    src={user?.avatar}
+                                                    src={friend?.avatar}
                                                     icon={<UserOutlined />}
                                                     className="ml-auto! border! bg-gray-400! rounded-full! mt-4!"
                                                     size={16}
