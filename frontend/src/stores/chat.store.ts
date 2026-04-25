@@ -39,6 +39,7 @@ export interface ChatStoreInterface {
     ) => Promise<void>;
     handleReceiveMessage: (message: any) => void;
     handleMarkAsRead: (conversationId: string) => Promise<void>;
+    handleMessageSeen: (data: { messageId: string; conversationId: string }) => void;
     updateConversationSidebar: (conversationNeedToUpdate: any) => void;
     openOrCreateDirectConversation: (friendId: string) => Promise<void>;
 }
@@ -231,6 +232,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         if (!socket) return;
 
         socket.emit('mark_as_read', conversationId);
+    },
+
+    handleMessageSeen: ({ messageId, conversationId }) => {
+        // Chỉ cập nhật nếu đang xem đúng cuộc trò chuyện
+        if (conversationId !== get().selectedConversation?._id) return;
+        set((state) => ({
+            messages: state.messages.map((msg: any) =>
+                msg._id === messageId ? { ...msg, status: 'seen' } : msg
+            ),
+        }));
     },
 
     updateConversationSidebar: (conversationNeedToUpdate: any) => {

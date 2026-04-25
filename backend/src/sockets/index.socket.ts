@@ -105,9 +105,20 @@ const runSocket = (server: any) => {
                         },
                         { new: true }
                     );
-                socket
-                    .to(`user_${(socket as any).userId}`)
-                    .emit('marked_as_read', conversationNeedToUpdate);
+                // Lấy senderId của tin nhắn cuối (người cần được thông báo 'seen')
+                const lastMessage = await MessageModel.findById(lastMessageId).lean() as any;
+                const senderId = lastMessage?.senderId?.toString();
+
+                // Emit cho người GỬI tin nhắn để cập nhật trạng thái 'seen'
+                if (senderId && senderId !== userId) {
+                    io.to(`user_${senderId}`).emit('message_seen', {
+                        messageId: lastMessageId,
+                        conversationId,
+                    });
+                }
+
+                // Emit sidebar update cho người vừa đọc (chính họ)
+                io.to(`user_${userId}`).emit('marked_as_read', conversationNeedToUpdate);
             } catch (error) {
                 console.error(
                     'Có lỗi xảy ra trong quá trình cập nhật tin nhắn chưa đọc:',

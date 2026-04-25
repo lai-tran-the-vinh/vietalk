@@ -152,7 +152,7 @@ const ChatContent = () => {
                                     participant._id !== user?._id
                             )?.isOnline
                                 ? 'Đang hoạt động'
-                                : `Hoạt động lần cuối ${TimeHelper.formatMongoDateToVNTime(
+                                : `Truy cập ${TimeHelper.formatMongoDateToVNTime(
                                       selectedConversation.participants.find(
                                           (participant: ParticipantInterface) =>
                                               participant._id !== user?._id
