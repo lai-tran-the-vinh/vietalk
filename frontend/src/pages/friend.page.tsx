@@ -10,7 +10,6 @@ import {
     Dropdown,
     Image,
 } from 'antd';
-import type { MenuProps } from 'antd';
 import { UserOutlined, MoreOutlined } from '@ant-design/icons';
 import FriendService from '@/services/friend.service';
 import useMessageStore from '@/stores/message.store';
@@ -149,7 +148,7 @@ const Friend: React.FC = () => {
     return (
         <div className="w-full h-full flex flex-col bg-white">
             <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-                <div className="flex flex-row md:flex-col gap-4 md:gap-10 border-b md:border-b-0 md:border-r border-gray-300 w-full md:w-[300px] py-10 md:py-30 px-4 md:px-10 overflow-x-auto scrollbar-hide shrink-0">
+                <div className="flex flex-row md:flex-col gap-4 md:gap-10 border-b md:border-b-0 md:border-r border-gray-300 w-full md:w-300 py-10 md:py-30 px-4 md:px-10 overflow-x-auto scrollbar-hide shrink-0">
                     <Typography.Text
                         onClick={() => setActiveTab('friends-list')}
                         className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
