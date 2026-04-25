@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Typography, List, Avatar, Button, Empty, Skeleton, Flex } from 'antd';
-import { UserOutlined } from '@ant-design/icons';
+import { Typography, List, Avatar, Button, Empty, Skeleton, Flex, Dropdown } from 'antd';
+import type { MenuProps } from 'antd';
+import { UserOutlined, MoreOutlined } from '@ant-design/icons';
 import FriendService from '@/services/friend.service';
 import useMessageStore from '@/stores/message.store';
 import useChatStore from '@/stores/chat.store';
@@ -173,9 +174,8 @@ const Friend: React.FC = () => {
                                 <List
                                     dataSource={friendsList}
                                     renderItem={(friend) => (
-                                        <List.Item className="border-b pb-4 mb-4 flex-col sm:flex-row items-start sm:items-center gap-4!">
+                                        <List.Item className="border-b pb-4 mb-4 items-center">
                                             <List.Item.Meta
-                                                className="w-full sm:w-auto!"
                                                 avatar={
                                                     <Avatar
                                                         size={40}
@@ -194,7 +194,7 @@ const Friend: React.FC = () => {
                                                     </Flex>
                                                 }
                                             />
-                                            <div className="flex gap-10 ml-auto sm:ml-0 mt-10 sm:mt-0">
+                                            <div className="hidden sm:flex gap-10">
                                                 <Button
                                                     type="primary"
                                                     className="h-40! shadow-none!"
@@ -226,6 +226,35 @@ const Friend: React.FC = () => {
                                                     Hủy kết bạn
                                                 </Button>
                                             </div>
+                                            <div className="sm:hidden flex">
+                                                <Dropdown
+                                                    menu={{
+                                                        items: [
+                                                            {
+                                                                key: 'message',
+                                                                label: 'Nhắn tin',
+                                                                onClick: async () => {
+                                                                    try {
+                                                                        await openOrCreateDirectConversation(friend._id);
+                                                                        navigate('/chat');
+                                                                    } catch {
+                                                                        messageApi?.error('Không thể mở đoạn hội thoại');
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                key: 'unfriend',
+                                                                label: 'Hủy kết bạn',
+                                                                danger: true,
+                                                                onClick: () => handleRemoveFriend(friend._id)
+                                                            }
+                                                        ]
+                                                    }}
+                                                    trigger={['click']}
+                                                >
+                                                    <Button type="text" icon={<MoreOutlined className="text-xl! text-gray-600!" />} />
+                                                </Dropdown>
+                                            </div>
                                         </List.Item>
                                     )}
                                 />
@@ -246,9 +275,8 @@ const Friend: React.FC = () => {
                                 <List
                                     dataSource={sentRequests}
                                     renderItem={(request) => (
-                                        <List.Item className="border-b pb-4 mb-4 flex-col sm:flex-row items-start sm:items-center gap-4!">
+                                        <List.Item className="border-b pb-4 mb-4 items-center">
                                             <List.Item.Meta
-                                                className="w-full sm:w-auto!"
                                                 avatar={
                                                     <Avatar
                                                         src={
@@ -267,18 +295,37 @@ const Friend: React.FC = () => {
                                                     </Typography.Text>
                                                 }
                                             />
-                                            <Button
-                                                type="text"
-                                                danger
-                                                className="h-40! ml-auto sm:ml-0 mt-10 sm:mt-0"
-                                                onClick={() =>
-                                                    handleCancelRequest(
-                                                        request._id
-                                                    )
-                                                }
-                                            >
-                                                Hủy lời mời
-                                            </Button>
+                                            <div className="hidden sm:flex gap-10">
+                                                <Button
+                                                    type="text"
+                                                    danger
+                                                    className="h-40!"
+                                                    onClick={() =>
+                                                        handleCancelRequest(
+                                                            request._id
+                                                        )
+                                                    }
+                                                >
+                                                    Hủy lời mời
+                                                </Button>
+                                            </div>
+                                            <div className="sm:hidden flex">
+                                                <Dropdown
+                                                    menu={{
+                                                        items: [
+                                                            {
+                                                                key: 'cancel',
+                                                                label: 'Hủy lời mời',
+                                                                danger: true,
+                                                                onClick: () => handleCancelRequest(request._id)
+                                                            }
+                                                        ]
+                                                    }}
+                                                    trigger={['click']}
+                                                >
+                                                    <Button type="text" icon={<MoreOutlined className="text-xl! text-gray-600!" />} />
+                                                </Dropdown>
+                                            </div>
                                         </List.Item>
                                     )}
                                 />
@@ -299,9 +346,8 @@ const Friend: React.FC = () => {
                                 <List
                                     dataSource={receivedRequests}
                                     renderItem={(request) => (
-                                        <List.Item className="border-b pb-4 mb-4 flex-col sm:flex-row items-start sm:items-center gap-4!">
+                                        <List.Item className="border-b pb-4 mb-4 items-center">
                                             <List.Item.Meta
-                                                className="w-full sm:w-auto!"
                                                 avatar={
                                                     <Avatar
                                                         src={
@@ -320,7 +366,7 @@ const Friend: React.FC = () => {
                                                     </Typography.Text>
                                                 }
                                             />
-                                            <div className="flex gap-10 ml-auto sm:ml-0 mt-10 sm:mt-0">
+                                            <div className="hidden sm:flex gap-10">
                                                 <Button
                                                     type="primary"
                                                     className="shadow-none! min-w-90! h-40!"
@@ -344,6 +390,28 @@ const Friend: React.FC = () => {
                                                 >
                                                     Từ chối
                                                 </Button>
+                                            </div>
+                                            <div className="sm:hidden flex">
+                                                <Dropdown
+                                                    menu={{
+                                                        items: [
+                                                            {
+                                                                key: 'accept',
+                                                                label: 'Chấp nhận',
+                                                                onClick: () => handleAcceptRequest(request._id)
+                                                            },
+                                                            {
+                                                                key: 'decline',
+                                                                label: 'Từ chối',
+                                                                danger: true,
+                                                                onClick: () => handleDeclineRequest(request._id)
+                                                            }
+                                                        ]
+                                                    }}
+                                                    trigger={['click']}
+                                                >
+                                                    <Button type="text" icon={<MoreOutlined className="text-xl! text-gray-600!" />} />
+                                                </Dropdown>
                                             </div>
                                         </List.Item>
                                     )}
