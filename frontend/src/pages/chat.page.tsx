@@ -6,9 +6,6 @@ import ChatContent from '@/components/ui/chat-content.component';
 
 const Chat = () => {
     const socket = getSocket();
-    const selectedConversation = useChatStore(
-        (store) => store.selectedConversation
-    );
     const getAllConversations = useChatStore(
         (store) => store.getAllConversations
     );

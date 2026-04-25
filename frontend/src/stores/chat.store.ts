@@ -190,37 +190,48 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     handleReceiveMessage: (message: any) => {
         const { tempId, ...realMessage } = message;
         if (message.conversationId === get().selectedConversation?._id) {
-            set((state) => ({
-                messages: tempId
-                    ? state.messages.map((message: any) =>
-                          message._id === tempId
-                              ? { ...realMessage, status: 'sent' }
-                              : message
-                      )
-                    : [...state.messages, realMessage],
-                conversations: state.conversations
-                    .map((conversation: ConversationInterface) => {
-                        if (conversation._id === message.conversationId) {
-                            return {
-                                ...conversation,
-                                lastMessage: realMessage,
-                                lastMessageAt: realMessage.createdAt,
-                            };
-                        }
-                        return conversation;
-                    })
-                    .sort(
-                        (a: ConversationInterface, b: ConversationInterface) =>
-                            new Date(b.lastMessageAt).getTime() -
-                            new Date(a.lastMessageAt).getTime()
-                    ),
+            set((state) => {
+                const hasTempMessage = tempId && state.messages.some((m: any) => m._id === tempId);
+                const hasRealMessage = state.messages.some((m: any) => m._id === realMessage._id);
 
-                selectedConversation: {
-                    ...state.selectedConversation,
-                    lastMessage: realMessage,
-                    lastMessageAt: realMessage.createdAt,
-                },
-            }));
+                let newMessages = state.messages;
+
+                if (hasTempMessage) {
+                    newMessages = state.messages.map((m: any) =>
+                        m._id === tempId
+                            ? { ...realMessage, status: 'sent' }
+                            : m
+                    );
+                } else if (!hasRealMessage) {
+                    newMessages = [...state.messages, realMessage];
+                }
+
+                return {
+                    messages: newMessages,
+                    conversations: state.conversations
+                        .map((conversation: ConversationInterface) => {
+                            if (conversation._id === message.conversationId) {
+                                return {
+                                    ...conversation,
+                                    lastMessage: realMessage,
+                                    lastMessageAt: realMessage.createdAt,
+                                };
+                            }
+                            return conversation;
+                        })
+                        .sort(
+                            (a: ConversationInterface, b: ConversationInterface) =>
+                                new Date(b.lastMessageAt).getTime() -
+                                new Date(a.lastMessageAt).getTime()
+                        ),
+
+                    selectedConversation: {
+                        ...state.selectedConversation,
+                        lastMessage: realMessage,
+                        lastMessageAt: realMessage.createdAt,
+                    },
+                };
+            });
 
             get().handleMarkAsRead(message.conversationId);
         }
@@ -245,13 +256,28 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     },
 
     updateConversationSidebar: (conversationNeedToUpdate: any) => {
-        set((state) => ({
-            conversations: state.conversations.map((conversation: any) => {
-                return conversation._id === conversationNeedToUpdate._id
-                    ? conversationNeedToUpdate
-                    : conversation;
-            }),
-        }));
+        set((state) => {
+            let isExist = false;
+            const updatedConversations = state.conversations.map((conversation: any) => {
+                if (conversation._id === conversationNeedToUpdate._id) {
+                    isExist = true;
+                    return conversationNeedToUpdate;
+                }
+                return conversation;
+            });
+
+            if (!isExist) {
+                updatedConversations.push(conversationNeedToUpdate);
+            }
+
+            return {
+                conversations: updatedConversations.sort(
+                    (a: any, b: any) =>
+                        new Date(b.lastMessageAt || b.updatedAt).getTime() -
+                        new Date(a.lastMessageAt || a.updatedAt).getTime()
+                ),
+            };
+        });
     },
 
     openOrCreateDirectConversation: async (friendId: string) => {
