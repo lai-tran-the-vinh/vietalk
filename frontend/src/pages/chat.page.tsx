@@ -39,14 +39,17 @@ const Chat = () => {
 
     useEffect(() => {
         if (!socket) return;
-        socket?.on('receive_message', (message: any) => {
+
+        const onReceiveMessage = (message: any) => {
             handleReceiveMessage(message);
-        });
+        };
+
+        socket.on('receive_message', onReceiveMessage);
 
         return () => {
-            socket.off('receive_message', handleReceiveMessage);
+            socket.off('receive_message', onReceiveMessage);
         };
-    }, [socket, selectedConversation?._id]);
+    }, [socket, handleReceiveMessage]);
 
     useEffect(() => {
         getAllConversations();

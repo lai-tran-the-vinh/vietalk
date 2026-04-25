@@ -94,8 +94,7 @@ const runSocket = (server: any) => {
                     { _id: lastMessageId },
                     { status: 'seen' }
                 );
-                const conversationNeedToUpdate =
-                    await ConversationModel.findByIdAndUpdate(
+                await ConversationModel.findByIdAndUpdate(
                         conversationId,
                         {
                             [`lastReadMessage.${userId}`]: lastMessageId,
@@ -105,6 +104,22 @@ const runSocket = (server: any) => {
                         },
                         { new: true }
                     );
+
+                // Populate participants để frontend có đủ displayName, avatarUrl...
+                const populatedConversation: any = await ConversationModel.findById(conversationId)
+                    .populate('participants.userId')
+                    .lean();
+
+                if (!populatedConversation) return;
+
+                // Flatten participants về dạng frontend đang dùng
+                populatedConversation.participants = populatedConversation.participants.map(
+                    (p: any) => ({
+                        ...p.userId,
+                        joinedAt: p.joinedAt,
+                    })
+                );
+
                 // Lấy senderId của tin nhắn cuối (người cần được thông báo 'seen')
                 const lastMessage = await MessageModel.findById(lastMessageId).lean() as any;
                 const senderId = lastMessage?.senderId?.toString();
@@ -117,8 +132,8 @@ const runSocket = (server: any) => {
                     });
                 }
 
-                // Emit sidebar update cho người vừa đọc (chính họ)
-                io.to(`user_${userId}`).emit('marked_as_read', conversationNeedToUpdate);
+                // Emit sidebar update cho người vừa đọc (chính họ) — đã có participants đầy đủ
+                io.to(`user_${userId}`).emit('marked_as_read', populatedConversation);
             } catch (error) {
                 console.error(
                     'Có lỗi xảy ra trong quá trình cập nhật tin nhắn chưa đọc:',

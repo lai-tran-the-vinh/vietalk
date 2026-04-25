@@ -103,11 +103,10 @@ const Sidebar = ({ className }: SidebarProps) => {
                     const unread = conversation.unreadCount?.[user?._id] ?? 0;
                     return (
                         <Flex
-                            className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                                selectedConversation?._id === conversation._id
+                            className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id === conversation._id
                                     ? 'bg-gray-100!'
                                     : 'hover:bg-gray-50!'
-                            }`}
+                                }`}
                             align="center"
                             onClick={() => {
                                 setSelectedConversation(conversation);
@@ -142,7 +141,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                                     </Typography.Text>
                                     {user &&
                                         conversation?._id !==
-                                            selectedConversation?._id &&
+                                        selectedConversation?._id &&
                                         unread > 0 && (
                                             <Flex
                                                 align="center"
