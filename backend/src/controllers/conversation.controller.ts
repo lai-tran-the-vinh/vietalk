@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
-import MessageModel from '../models/message.model';
-import ConversationModel from '../models/conversation.model';
+import ConversationService from '../services/conversation.service';
 
 class ConversationController {
     static createConversation = async (
@@ -23,71 +22,20 @@ class ConversationController {
                 });
             }
 
-            let conversation;
-
-            if (type === 'direct') {
-                const participantId = memberIds[0];
-                conversation = await ConversationModel.findOne({
-                    type: 'direct',
-                    participants: {
-                        $all: [
-                            { $elemMatch: { userId: userId } },
-                            { $elemMatch: { userId: participantId } },
-                        ],
-                    },
-                });
-
-                if (!conversation) {
-                    conversation = await ConversationModel.create({
-                        type: 'direct',
-                        participants: [
-                            { userId: userId, joinedAt: new Date() },
-                            { userId: participantId, joinedAt: new Date() },
-                        ],
-                        lastMessageAt: new Date(),
-                        unreadCount: new Map(),
-                    });
-                    await conversation.save();
-                }
-            }
-
-            if (type === 'group') {
-                conversation = await ConversationModel.create({
-                    type: 'group',
-                    participants: [
-                        { userId: userId, joinedAt: new Date() },
-                        ...memberIds.map((id: string) => ({
-                            userId: id,
-                            joinedAt: new Date(),
-                        })),
-                    ],
-                    group: { name, createdBy: userId },
-                    lastMessageAt: new Date(),
-                    unreadCount: new Map(),
-                });
-                await conversation.save();
-            }
-
-            if (!conversation) {
-                return response
-                    .status(400)
-                    .json({ message: 'Conversation type không hợp lệ.' });
-            }
-
-            await conversation.populate([
-                {
-                    path: 'participants.userId',
-                    select: 'displayName avatarUrl',
-                },
-                { path: 'seenBy', select: 'displayName avatarUrl' },
-                {
-                    path: 'lastMessage.senderId',
-                    select: 'displayName avatarUrl',
-                },
-            ]);
+            const conversation = await ConversationService.createConversation(
+                userId,
+                type,
+                name,
+                memberIds
+            );
 
             return response.status(201).json({ conversation });
-        } catch (error) {
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ message: error.message });
+            }
             console.error('Lỗi khi tạo cuộc hội thoại:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
@@ -99,42 +47,10 @@ class ConversationController {
     ) => {
         try {
             const userId = request.user?._id;
-            const conversations = await ConversationModel.find({
-                'participants.userId': userId,
-            })
-                .sort({ lastMessageAt: -1, updatedAt: -1 })
-                .populate([
-                    {
-                        path: 'participants.userId',
-                        select: 'displayName avatarUrl lastOnlineAt',
-                    },
-                    { path: 'seenBy', select: 'displayName avatarUrl' },
-                    {
-                        path: 'lastMessage.senderId',
-                        select: 'displayName avatarUrl',
-                    },
-                ]);
+            const conversations =
+                await ConversationService.getAllConversations(userId);
 
-            const formatted = conversations.map((conversation) => {
-                const participants = (conversation.participants || []).map(
-                    (participant: any) => {
-                        return {
-                            _id: participant.userId?._id,
-                            displayName: participant.userId?.displayName,
-                            avatarUrl: participant.userId?.avatarUrl ?? null,
-                            joinedAt: participant.joinedAt,
-                            lastOnlineAt: participant.userId.lastOnlineAt,
-                        };
-                    }
-                );
-                return {
-                    ...conversation.toObject(),
-                    unreadCount: conversation.unreadCount || {},
-                    participants,
-                };
-            });
-
-            return response.status(200).json({ conversations: formatted });
+            return response.status(200).json({ conversations });
         } catch (error) {
             console.error('Lỗi khi lấy thông tin cuộc hội thoại:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
@@ -148,25 +64,13 @@ class ConversationController {
         try {
             const { conversationId } = request.params;
             const { limit = 50, cursor } = request.query;
-            const query = { conversationId };
 
-            if (cursor) {
-                (query as any).createdAt = { $lt: new Date(cursor as string) };
-            }
-
-            let messages = await MessageModel.find(query)
-                .sort({ createdAt: -1 })
-                .limit(Number(limit) + 1);
-
-            let nextCursor = null;
-
-            if (messages.length > Number(limit)) {
-                const nextMessage = messages[messages.length - 1];
-                nextCursor = nextMessage?.createdAt.toISOString() || null;
-                messages.pop();
-            }
-
-            messages = messages.reverse();
+            const { messages, nextCursor } =
+                await ConversationService.getConversationMessages(
+                    conversationId,
+                    Number(limit),
+                    cursor as string | undefined
+                );
 
             return response.status(200).json({ messages, nextCursor });
         } catch (error) {

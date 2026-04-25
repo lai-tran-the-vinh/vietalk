@@ -1,6 +1,6 @@
-import updateConversationAfterSendMessage from '../helpers/message.hepler';
-import ConversationModel from '../models/conversation.model';
 import MessageModel from '../models/message.model';
+import ConversationModel from '../models/conversation.model';
+import updateConversationAfterSendMessage from '../helpers/message.hepler';
 
 class MessageService {
     static sendDirectMessage = async (
@@ -41,6 +41,28 @@ class MessageService {
             });
             await message.save();
         }
+
+        updateConversationAfterSendMessage(
+            conversation,
+            message,
+            senderId?.toString()
+        );
+
+        await conversation.save();
+
+        return message;
+    };
+
+    static sendGroupMessage = async (
+        conversation: any,
+        senderId: string,
+        content: string
+    ) => {
+        const message = await MessageModel.create({
+            conversationId: conversation._id,
+            senderId,
+            content,
+        });
 
         updateConversationAfterSendMessage(
             conversation,

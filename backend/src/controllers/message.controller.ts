@@ -1,7 +1,5 @@
 import { Request, Response } from 'express';
-import MessageModel from '../models/message.model';
 import MessageService from '../services/message.service';
-import updateConversationAfterSendMessage from '../helpers/message.hepler';
 
 class MessageController {
     // [POST] /api/messages/direct
@@ -30,9 +28,10 @@ class MessageController {
         }
     };
 
+    // [POST] /api/messages/group
     static sendGroupMessage = async (request: Request, response: Response) => {
         try {
-            const { conversationId, content } = request.body;
+            const { content } = request.body;
             const conversation = (request as any).conversation;
             const senderId = request.user?._id;
 
@@ -42,23 +41,15 @@ class MessageController {
                 });
             }
 
-            const message = await MessageModel.create({
-                conversationId: conversation._id,
-                senderId,
-                content,
-            });
-
-            updateConversationAfterSendMessage(
+            const message = await MessageService.sendGroupMessage(
                 conversation,
-                message,
-                senderId?.toString()
+                senderId?.toString() || '',
+                content
             );
-
-            await conversation.save();
 
             return response.status(201).json({ message });
         } catch (error) {
-            console.error('Lỗi khi lấy thông tin người dùng:', error);
+            console.error('Lỗi khi gửi tin nhắn nhóm:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
