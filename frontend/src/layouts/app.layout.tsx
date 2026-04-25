@@ -10,8 +10,8 @@ const AppLayout: React.FC = () => {
     const user = useAuthenticationStore((store) => store.user);
 
     return (
-        <div className="flex h-screen">
-            <div className="shrink-0 w-65 bg-white">
+        <div className="flex h-screen w-full overflow-hidden">
+            <div className="shrink-0 w-65 bg-white border-r border-gray-300">
                 <div className="flex flex-col items-center mt-10 cursor-pointer">
                     <Avatar
                         size={40}
@@ -36,7 +36,7 @@ const AppLayout: React.FC = () => {
                     </div>
                 </div>
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0 h-full">
                 <Outlet />
             </div>
         </div>

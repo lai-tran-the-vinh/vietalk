@@ -107,9 +107,9 @@ const Friend: React.FC = () => {
             {[1, 2, 3].map((i) => (
                 <div
                     key={i}
-                    className="flex items-center justify-between gap-10 pb-4"
+                    className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-10 pb-4"
                 >
-                    <div className="flex items-start gap-10">
+                    <div className="flex items-start gap-10 w-full sm:w-auto">
                         <Skeleton.Avatar active size={40} shape="circle" />
                         <div className="flex-1 flex flex-col space-y-2">
                             <Skeleton.Input
@@ -130,6 +130,7 @@ const Friend: React.FC = () => {
                         active
                         size="small"
                         style={{ width: 80 }}
+                        className="ml-auto sm:ml-0 mt-10 sm:mt-0"
                     />
                 </div>
             ))}
@@ -137,24 +138,24 @@ const Friend: React.FC = () => {
     );
 
     return (
-        <div className="w-full h-screen flex flex-col">
-            <div className="flex flex-1">
-                <div className="flex flex-col gap-10 border border-gray-300 w-300 py-30 px-10">
+        <div className="w-full h-full flex flex-col bg-white">
+            <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+                <div className="flex flex-row md:flex-col gap-4 md:gap-10 border-b md:border-b-0 md:border-r border-gray-300 w-full md:w-[300px] py-10 md:py-30 px-4 md:px-10 overflow-x-auto scrollbar-hide shrink-0">
                     <Typography.Text
                         onClick={() => setActiveTab('friends-list')}
-                        className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                        className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
                     >
                         Danh sách bạn bè
                     </Typography.Text>
                     <Typography.Text
                         onClick={() => setActiveTab('sent-requests')}
-                        className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                        className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
                     >
                         Lời mời đã gửi
                     </Typography.Text>
                     <Typography.Text
                         onClick={() => setActiveTab('received-requests')}
-                        className={`cursor-pointer py-12 px-16 rounded-lg ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                        className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
                     >
                         Lời mời đã nhận
                     </Typography.Text>
@@ -172,8 +173,9 @@ const Friend: React.FC = () => {
                                 <List
                                     dataSource={friendsList}
                                     renderItem={(friend) => (
-                                        <List.Item className="border-b pb-4 mb-4">
+                                        <List.Item className="border-b pb-4 mb-4 flex-col sm:flex-row items-start sm:items-center gap-4!">
                                             <List.Item.Meta
+                                                className="w-full sm:w-auto!"
                                                 avatar={
                                                     <Avatar
                                                         size={40}
@@ -192,36 +194,38 @@ const Friend: React.FC = () => {
                                                     </Flex>
                                                 }
                                             />
-                                            <Button
-                                                type="primary"
-                                                className="h-40! shadow-none!"
-                                                onClick={async () => {
-                                                    try {
-                                                        await openOrCreateDirectConversation(
+                                            <div className="flex gap-10 ml-auto sm:ml-0 mt-10 sm:mt-0">
+                                                <Button
+                                                    type="primary"
+                                                    className="h-40! shadow-none!"
+                                                    onClick={async () => {
+                                                        try {
+                                                            await openOrCreateDirectConversation(
+                                                                friend._id
+                                                            );
+                                                            navigate('/chat');
+                                                        } catch {
+                                                            messageApi?.error(
+                                                                'Không thể mở đoạn hội thoại'
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    Nhắn tin
+                                                </Button>
+                                                <Button
+                                                    type="text"
+                                                    danger
+                                                    className="h-40!"
+                                                    onClick={() =>
+                                                        handleRemoveFriend(
                                                             friend._id
-                                                        );
-                                                        navigate('/chat');
-                                                    } catch {
-                                                        messageApi?.error(
-                                                            'Không thể mở đoạn hội thoại'
-                                                        );
+                                                        )
                                                     }
-                                                }}
-                                            >
-                                                Nhắn tin
-                                            </Button>
-                                            <Button
-                                                type="text"
-                                                danger
-                                                className="h-40!"
-                                                onClick={() =>
-                                                    handleRemoveFriend(
-                                                        friend._id
-                                                    )
-                                                }
-                                            >
-                                                Hủy kết bạn
-                                            </Button>
+                                                >
+                                                    Hủy kết bạn
+                                                </Button>
+                                            </div>
                                         </List.Item>
                                     )}
                                 />
@@ -242,8 +246,9 @@ const Friend: React.FC = () => {
                                 <List
                                     dataSource={sentRequests}
                                     renderItem={(request) => (
-                                        <List.Item className="border-b pb-4 mb-4">
+                                        <List.Item className="border-b pb-4 mb-4 flex-col sm:flex-row items-start sm:items-center gap-4!">
                                             <List.Item.Meta
+                                                className="w-full sm:w-auto!"
                                                 avatar={
                                                     <Avatar
                                                         src={
@@ -265,7 +270,7 @@ const Friend: React.FC = () => {
                                             <Button
                                                 type="text"
                                                 danger
-                                                className="h-40!"
+                                                className="h-40! ml-auto sm:ml-0 mt-10 sm:mt-0"
                                                 onClick={() =>
                                                     handleCancelRequest(
                                                         request._id
@@ -294,8 +299,9 @@ const Friend: React.FC = () => {
                                 <List
                                     dataSource={receivedRequests}
                                     renderItem={(request) => (
-                                        <List.Item className="border-b pb-4 mb-4">
+                                        <List.Item className="border-b pb-4 mb-4 flex-col sm:flex-row items-start sm:items-center gap-4!">
                                             <List.Item.Meta
+                                                className="w-full sm:w-auto!"
                                                 avatar={
                                                     <Avatar
                                                         src={
@@ -314,7 +320,7 @@ const Friend: React.FC = () => {
                                                     </Typography.Text>
                                                 }
                                             />
-                                            <div className="flex gap-10">
+                                            <div className="flex gap-10 ml-auto sm:ml-0 mt-10 sm:mt-0">
                                                 <Button
                                                     type="primary"
                                                     className="shadow-none! min-w-90! h-40!"
