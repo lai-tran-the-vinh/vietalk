@@ -2,7 +2,7 @@ const { Content } = Layout;
 import { useEffect, useRef, memo, useState, useMemo } from 'react';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
-import { SendOutlined, UserOutlined } from '@ant-design/icons';
+import { SendOutlined, UserOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
 import {
     Layout,
@@ -20,6 +20,9 @@ const ChatContent = () => {
     const [viewMessageDetail, setViewMessageDetail] = useState<boolean>(false);
     const selectedConversation = useChatStore(
         (store) => store.selectedConversation
+    );
+    const setSelectedConversation = useChatStore(
+        (store) => store.setSelectedConversation
     );
     const user = useAuthenticationStore((store) => store.user);
     const hasMore = useChatStore((store) => store.hasMore);
@@ -112,7 +115,7 @@ const ChatContent = () => {
     }, [selectedConversation, user]);
 
     return (
-        <Content className="h-screen lg:w-full bg-white!">
+        <Content className={`h-screen bg-white! flex-1! ${!selectedConversation ? 'hidden! md:block!' : 'block!'}`}>
             {!selectedConversation && (
                 <div className="flex flex-col w-full h-full justify-center items-center">
                     <Image
@@ -138,27 +141,34 @@ const ChatContent = () => {
                     className="h-screen relative!"
                 >
                     <Flex
-                        vertical
-                        justify="center"
+                        align="center"
                         id="conversation-header"
-                        className="absolute p-10! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-52"
+                        className="absolute px-10! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-52 z-10!"
                     >
-                        <Typography.Title className="font-normal! text-lg! mb-0!">
-                            {friend?.displayName}
-                        </Typography.Title>
-                        <Typography.Text className="text-gray-500! text-sm!">
-                            {selectedConversation.participants.find(
-                                (participant: ParticipantInterface) =>
-                                    participant._id !== user?._id
-                            )?.isOnline
-                                ? 'Đang hoạt động'
-                                : `Truy cập ${TimeHelper.formatMongoDateToVNTime(
-                                      selectedConversation.participants.find(
-                                          (participant: ParticipantInterface) =>
-                                              participant._id !== user?._id
-                                      )?.lastOnlineAt
-                                  )}`}
-                        </Typography.Text>
+                        <Button
+                            type="text"
+                            icon={<ArrowLeftOutlined />}
+                            className="md:hidden! mr-4!"
+                            onClick={() => setSelectedConversation(null)}
+                        />
+                        <Flex vertical justify="center">
+                            <Typography.Title className="font-normal! text-lg! mb-0!">
+                                {friend?.displayName}
+                            </Typography.Title>
+                            <Typography.Text className="text-gray-500! text-sm!">
+                                {selectedConversation.participants.find(
+                                    (participant: ParticipantInterface) =>
+                                        participant._id !== user?._id
+                                )?.isOnline
+                                    ? 'Đang hoạt động'
+                                    : `Truy cập ${TimeHelper.formatMongoDateToVNTime(
+                                          selectedConversation.participants.find(
+                                              (participant: ParticipantInterface) =>
+                                                  participant._id !== user?._id
+                                          )?.lastOnlineAt
+                                      )}`}
+                            </Typography.Text>
+                        </Flex>
                     </Flex>
                     <div
                         ref={chatContainerRef}

@@ -75,7 +75,7 @@ const Chat = () => {
     }, [socket]);
 
     return (
-        <div className="flex">
+        <div className="flex w-full h-screen overflow-hidden">
             <Sidebar />
             <ChatContent />
         </div>
