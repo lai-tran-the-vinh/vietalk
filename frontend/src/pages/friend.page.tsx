@@ -114,25 +114,23 @@ const Friend: React.FC = () => {
     };
 
     const SkeletonLoader = () => (
-        <div className="space-y-4 flex flex-col gap-8 mt-20">
-            {[1, 2, 3].map((i) => (
+        <div className="flex flex-col gap-12 mt-10">
+            {[1, 2, 3, 4, 5].map((i) => (
                 <div
                     key={i}
-                    className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-10 pb-4"
+                    className="flex items-center justify-between py-12 border-b border-gray-50"
                 >
-                    <div className="flex items-start gap-10 w-full sm:w-auto">
-                        <Skeleton.Avatar active size={40} shape="circle" />
-                        <div className="flex-1 flex flex-col space-y-2">
+                    <div className="flex items-center gap-12 flex-1">
+                        <Skeleton.Avatar active size={44} shape="circle" />
+                        <div className="flex flex-col gap-4">
                             <Skeleton.Input
                                 active
-                                style={{ width: 150, height: 22 }}
-                                className="h-30"
+                                style={{ width: 120, height: 18 }}
                                 size="small"
                             />
                             <Skeleton.Input
                                 active
-                                style={{ width: 120, height: 20 }}
-                                className="h-30"
+                                style={{ width: 80, height: 14 }}
                                 size="small"
                             />
                         </div>
@@ -140,8 +138,8 @@ const Friend: React.FC = () => {
                     <Skeleton.Button
                         active
                         size="small"
-                        style={{ width: 80 }}
-                        className="ml-auto sm:ml-0 mt-10 sm:mt-0"
+                        style={{ width: 32, height: 32 }}
+                        className="rounded-lg! ml-auto"
                     />
                 </div>
             ))}

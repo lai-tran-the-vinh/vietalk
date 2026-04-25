@@ -8,7 +8,10 @@ import {
     Typography,
     Image,
     Skeleton,
+    Avatar,
+    Flex,
 } from 'antd';
+import { UserOutlined } from '@ant-design/icons';
 import UserService, { type UserSearchItem } from '@/services/user.service';
 import FriendService from '@/services/friend.service';
 
@@ -71,13 +74,13 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
 
                     updateUser(user._id, {
                         status: FriendRequestStatus.SENT,
-                        requestId: res.friendRequest._id, // 🔥 QUAN TRỌNG
+                        requestId: res.friendRequest._id,
                     });
                     break;
                 }
 
                 case FriendRequestStatus.SENT: {
-                    await FriendService.cancelRequest(user.requestId); // 🔥 dùng requestId
+                    await FriendService.cancelRequest(user.requestId);
 
                     message.success('Đã hủy lời mời');
 
@@ -89,7 +92,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                 }
 
                 case FriendRequestStatus.RECEIVED: {
-                    await FriendService.acceptRequest(user.requestId); // 🔥 dùng requestId
+                    await FriendService.acceptRequest(user.requestId);
 
                     message.success('Đã trở thành bạn bè');
 
@@ -177,23 +180,25 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                                 />,
                             ]}
                         >
-                            <List.Item.Meta
-                                avatar={<Skeleton.Avatar active size="large" />}
-                                title={
+                            <Flex align="center" gap={12}>
+                                <Skeleton.Avatar
+                                    active
+                                    size={48}
+                                    shape="circle"
+                                />
+                                <Flex vertical gap={4}>
                                     <Skeleton.Input
                                         active
                                         size="small"
-                                        style={{ width: 120 }}
+                                        style={{ width: 120, height: 18 }}
                                     />
-                                }
-                                description={
                                     <Skeleton.Input
                                         active
                                         size="small"
-                                        style={{ width: 180 }}
+                                        style={{ width: 80, height: 14 }}
                                     />
-                                }
-                            />
+                                </Flex>
+                            </Flex>
                         </List.Item>
                     )}
                 />
@@ -226,6 +231,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                         <List.Item
                             actions={[
                                 <Button
+                                    className='shadow-none! min-w-100! min-h-35!'
                                     key={user._id}
                                     loading={actionLoadingId === user._id}
                                     type={
@@ -243,7 +249,21 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                                 </Button>,
                             ]}
                         >
-                            {user.username}
+                            <Flex align="center" gap={12}>
+                                <Avatar
+                                    size={40}
+                                    src={user.avatarUrl}
+                                    icon={<UserOutlined />}
+                                />
+                                <Flex vertical gap={0}>
+                                    <Typography.Text className="font-medium! text-[16px]! leading-tight!">
+                                        {user.displayName || user.username}
+                                    </Typography.Text>
+                                    <Typography.Text className="text-gray-500! text-sm!">
+                                        @{user.username}
+                                    </Typography.Text>
+                                </Flex>
+                            </Flex>
                         </List.Item>
                     )}
                 />
@@ -258,7 +278,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                         width={150}
                         className="my-16!"
                     />
-                    <Typography.Text className="text-[16px]! text-primary! font-medium!">
+                    <Typography.Text className="text-[16px]! text-primary!">
                         Kết nối thêm nhiều bạn mới
                     </Typography.Text>
                     <Typography.Text className="text-gray-700! text-sm!">

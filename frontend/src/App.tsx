@@ -42,6 +42,14 @@ const App: React.FC = () => {
                             />
                             <Route path="chat" element={<Chat />} />
                             <Route path="friends" element={<Friend />} />
+                            <Route
+                                path="profile"
+                                element={
+                                    <div className="flex items-center justify-center h-full">
+                                        Trang cá nhân (Đang phát triển)
+                                    </div>
+                                }
+                            />
                         </Route>
                     </Route>
                 </Routes>
