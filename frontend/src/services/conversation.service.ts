@@ -8,6 +8,19 @@ class ConversationService {
         return response.data.conversations;
     };
 
+    static createConversation = async (
+        type: 'direct' | 'group',
+        memberIds: string[],
+        name?: string
+    ) => {
+        const response = await api.post(
+            '/conversation',
+            { type, memberIds, name },
+            { withCredentials: true }
+        );
+        return response.data.conversation;
+    };
+
     static getConversationMessages = async (
         conversationId: string,
         cursor: string | null = null

@@ -40,6 +40,7 @@ export interface ChatStoreInterface {
     handleReceiveMessage: (message: any) => void;
     handleMarkAsRead: (conversationId: string) => Promise<void>;
     updateConversationSidebar: (conversationNeedToUpdate: any) => void;
+    openOrCreateDirectConversation: (friendId: string) => Promise<void>;
 }
 
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
@@ -240,6 +241,38 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                     : conversation;
             }),
         }));
+    },
+
+    openOrCreateDirectConversation: async (friendId: string) => {
+        const currentUser = useAuthenticationStore.getState().user;
+
+        // Tìm trong danh sách conversation đã load
+        let existing = get().conversations.find(
+            (conv: any) =>
+                conv.type === 'direct' &&
+                conv.participants.some(
+                    (p: any) =>
+                        (p._id ?? p.userId) === friendId
+                ) &&
+                conv.participants.some(
+                    (p: any) =>
+                        (p._id ?? p.userId) === currentUser?._id
+                )
+        );
+
+        if (!existing) {
+            // Gọi API để tạo mới (backend sẽ tìm hoặc tạo)
+            existing = await ConversationService.createConversation('direct', [
+                friendId,
+            ]);
+
+            // Thêm vào danh sách nếu chưa có
+            set((state) => ({
+                conversations: [existing, ...state.conversations],
+            }));
+        }
+
+        set({ selectedConversation: existing });
     },
 }));
 

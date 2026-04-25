@@ -3,6 +3,8 @@ import { Typography, List, Avatar, Button, Empty, Skeleton, Flex } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import FriendService from '@/services/friend.service';
 import useMessageStore from '@/stores/message.store';
+import useChatStore from '@/stores/chat.store';
+import { useNavigate } from 'react-router';
 
 type TabType = 'friends-list' | 'sent-requests' | 'received-requests';
 
@@ -20,6 +22,7 @@ interface FriendRequest {
 }
 
 const Friend: React.FC = () => {
+    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<TabType>('friends-list');
     const [friendsList, setFriendsList] = useState<Friend[]>([]);
     const [sentRequests, setSentRequests] = useState<FriendRequest[]>([]);
@@ -28,6 +31,9 @@ const Friend: React.FC = () => {
     );
     const [loading, setLoading] = useState(false);
     const messageApi = useMessageStore((store) => store.messageApi);
+    const openOrCreateDirectConversation = useChatStore(
+        (store) => store.openOrCreateDirectConversation
+    );
 
     const fetchData = async () => {
         try {
@@ -189,7 +195,18 @@ const Friend: React.FC = () => {
                                             <Button
                                                 type="primary"
                                                 className="h-40! shadow-none!"
-                                                onClick={() => {}}
+                                                onClick={async () => {
+                                                    try {
+                                                        await openOrCreateDirectConversation(
+                                                            friend._id
+                                                        );
+                                                        navigate('/chat');
+                                                    } catch {
+                                                        messageApi?.error(
+                                                            'Không thể mở đoạn hội thoại'
+                                                        );
+                                                    }
+                                                }}
                                             >
                                                 Nhắn tin
                                             </Button>
