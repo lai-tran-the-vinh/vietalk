@@ -90,10 +90,15 @@ const runSocket = (server: any) => {
                 if (!conversation) return;
 
                 const lastMessageId = conversation?.lastMessage?._id.toString();
-                const messageNeedToUpdate = await MessageModel.findOneAndUpdate(
-                    { _id: lastMessageId },
-                    { status: 'seen' }
-                );
+                const lastMessage = await MessageModel.findById(lastMessageId).lean() as any;
+                const senderId = lastMessage?.senderId?.toString();
+
+                if (senderId && senderId !== userId) {
+                    await MessageModel.findOneAndUpdate(
+                        { _id: lastMessageId },
+                        { status: 'seen' }
+                    );
+                }
                 await ConversationModel.findByIdAndUpdate(
                     conversationId,
                     {
@@ -119,10 +124,6 @@ const runSocket = (server: any) => {
                         joinedAt: p.joinedAt,
                     })
                 );
-
-                // Lấy senderId của tin nhắn cuối (người cần được thông báo 'seen')
-                const lastMessage = await MessageModel.findById(lastMessageId).lean() as any;
-                const senderId = lastMessage?.senderId?.toString();
 
                 // Emit cho người GỬI tin nhắn để cập nhật trạng thái 'seen'
                 if (senderId && senderId !== userId) {

@@ -242,7 +242,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                 };
             });
 
-            get().handleMarkAsRead(message.conversationId);
+            const currentUser = useAuthenticationStore.getState().user;
+            if (realMessage.senderId !== currentUser?._id) {
+                get().handleMarkAsRead(message.conversationId);
+            }
         }
     },
 
