@@ -8,6 +8,7 @@ import {
     Skeleton,
     Flex,
     Dropdown,
+    Image,
 } from 'antd';
 import type { MenuProps } from 'antd';
 import { UserOutlined, MoreOutlined } from '@ant-design/icons';
@@ -363,7 +364,18 @@ const Friend: React.FC = () => {
                                     )}
                                 />
                             ) : (
-                                <Empty description="Không có lời mời đã gửi" />
+                                <div className="flex flex-col w-full h-full justify-center items-center">
+                                    <Image
+                                        src="/empty.svg"
+                                        preview={false}
+                                        alt="No conversation"
+                                        width={200}
+                                        height={200}
+                                    />
+                                    <Typography.Text className="text-gray-700! text-[16px]!">
+                                        Không có lời mời đã gửi
+                                    </Typography.Text>
+                                </div>
                             )}
                         </div>
                     )}
@@ -461,7 +473,18 @@ const Friend: React.FC = () => {
                                     )}
                                 />
                             ) : (
-                                <Empty description="Không có lời mời đã nhận" />
+                                <div className="flex flex-col w-full h-full justify-center items-center">
+                                    <Image
+                                        src="/empty.svg"
+                                        preview={false}
+                                        alt="No conversation"
+                                        width={200}
+                                        height={200}
+                                    />
+                                    <Typography.Text className="text-gray-700! text-[16px]!">
+                                        Không có lời mời đã nhận
+                                    </Typography.Text>
+                                </div>
                             )}
                         </div>
                     )}
