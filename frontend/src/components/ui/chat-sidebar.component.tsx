@@ -1,4 +1,4 @@
-import { Badge, Input, Layout, Typography, Flex, Avatar } from 'antd';
+import { Badge, Input, Layout, Typography, Flex, Avatar, Skeleton } from 'antd';
 import {
     SearchOutlined,
     UserOutlined,
@@ -42,6 +42,7 @@ const Sidebar = ({ className }: SidebarProps) => {
     const handleMarkAsRead = useChatStore(
         (store: ChatStoreInterface) => store.handleMarkAsRead
     );
+    const isInitialized = useChatStore((store: ChatStoreInterface) => store.isInitialized);
     const user = useAuthenticationStore((store: any) => store.user);
 
     // Reset when user chanage conversation
@@ -88,14 +89,28 @@ const Sidebar = ({ className }: SidebarProps) => {
             </Flex>
 
             {/* Sidebar body */}
-            <Flex className="p-6! overflow-y-auto!">
-                {conversations.length === 0 && (
-                    <Typography.Text className="text-gray-500! mx-auto! mt-20!">
-                        Chưa có cuộc trò chuyện nào
-                    </Typography.Text>
-                )}
-                {/* Chat conversation */}
-                {conversations.map((conversation: ConversationInterface) => {
+            <Flex vertical className="p-6! overflow-y-auto! flex-1!">
+                {!isInitialized ? (
+                    <div className="flex flex-col gap-20 p-10">
+                        {[1, 2, 3, 4, 5, 6].map((i) => (
+                            <Flex key={i} gap={12} align="center" className="py-8">
+                                <Skeleton.Avatar active size={50} shape="circle" />
+                                <div className="flex flex-col gap-2 flex-1">
+                                    <Skeleton.Input active style={{ width: '60%', height: 16 }} size="small" />
+                                    <Skeleton.Input active style={{ width: '90%', height: 14 }} size="small" />
+                                </div>
+                            </Flex>
+                        ))}
+                    </div>
+                ) : (
+                    <>
+                        {conversations.length === 0 && (
+                            <Typography.Text className="text-gray-500! mx-auto! mt-20!">
+                                Chưa có cuộc trò chuyện nào
+                            </Typography.Text>
+                        )}
+                        {/* Chat conversation */}
+                        {conversations.map((conversation: ConversationInterface) => {
                     const friend = conversation.participants.find(
                         (participant: ParticipantInterface) =>
                             participant._id !== user?._id
@@ -157,6 +172,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                         </Flex>
                     );
                 })}
+                    </>
+                )}
             </Flex>
 
             {/* Sidebar footer */}

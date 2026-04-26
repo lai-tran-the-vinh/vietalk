@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import Sidebar from '@/components/ui/chat-sidebar.component';
 import useChatStore from '@/stores/chat.store';
 import ChatContent from '@/components/ui/chat-content.component';
-import { Spin } from 'antd';
 
 const Chat = () => {
     const socket = getSocket();
@@ -17,7 +16,6 @@ const Chat = () => {
         (store) => store.handleReceiveMessage
     );
     const handleMessageSeen = useChatStore((store) => store.handleMessageSeen);
-    const isInitialized = useChatStore((store) => store.isInitialized);
 
     // Reset unread count
     useEffect(() => {
@@ -74,18 +72,7 @@ const Chat = () => {
         };
     }, [socket]);
     
-    if (!isInitialized) {
-        return (
-            <div className="flex h-screen w-full items-center justify-center bg-white">
-                <div className="flex flex-col items-center gap-4">
-                    <Spin size="large" />
-                    <span className="text-gray-500 animate-pulse">
-                        Đang tải cuộc trò chuyện...
-                    </span>
-                </div>
-            </div>
-        );
-    }
+
 
     return (
         <div className="flex w-full h-screen overflow-hidden">
