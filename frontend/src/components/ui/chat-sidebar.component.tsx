@@ -66,7 +66,7 @@ const Sidebar = ({ className }: SidebarProps) => {
     return (
         <Sider
             width={300}
-            className={`${className} ${selectedConversation ? 'hidden! md:block!' : 'block!'} h-screen border-r! border-gray-300! bg-white! !max-w-full !min-w-full !w-full md:!max-w-[300px] md:!min-w-[300px] md:!w-[300px]`}
+            className={`${className} ${selectedConversation ? 'hidden! md:block!' : 'block!'} h-svh border-r! border-gray-300! bg-white! max-w-full! min-w-full! w-full! md:max-w-300 md:min-w-300 md:w-300`}
         >
             <FriendRequestModal open={open} onClose={() => setOpen(false)} />
 

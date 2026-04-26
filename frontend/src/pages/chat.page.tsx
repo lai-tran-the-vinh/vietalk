@@ -75,7 +75,7 @@ const Chat = () => {
 
 
     return (
-        <div className="flex w-full h-screen overflow-hidden">
+        <div className="flex w-full h-svh overflow-hidden">
             <Sidebar />
             <ChatContent />
         </div>

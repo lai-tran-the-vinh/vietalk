@@ -35,7 +35,7 @@ const ProtectedRoute = () => {
 
     if (starting || loading) {
         return (
-            <div className="flex h-screen items-center justify-center">
+            <div className="flex h-svh items-center justify-center">
                 Đang tải trang...
             </div>
         );

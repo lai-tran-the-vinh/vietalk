@@ -69,7 +69,7 @@ const AppLayout: React.FC = () => {
     ];
 
     return (
-        <div className="flex flex-col md:flex-row h-screen w-full overflow-hidden bg-white">
+        <div className="flex flex-col md:flex-row h-svh w-full overflow-hidden bg-white">
             {/* Sidebar cho Desktop */}
             <div className="hidden md:flex shrink-0 w-65 bg-white border-r border-gray-300 flex-col items-center py-10">
                 <Dropdown
