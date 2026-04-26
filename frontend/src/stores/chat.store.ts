@@ -16,6 +16,7 @@ export interface ChatStoreInterface {
     conversations: any[];
     nextCursor: string | null;
     selectedConversation: any | null;
+    isInitialized: boolean;
 
     setMessages: (messages: any[]) => void;
     setNewMessage: (newMessage: string) => void;
@@ -45,6 +46,7 @@ export interface ChatStoreInterface {
     }) => void;
     updateConversationSidebar: (conversationNeedToUpdate: any) => void;
     openOrCreateDirectConversation: (friendId: string) => Promise<void>;
+    clearState: () => void;
 }
 
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
@@ -56,6 +58,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     conversations: [],
     nextCursor: null,
     selectedConversation: null,
+    isInitialized: false,
 
     setSelectedConversation: (conversation: any) => {
         set({ selectedConversation: conversation });
@@ -78,13 +81,15 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     },
 
     getAllConversations: async () => {
+        set({ loading: true });
         try {
             const conversations =
                 await ConversationService.getAllConversations();
-            // console.log(conversations)
             set({ conversations });
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
+        } finally {
+            set({ loading: false, isInitialized: true });
         }
     },
 
@@ -322,6 +327,19 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         }
 
         set({ selectedConversation: existing });
+    },
+    clearState: () => {
+        set({
+            hasMore: true,
+            loading: false,
+            lastMessageRef: null,
+            messages: [],
+            newMessage: '',
+            conversations: [],
+            nextCursor: null,
+            selectedConversation: null,
+            isInitialized: false,
+        });
     },
 }));
 

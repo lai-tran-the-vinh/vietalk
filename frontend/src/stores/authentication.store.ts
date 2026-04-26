@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import useMessageStore from './message.store';
+import useChatStore from './chat.store';
 import type { UserInterface } from '@/interfaces/user.interface';
 import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service.ts';
@@ -90,6 +91,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>(
         signout: async () => {
             try {
                 get().clearState();
+                useChatStore.getState().clearState();
                 await AuthenticationService.signout();
                 messageStore.success('Đăng xuất thành công.');
             } catch (error) {
