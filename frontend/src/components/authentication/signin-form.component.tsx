@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Card, Form, Input, Button, Typography } from 'antd';
 import useAuthenticationStore from '@/stores/authentication.store';
 
@@ -8,7 +8,7 @@ const SigninForm = ({
 }: React.HTMLAttributes<HTMLDivElement>) => {
     const [form] = Form.useForm();
     const navigate = useNavigate();
-    const { signin } = useAuthenticationStore();
+    const { signin, loading } = useAuthenticationStore();
 
     type FieldType = {
         username: string;
@@ -26,13 +26,13 @@ const SigninForm = ({
                 Đăng nhập
             </Typography.Title>
             <Typography.Text className="block! mb-10!">
-                Chào mừng bạn trở lại! Vui lòng đăng nhập vào tài khoản của bạn.
+                Vui lòng đăng nhập vào tài khoản của bạn.
             </Typography.Text>
             <Form
                 form={form}
                 layout="vertical"
                 onFinish={onFinish}
-                className="p-24 md:p-32"
+                className="p-24 md:p-32 [&_.ant-form-item]:mb-12"
             >
                 <Form.Item
                     name="username"
@@ -44,7 +44,11 @@ const SigninForm = ({
                         },
                     ]}
                 >
-                    <Input placeholder="Tên đăng nhập" className="h-40!" />
+                    <Input
+                        placeholder="Tên đăng nhập"
+                        className="h-48!"
+                        disabled={loading}
+                    />
                 </Form.Item>
 
                 <Form.Item
@@ -59,8 +63,9 @@ const SigninForm = ({
                 >
                     <Input
                         placeholder="Mật khẩu"
-                        className="h-40!"
+                        className="h-48!"
                         type="password"
+                        disabled={loading}
                     />
                 </Form.Item>
 
@@ -68,7 +73,8 @@ const SigninForm = ({
                     <Button
                         htmlType="submit"
                         type="primary"
-                        className="h-40! mt-10! shadow-none! w-full!"
+                        className="h-48! mt-20! shadow-none! w-full!"
+                        loading={loading}
                     >
                         Đăng nhập
                     </Button>
@@ -77,12 +83,12 @@ const SigninForm = ({
 
             <div className="text-center text-sm">
                 Chưa có tài khoản{' '}
-                <a
-                    href="/signup"
+                <Link
+                    to="/signup"
                     className="underline text-primary! underline-offset-4"
                 >
                     Đăng ký
-                </a>
+                </Link>
             </div>
         </Card>
     );

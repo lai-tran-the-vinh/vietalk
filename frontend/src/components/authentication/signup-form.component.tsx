@@ -8,7 +8,7 @@ export function SignupForm({
 }: React.HTMLAttributes<HTMLDivElement>) {
     const navigate = useNavigate();
     const [form] = Form.useForm();
-    const { signup } = useAuthenticationStore();
+    const { signup, loading } = useAuthenticationStore();
 
     type FieldType = {
         firstName: string;
@@ -37,7 +37,7 @@ export function SignupForm({
                 form={form}
                 layout="vertical"
                 onFinish={onFinish}
-                className="p-24 md:p-32"
+                className="p-24 md:p-32 [&_.ant-form-item]:mb-12"
             >
                 <Flex gap={6}>
                     <Form.Item
@@ -51,7 +51,11 @@ export function SignupForm({
                             },
                         ]}
                     >
-                        <Input placeholder="Họ" className="h-40! w-full!" />
+                        <Input
+                            placeholder="Họ"
+                            className="h-48! w-full!"
+                            disabled={loading}
+                        />
                     </Form.Item>
 
                     <Form.Item
@@ -65,7 +69,11 @@ export function SignupForm({
                             },
                         ]}
                     >
-                        <Input placeholder="Tên" className="h-40! w-full!" />
+                        <Input
+                            placeholder="Tên"
+                            className="h-48! w-full!"
+                            disabled={loading}
+                        />
                     </Form.Item>
                 </Flex>
                 <Form.Item
@@ -78,7 +86,11 @@ export function SignupForm({
                         },
                     ]}
                 >
-                    <Input placeholder="Tên đăng nhập" className="h-40!" />
+                    <Input
+                        placeholder="Tên đăng nhập"
+                        className="h-48!"
+                        disabled={loading}
+                    />
                 </Form.Item>
 
                 <Form.Item
@@ -93,8 +105,9 @@ export function SignupForm({
                 >
                     <Input
                         placeholder="Mật khẩu"
-                        className="h-40!"
+                        className="h-48!"
                         type="password"
+                        disabled={loading}
                     />
                 </Form.Item>
 
@@ -108,14 +121,20 @@ export function SignupForm({
                         },
                     ]}
                 >
-                    <Input placeholder="email" className="h-40!" type="email" />
+                    <Input
+                        placeholder="email"
+                        className="h-48!"
+                        type="email"
+                        disabled={loading}
+                    />
                 </Form.Item>
 
                 <Form.Item>
                     <Button
                         htmlType="submit"
                         type="primary"
-                        className="h-40! mt-10! shadow-none! w-full!"
+                        className="h-48! mt-20! shadow-none! w-full!"
+                        loading={loading}
                     >
                         Đăng ký
                     </Button>
