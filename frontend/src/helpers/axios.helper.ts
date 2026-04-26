@@ -2,10 +2,7 @@ import useAuthenticationStore from '@/stores/authentication.store';
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL:
-        import.meta.env.MODE === 'development'
-            ? 'http://localhost:3000/api'
-            : '/api',
+    baseURL: import.meta.env.VITE_BACKEND_URL,
     withCredentials: true,
 });
 
