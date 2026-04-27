@@ -53,7 +53,7 @@ export function SignupForm({
                     >
                         <Input
                             placeholder="Họ"
-                            className="h-48! w-full!"
+                            className="h-48! w-full! rounded-xl!"
                             disabled={loading}
                         />
                     </Form.Item>
@@ -71,7 +71,7 @@ export function SignupForm({
                     >
                         <Input
                             placeholder="Tên"
-                            className="h-48! w-full!"
+                            className="h-48! w-full! rounded-xl!"
                             disabled={loading}
                         />
                     </Form.Item>
@@ -88,7 +88,7 @@ export function SignupForm({
                 >
                     <Input
                         placeholder="Tên đăng nhập"
-                        className="h-48!"
+                        className="h-48! rounded-xl!"
                         disabled={loading}
                     />
                 </Form.Item>
@@ -105,7 +105,7 @@ export function SignupForm({
                 >
                     <Input
                         placeholder="Mật khẩu"
-                        className="h-48!"
+                        className="h-48! rounded-xl!"
                         type="password"
                         disabled={loading}
                     />
@@ -123,7 +123,7 @@ export function SignupForm({
                 >
                     <Input
                         placeholder="email"
-                        className="h-48!"
+                        className="h-48! rounded-xl!"
                         type="email"
                         disabled={loading}
                     />
@@ -133,7 +133,7 @@ export function SignupForm({
                     <Button
                         htmlType="submit"
                         type="primary"
-                        className="h-48! mt-20! shadow-none! w-full!"
+                        className="h-48! rounded-xl! mt-20! shadow-none! w-full!"
                         loading={loading}
                     >
                         Đăng ký

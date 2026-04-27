@@ -225,11 +225,11 @@ const ChatContent = () => {
 
                                     <Flex
                                         vertical
-                                        className={`my-6! max-w-[70%]! rounded-md! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/12!'} `}
+                                        className={`my-6! max-w-[70%]! rounded-xl! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/12!'} `}
                                     >
                                         <Flex
                                             vertical
-                                            className={`p-10! border! border-gray-200! rounded-md! ${isMe ? 'bg-white!' : ''}`}
+                                            className={`p-10! border! border-gray-200! rounded-xl! ${isMe ? 'bg-white!' : ''}`}
                                         >
                                             <Typography.Text
                                                 className={

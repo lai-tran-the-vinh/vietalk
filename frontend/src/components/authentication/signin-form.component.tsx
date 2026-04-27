@@ -46,7 +46,7 @@ const SigninForm = ({
                 >
                     <Input
                         placeholder="Tên đăng nhập"
-                        className="h-48!"
+                        className="h-48! rounded-xl!"
                         disabled={loading}
                     />
                 </Form.Item>
@@ -63,7 +63,7 @@ const SigninForm = ({
                 >
                     <Input
                         placeholder="Mật khẩu"
-                        className="h-48!"
+                        className="h-48! rounded-xl!"
                         type="password"
                         disabled={loading}
                     />
@@ -73,7 +73,7 @@ const SigninForm = ({
                     <Button
                         htmlType="submit"
                         type="primary"
-                        className="h-48! mt-20! shadow-none! w-full!"
+                        className="h-48! mt-20! shadow-none! rounded-xl! w-full!"
                         loading={loading}
                     >
                         Đăng nhập
