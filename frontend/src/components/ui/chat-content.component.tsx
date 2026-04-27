@@ -262,8 +262,8 @@ const ChatContent = () => {
                                             message.status === 'seen' && (
                                                 <Avatar
                                                     name={sender?.displayName}
-                                                    size="16"
-                                                    className="w-40! h-40! rounded-full! mr-6!"
+                                                    size="20"
+                                                    className="rounded-full! ml-auto! mr-2! mt-2!"
                                                     round={true}
                                                     maxInitials={2}
                                                     src={friend?.avatar}
