@@ -17,7 +17,7 @@ import {
     Avatar,
     Modal,
     Image,
-    Skeleton,
+    Spin,
 } from 'antd';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 
@@ -184,40 +184,9 @@ const ChatContent = () => {
                             className="w-full h-100 border-gray-100"
                         ></div>
                         {messagesLoading && messages.length === 0 && (
-                            <div className="flex flex-col p-10">
-                                {[
-                                    { isMe: false, width: '60%' },
-                                    { isMe: true, width: '40%' },
-                                    { isMe: false, width: '70%' },
-                                    { isMe: true, width: '30%' },
-                                ].map((item, i) => (
-                                    <Flex
-                                        key={i}
-                                        className={`w-full! mb-16! ${item.isMe ? 'justify-end' : 'justify-start'}`}
-                                        align="flex-start"
-                                    >
-                                        {!item.isMe && (
-                                            <Skeleton.Avatar
-                                                active
-                                                size={40}
-                                                className="mr-6!"
-                                            />
-                                        )}
-                                        <div
-                                            style={{ width: item.width }}
-                                            className="max-w-[70%]!"
-                                        >
-                                            <Skeleton.Button
-                                                active
-                                                block
-                                                style={{
-                                                    height: 45,
-                                                    borderRadius: 12,
-                                                }}
-                                            />
-                                        </div>
-                                    </Flex>
-                                ))}
+                            <div className="flex flex-col w-full h-full justify-center items-center">
+                                <Spin size="large" />
+                                <Typography.Text className='text-gray-500!'>Đang tải tin nhắn</Typography.Text>
                             </div>
                         )}
                         {messages?.map((message, index) => {
