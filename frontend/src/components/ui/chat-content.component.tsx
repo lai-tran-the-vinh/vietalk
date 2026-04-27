@@ -159,10 +159,10 @@ const ChatContent = () => {
                             onClick={() => setSelectedConversation(null)}
                         />
                         <Flex vertical justify="center">
-                            <Typography.Title className="font-normal! text-lg! mb-0!">
+                            <Typography.Title className="font-normal! text-base! md:text-lg! mb-0!">
                                 {friend?.displayName}
                             </Typography.Title>
-                            <Typography.Text className="text-gray-500! text-sm!">
+                            <Typography.Text className="text-gray-500! text-xs! md:text-sm!">
                                 {friend?.isOnline
                                     ? 'Đang hoạt động'
                                     : `Truy cập ${TimeHelper.formatMongoDateToVNTime(
@@ -184,33 +184,40 @@ const ChatContent = () => {
                             className="w-full h-100 border-gray-100"
                         ></div>
                         {messagesLoading && messages.length === 0 && (
-                            <div className="flex flex-col">
-                                {[1, 2, 3, 4, 5, 6].map((i) => {
-                                    const isMe = i % 2 === 0;
-                                    return (
-                                        <Flex
-                                            key={i}
-                                            className={`w-full! mb-16! ${isMe ? 'justify-end' : 'justify-start'}`}
-                                            align="flex-start"
+                            <div className="flex flex-col p-10">
+                                {[
+                                    { isMe: false, width: '60%' },
+                                    { isMe: true, width: '40%' },
+                                    { isMe: false, width: '70%' },
+                                    { isMe: true, width: '30%' },
+                                ].map((item, i) => (
+                                    <Flex
+                                        key={i}
+                                        className={`w-full! mb-16! ${item.isMe ? 'justify-end' : 'justify-start'}`}
+                                        align="flex-start"
+                                    >
+                                        {!item.isMe && (
+                                            <Skeleton.Avatar
+                                                active
+                                                size={40}
+                                                className="mr-6!"
+                                            />
+                                        )}
+                                        <div
+                                            style={{ width: item.width }}
+                                            className="max-w-[70%]!"
                                         >
-                                            {!isMe && (
-                                                <Skeleton.Avatar
-                                                    active
-                                                    size={40}
-                                                    className="mr-6!"
-                                                />
-                                            )}
                                             <Skeleton.Button
                                                 active
+                                                block
                                                 style={{
-                                                    width: isMe ? 120 : 200,
-                                                    height: 35,
-                                                    borderRadius: 8,
+                                                    height: 45,
+                                                    borderRadius: 12,
                                                 }}
                                             />
-                                        </Flex>
-                                    );
-                                })}
+                                        </div>
+                                    </Flex>
+                                ))}
                             </div>
                         )}
                         {messages?.map((message, index) => {
