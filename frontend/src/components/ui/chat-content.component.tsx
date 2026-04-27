@@ -17,6 +17,7 @@ import {
     Avatar,
     Modal,
     Image,
+    Skeleton,
 } from 'antd';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 
@@ -30,7 +31,7 @@ const ChatContent = () => {
     );
     const user = useAuthenticationStore((store) => store.user);
     const hasMore = useChatStore((store) => store.hasMore);
-    const loading = useChatStore((store) => store.loading);
+    const messagesLoading = useChatStore((store) => store.messagesLoading);
     const nextCursor = useChatStore((store) => store.nextCursor);
     const getConversationMessages = useChatStore(
         (store) => store.getConversationMessages
@@ -93,7 +94,7 @@ const ChatContent = () => {
                 if (
                     entry.isIntersecting &&
                     hasMore &&
-                    !loading &&
+                    !messagesLoading &&
                     selectedConversation?._id
                 ) {
                     getConversationMessages(
@@ -110,7 +111,7 @@ const ChatContent = () => {
         }
 
         return () => observer.disconnect();
-    }, [nextCursor, hasMore, loading, selectedConversation?._id]);
+    }, [nextCursor, hasMore, messagesLoading, selectedConversation?._id]);
 
     const friend = useMemo(() => {
         return selectedConversation?.participants.find(
@@ -182,6 +183,36 @@ const ChatContent = () => {
                             ref={cursorRef}
                             className="w-full h-100 border-gray-100"
                         ></div>
+                        {messagesLoading && messages.length === 0 && (
+                            <div className="flex flex-col">
+                                {[1, 2, 3, 4, 5, 6].map((i) => {
+                                    const isMe = i % 2 === 0;
+                                    return (
+                                        <Flex
+                                            key={i}
+                                            className={`w-full! mb-16! ${isMe ? 'justify-end' : 'justify-start'}`}
+                                            align="flex-start"
+                                        >
+                                            {!isMe && (
+                                                <Skeleton.Avatar
+                                                    active
+                                                    size={40}
+                                                    className="mr-6!"
+                                                />
+                                            )}
+                                            <Skeleton.Button
+                                                active
+                                                style={{
+                                                    width: isMe ? 120 : 200,
+                                                    height: 35,
+                                                    borderRadius: 8,
+                                                }}
+                                            />
+                                        </Flex>
+                                    );
+                                })}
+                            </div>
+                        )}
                         {messages?.map((message, index) => {
                             const sender =
                                 selectedConversation?.participants.find(

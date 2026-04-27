@@ -10,6 +10,7 @@ import useAuthenticationStore from './authentication.store';
 export interface ChatStoreInterface {
     hasMore: boolean;
     loading: boolean;
+    messagesLoading: boolean;
     messages: any[];
     lastMessageRef: any;
     newMessage: string;
@@ -52,6 +53,7 @@ export interface ChatStoreInterface {
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
     hasMore: true,
     loading: false,
+    messagesLoading: false,
     lastMessageRef: null,
     messages: [],
     newMessage: '',
@@ -134,8 +136,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         conversationId: string,
         cursor: string | null = null
     ) => {
-        if (!conversationId || get().loading) return;
-        set({ loading: true });
+        if (!conversationId || get().messagesLoading) return;
+        set({ messagesLoading: true });
         try {
             const data = await ConversationService.getConversationMessages(
                 conversationId,
@@ -153,7 +155,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy tin nhắn:', error);
         } finally {
-            set({ loading: false });
+            set({ messagesLoading: false });
         }
     },
 
