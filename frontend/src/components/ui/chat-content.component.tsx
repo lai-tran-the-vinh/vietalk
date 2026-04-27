@@ -4,7 +4,6 @@ import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import {
     SendOutlined,
-    UserOutlined,
     ArrowLeftOutlined,
 } from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
@@ -14,11 +13,11 @@ import {
     Flex,
     Typography,
     Button,
-    Avatar,
     Modal,
     Image,
     Spin,
 } from 'antd';
+import Avatar from 'react-avatar';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 
 const ChatContent = () => {
@@ -213,10 +212,12 @@ const ChatContent = () => {
                                 >
                                     {!isMe && showAvatar ? (
                                         <Avatar
-                                            src={sender?.avatarUrl}
-                                            icon={<UserOutlined />}
-                                            alt={sender?.displayName}
+                                            name={sender?.displayName}
+                                            size="50"
                                             className="w-40! h-40! rounded-full! mr-6!"
+                                            round={true}
+                                            maxInitials={2}
+                                            src={sender?.avatarUrl}
                                         />
                                     ) : !isMe ? (
                                         <div className="w-40! h-40! mr-6!" />
@@ -260,10 +261,12 @@ const ChatContent = () => {
                                             messages[messages.length - 1] &&
                                             message.status === 'seen' && (
                                                 <Avatar
+                                                    name={sender?.displayName}
+                                                    size="16"
+                                                    className="w-40! h-40! rounded-full! mr-6!"
+                                                    round={true}
+                                                    maxInitials={2}
                                                     src={friend?.avatar}
-                                                    icon={<UserOutlined />}
-                                                    className="ml-auto! border! bg-gray-400! rounded-full! mt-4!"
-                                                    size={16}
                                                 />
                                             )}
                                     </Flex>

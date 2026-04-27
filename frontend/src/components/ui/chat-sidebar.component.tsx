@@ -1,10 +1,10 @@
-import { Badge, Input, Layout, Typography, Flex, Avatar, Skeleton } from 'antd';
+import { Badge, Input, Layout, Typography, Flex, Skeleton } from 'antd';
 import {
     SearchOutlined,
-    UserOutlined,
     UserAddOutlined,
     UsergroupAddOutlined,
 } from '@ant-design/icons';
+import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
@@ -111,67 +111,68 @@ const Sidebar = ({ className }: SidebarProps) => {
                         )}
                         {/* Chat conversation */}
                         {conversations.map((conversation: ConversationInterface) => {
-                    const friend = conversation.participants.find(
-                        (participant: ParticipantInterface) =>
-                            participant._id !== user?._id
-                    );
-                    const unread = conversation.unreadCount?.[user?._id] ?? 0;
-                    return (
-                        <Flex
-                            className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                                selectedConversation?._id === conversation._id
-                                    ? 'bg-gray-100!'
-                                    : 'hover:bg-gray-50!'
-                            }`}
-                            align="center"
-                            onClick={() => {
-                                setSelectedConversation(conversation);
-                                handleMarkAsRead(conversation._id);
-                            }}
-                            key={conversation?._id}
-                        >
-                            <Avatar
-                                size={50}
-                                src={friend?.avatarUrl}
-                                icon={<UserOutlined />}
-                                alt="Anh dai dien"
-                            />
-                            <Flex vertical className="ml-10! flex-1!">
+                            const friend = conversation.participants.find(
+                                (participant: ParticipantInterface) =>
+                                    participant._id !== user?._id
+                            );
+                            const unread = conversation.unreadCount?.[user?._id] ?? 0;
+                            return (
                                 <Flex
-                                    justify="space-between"
-                                    className="w-full!"
+                                    className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id === conversation._id
+                                        ? 'bg-gray-100!'
+                                        : 'hover:bg-gray-50!'
+                                        }`}
+                                    align="center"
+                                    onClick={() => {
+                                        setSelectedConversation(conversation);
+                                        handleMarkAsRead(conversation._id);
+                                    }}
+                                    key={conversation?._id}
                                 >
-                                    <Typography.Text className="block! text-[16px]!">
-                                        {friend?.displayName}
-                                    </Typography.Text>
-                                    <Typography.Text className="block! text-[12px]!">
-                                        {TimeHelper.timeAgo(
-                                            conversation.lastMessageAt
-                                        )}
-                                    </Typography.Text>
+                                    <Avatar
+                                        name={friend?.displayName}
+                                        size="50"
+                                        round={true}
+                                        maxInitials={2}
+                                        src={friend?.avatarUrl}
+                                    />
+
+                                    <Flex vertical className="ml-10! flex-1!">
+                                        <Flex
+                                            justify="space-between"
+                                            className="w-full!"
+                                        >
+                                            <Typography.Text className="block! text-[16px]!">
+                                                {friend?.displayName}
+                                            </Typography.Text>
+                                            <Typography.Text className="block! text-[12px]!">
+                                                {TimeHelper.timeAgo(
+                                                    conversation.lastMessageAt
+                                                )}
+                                            </Typography.Text>
+                                        </Flex>
+                                        <Flex justify="space-between">
+                                            <Typography.Text className="text-gray-500!">
+                                                {conversation.lastMessage?.content ||
+                                                    'Chưa có tin nhắn'}
+                                            </Typography.Text>
+                                            {user &&
+                                                conversation?._id !==
+                                                selectedConversation?._id &&
+                                                unread > 0 && (
+                                                    <Flex
+                                                        align="center"
+                                                        justify="center"
+                                                        className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
+                                                    >
+                                                        <Badge count={unread} />
+                                                    </Flex>
+                                                )}
+                                        </Flex>
+                                    </Flex>
                                 </Flex>
-                                <Flex justify="space-between">
-                                    <Typography.Text className="text-gray-500!">
-                                        {conversation.lastMessage?.content ||
-                                            'Chưa có tin nhắn'}
-                                    </Typography.Text>
-                                    {user &&
-                                        conversation?._id !==
-                                            selectedConversation?._id &&
-                                        unread > 0 && (
-                                            <Flex
-                                                align="center"
-                                                justify="center"
-                                                className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
-                                            >
-                                                <Badge count={unread} />
-                                            </Flex>
-                                        )}
-                                </Flex>
-                            </Flex>
-                        </Flex>
-                    );
-                })}
+                            );
+                        })}
                     </>
                 )}
             </Flex>
