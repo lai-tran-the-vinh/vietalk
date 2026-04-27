@@ -120,7 +120,7 @@ const ChatContent = () => {
 
     return (
         <Content
-            className={`h-svh bg-white! flex-1! ${!selectedConversation ? 'hidden! md:block!' : 'block!'}`}
+            className={`h-svh! bg-white! flex-1! ${!selectedConversation ? 'hidden! md:block!' : 'block!'}`}
         >
             {!selectedConversation && (
                 <div className="flex flex-col w-full h-full justify-center items-center">
