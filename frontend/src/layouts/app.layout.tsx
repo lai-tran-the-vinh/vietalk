@@ -40,9 +40,10 @@ const AppLayout: React.FC = () => {
             icon: (
                 <Avatar
                     size='24'
+                    round={true}
                     src={user?.avatarUrl}
                     name={user?.displayName}
-                    maxInitials={1}
+                    maxInitials={2}
                 />
             ),
             label: 'Cá nhân',

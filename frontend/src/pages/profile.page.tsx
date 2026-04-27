@@ -1,10 +1,11 @@
 import React from 'react';
-import { Avatar, Button, Flex, Typography, List } from 'antd';
+import { Button, Flex, Typography, List } from 'antd';
 import {
     UserOutlined,
     RightOutlined,
     SettingOutlined,
 } from '@ant-design/icons';
+import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 
 const ProfilePage: React.FC = () => {
@@ -15,18 +16,19 @@ const ProfilePage: React.FC = () => {
         <div className="flex flex-col h-full overflow-y-auto">
             <div className="bg-white p-20 flex items-center gap-10 border-b border-gray-100">
                 <Avatar
-                    size={40}
+                    name={user?.displayName}
+                    size="50"
+                    round={true}
+                    maxInitials={2}
                     src={user?.avatarUrl}
-                    icon={<UserOutlined />}
-                    className="border border-gray-100"
                 />
                 <Flex vertical>
-                    <Typography.Title level={5} className="mb-0!">
+                    <Typography.Text className="mb-0! text-xl! p-0!">
                         {user?.displayName || user?.username}
-                    </Typography.Title>
-                    <Typography.Text className="text-gray-500!">
-                        @{user?.username}
                     </Typography.Text>
+                    {/* <Typography.Text className="text-gray-500! p-0!">
+                        @{user?.username}
+                    </Typography.Text> */}
                 </Flex>
             </div>
 

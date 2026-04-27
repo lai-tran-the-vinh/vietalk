@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
     Typography,
     List,
-    Avatar,
     Button,
     Empty,
     Skeleton,
@@ -10,7 +9,8 @@ import {
     Dropdown,
     Image,
 } from 'antd';
-import { UserOutlined, MoreOutlined } from '@ant-design/icons';
+import Avatar from 'react-avatar';
+import { MoreOutlined } from '@ant-design/icons';
 import FriendService from '@/services/friend.service';
 import useMessageStore from '@/stores/message.store';
 import useChatStore from '@/stores/chat.store';
@@ -185,9 +185,11 @@ const Friend: React.FC = () => {
                                             <List.Item.Meta
                                                 avatar={
                                                     <Avatar
-                                                        size={40}
-                                                        src={friend.avatarUrl}
-                                                        icon={<UserOutlined />}
+                                                        name={friend?.displayName}
+                                                        size="40"
+                                                        round={true}
+                                                        maxInitials={2}
+                                                        src={friend?.avatarUrl}
                                                     />
                                                 }
                                                 title={
@@ -302,11 +304,11 @@ const Friend: React.FC = () => {
                                             <List.Item.Meta
                                                 avatar={
                                                     <Avatar
-                                                        src={
-                                                            request.to
-                                                                ?.avatarUrl
-                                                        }
-                                                        icon={<UserOutlined />}
+                                                        name={request.to?.displayName}
+                                                        size="50"
+                                                        round={true}
+                                                        maxInitials={2}
+                                                        src={request.to?.avatarUrl}
                                                     />
                                                 }
                                                 title={
@@ -392,11 +394,11 @@ const Friend: React.FC = () => {
                                             <List.Item.Meta
                                                 avatar={
                                                     <Avatar
-                                                        src={
-                                                            request.from
-                                                                ?.avatarUrl
-                                                        }
-                                                        icon={<UserOutlined />}
+                                                        name={request.from?.displayName}
+                                                        size="50"
+                                                        round={true}
+                                                        maxInitials={2}
+                                                        src={request.from?.avatarUrl}
                                                     />
                                                 }
                                                 title={
