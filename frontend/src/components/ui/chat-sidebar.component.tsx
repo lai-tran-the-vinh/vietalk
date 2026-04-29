@@ -42,7 +42,9 @@ const Sidebar = ({ className }: SidebarProps) => {
     const handleMarkAsRead = useChatStore(
         (store: ChatStoreInterface) => store.handleMarkAsRead
     );
-    const isInitialized = useChatStore((store: ChatStoreInterface) => store.isInitialized);
+    const isInitialized = useChatStore(
+        (store: ChatStoreInterface) => store.isInitialized
+    );
     const user = useAuthenticationStore((store: any) => store.user);
 
     // Reset when user chanage conversation
@@ -93,11 +95,28 @@ const Sidebar = ({ className }: SidebarProps) => {
                 {!isInitialized ? (
                     <div className="flex flex-col gap-20 p-10">
                         {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <Flex key={i} gap={12} align="center" className="py-8">
-                                <Skeleton.Avatar active size={50} shape="circle" />
+                            <Flex
+                                key={i}
+                                gap={12}
+                                align="center"
+                                className="py-8"
+                            >
+                                <Skeleton.Avatar
+                                    active
+                                    size={50}
+                                    shape="circle"
+                                />
                                 <div className="flex flex-col gap-2 flex-1">
-                                    <Skeleton.Input active style={{ width: '60%', height: 16 }} size="small" />
-                                    <Skeleton.Input active style={{ width: '90%', height: 14 }} size="small" />
+                                    <Skeleton.Input
+                                        active
+                                        style={{ width: '60%', height: 16 }}
+                                        size="small"
+                                    />
+                                    <Skeleton.Input
+                                        active
+                                        style={{ width: '90%', height: 14 }}
+                                        size="small"
+                                    />
                                 </div>
                             </Flex>
                         ))}
@@ -110,69 +129,82 @@ const Sidebar = ({ className }: SidebarProps) => {
                             </Typography.Text>
                         )}
                         {/* Chat conversation */}
-                        {conversations.map((conversation: ConversationInterface) => {
-                            const friend = conversation.participants.find(
-                                (participant: ParticipantInterface) =>
-                                    participant._id !== user?._id
-                            );
-                            const unread = conversation.unreadCount?.[user?._id] ?? 0;
-                            return (
-                                <Flex
-                                    className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id === conversation._id
-                                        ? 'bg-gray-100!'
-                                        : 'hover:bg-gray-50!'
+                        {conversations.map(
+                            (conversation: ConversationInterface) => {
+                                const friend = conversation.participants.find(
+                                    (participant: ParticipantInterface) =>
+                                        participant._id !== user?._id
+                                );
+                                const unread =
+                                    conversation.unreadCount?.[user?._id] ?? 0;
+                                return (
+                                    <Flex
+                                        className={`w-full! p-10! rounded-lg! cursor-pointer ${
+                                            selectedConversation?._id ===
+                                            conversation._id
+                                                ? 'bg-gray-100!'
+                                                : 'hover:bg-gray-50!'
                                         }`}
-                                    align="center"
-                                    onClick={() => {
-                                        setSelectedConversation(conversation);
-                                        handleMarkAsRead(conversation._id);
-                                    }}
-                                    key={conversation?._id}
-                                >
-                                    <Avatar
-                                        name={friend?.displayName}
-                                        size="50"
-                                        round={true}
-                                        maxInitials={2}
-                                        src={friend?.avatarUrl}
-                                    />
+                                        align="center"
+                                        onClick={() => {
+                                            setSelectedConversation(
+                                                conversation
+                                            );
+                                            handleMarkAsRead(conversation._id);
+                                        }}
+                                        key={conversation?._id}
+                                    >
+                                        <Avatar
+                                            name={friend?.displayName}
+                                            size="50"
+                                            round={true}
+                                            maxInitials={2}
+                                            src={friend?.avatarUrl}
+                                        />
 
-                                    <Flex vertical className="ml-10! flex-1!">
                                         <Flex
-                                            justify="space-between"
-                                            className="w-full!"
+                                            vertical
+                                            className="ml-10! flex-1!"
                                         >
-                                            <Typography.Text className="block! text-[16px]!">
-                                                {friend?.displayName}
-                                            </Typography.Text>
-                                            <Typography.Text className="block! text-[12px]!">
-                                                {TimeHelper.timeAgo(
-                                                    conversation.lastMessageAt
-                                                )}
-                                            </Typography.Text>
-                                        </Flex>
-                                        <Flex justify="space-between">
-                                            <Typography.Text className="text-gray-500!">
-                                                {conversation.lastMessage?.content ||
-                                                    'Chưa có tin nhắn'}
-                                            </Typography.Text>
-                                            {user &&
-                                                conversation?._id !==
-                                                selectedConversation?._id &&
-                                                unread > 0 && (
-                                                    <Flex
-                                                        align="center"
-                                                        justify="center"
-                                                        className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
-                                                    >
-                                                        <Badge count={unread} />
-                                                    </Flex>
-                                                )}
+                                            <Flex
+                                                justify="space-between"
+                                                className="w-full!"
+                                            >
+                                                <Typography.Text className="block! text-[16px]!">
+                                                    {friend?.displayName}
+                                                </Typography.Text>
+                                                <Typography.Text className="block! text-[12px]!">
+                                                    {TimeHelper.timeAgo(
+                                                        conversation.lastMessageAt
+                                                    )}
+                                                </Typography.Text>
+                                            </Flex>
+                                            <Flex justify="space-between">
+                                                <Typography.Text className="text-gray-500!">
+                                                    {conversation.lastMessage
+                                                        ?.content ||
+                                                        'Chưa có tin nhắn'}
+                                                </Typography.Text>
+                                                {user &&
+                                                    conversation?._id !==
+                                                        selectedConversation?._id &&
+                                                    unread > 0 && (
+                                                        <Flex
+                                                            align="center"
+                                                            justify="center"
+                                                            className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
+                                                        >
+                                                            <Badge
+                                                                count={unread}
+                                                            />
+                                                        </Flex>
+                                                    )}
+                                            </Flex>
                                         </Flex>
                                     </Flex>
-                                </Flex>
-                            );
-                        })}
+                                );
+                            }
+                        )}
                     </>
                 )}
             </Flex>

@@ -39,7 +39,7 @@ const AppLayout: React.FC = () => {
             key: 'profile',
             icon: (
                 <Avatar
-                    size='24'
+                    size="24"
                     round={true}
                     src={user?.avatarUrl}
                     name={user?.displayName}
@@ -93,16 +93,18 @@ const AppLayout: React.FC = () => {
 
                 <div className="flex flex-col gap-8 items-center">
                     <div
-                        className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${isChat ? 'bg-primary/15' : 'hover:bg-gray-100'
-                            }`}
+                        className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${
+                            isChat ? 'bg-primary/15' : 'hover:bg-gray-100'
+                        }`}
                         onClick={() => navigate('/chat')}
                     >
                         <MessageOutlined />
                     </div>
 
                     <div
-                        className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${isFriends ? 'bg-primary/15' : 'hover:bg-gray-100'
-                            }`}
+                        className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${
+                            isFriends ? 'bg-primary/15' : 'hover:bg-gray-100'
+                        }`}
                         onClick={() => navigate('/friends')}
                     >
                         <UserOutlined />
@@ -126,20 +128,22 @@ const AppLayout: React.FC = () => {
                         {navItems.map((item) => (
                             <div
                                 key={item.key}
-                                className={`flex flex-col items-center justify-center gap-1 w-full h-full cursor-pointer transition-colors ${item.active
-                                    ? 'text-primary'
-                                    : 'text-gray-400'
-                                    }`}
+                                className={`flex flex-col items-center justify-center gap-1 w-full h-full cursor-pointer transition-colors ${
+                                    item.active
+                                        ? 'text-primary'
+                                        : 'text-gray-400'
+                                }`}
                                 onClick={() => navigate(item.path)}
                             >
                                 <div className="text-xl flex items-center justify-center h-28">
                                     {item.icon}
                                 </div>
                                 <Typography.Text
-                                    className={`text-[11px] transition-colors ${item.active
-                                        ? 'text-primary!'
-                                        : 'text-gray-400!'
-                                        }`}
+                                    className={`text-[11px] transition-colors ${
+                                        item.active
+                                            ? 'text-primary!'
+                                            : 'text-gray-400!'
+                                    }`}
                                 >
                                     {item.label}
                                 </Typography.Text>

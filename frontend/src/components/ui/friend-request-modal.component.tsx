@@ -231,7 +231,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
                         <List.Item
                             actions={[
                                 <Button
-                                    className='shadow-none! min-w-100! min-h-35!'
+                                    className="shadow-none! min-w-100! min-h-35!"
                                     key={user._id}
                                     loading={actionLoadingId === user._id}
                                     type={

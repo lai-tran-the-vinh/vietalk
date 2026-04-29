@@ -185,7 +185,9 @@ const Friend: React.FC = () => {
                                             <List.Item.Meta
                                                 avatar={
                                                     <Avatar
-                                                        name={friend?.displayName}
+                                                        name={
+                                                            friend?.displayName
+                                                        }
                                                         size="40"
                                                         round={true}
                                                         maxInitials={2}
@@ -304,11 +306,17 @@ const Friend: React.FC = () => {
                                             <List.Item.Meta
                                                 avatar={
                                                     <Avatar
-                                                        name={request.to?.displayName}
+                                                        name={
+                                                            request.to
+                                                                ?.displayName
+                                                        }
                                                         size="50"
                                                         round={true}
                                                         maxInitials={2}
-                                                        src={request.to?.avatarUrl}
+                                                        src={
+                                                            request.to
+                                                                ?.avatarUrl
+                                                        }
                                                     />
                                                 }
                                                 title={
@@ -394,11 +402,17 @@ const Friend: React.FC = () => {
                                             <List.Item.Meta
                                                 avatar={
                                                     <Avatar
-                                                        name={request.from?.displayName}
+                                                        name={
+                                                            request.from
+                                                                ?.displayName
+                                                        }
                                                         size="50"
                                                         round={true}
                                                         maxInitials={2}
-                                                        src={request.from?.avatarUrl}
+                                                        src={
+                                                            request.from
+                                                                ?.avatarUrl
+                                                        }
                                                     />
                                                 }
                                                 title={

@@ -71,8 +71,6 @@ const Chat = () => {
             socket.off('user_offline', handleUserOffline);
         };
     }, [socket]);
-    
-
 
     return (
         <div className="flex w-full h-svh overflow-hidden">

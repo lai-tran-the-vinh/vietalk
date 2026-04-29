@@ -2,10 +2,7 @@ const { Content } = Layout;
 import { useEffect, useRef, memo, useState, useMemo } from 'react';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
-import {
-    SendOutlined,
-    ArrowLeftOutlined,
-} from '@ant-design/icons';
+import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import useAuthenticationStore from '@/stores/authentication.store';
 import {
     Layout,
@@ -165,8 +162,8 @@ const ChatContent = () => {
                                 {friend?.isOnline
                                     ? 'Đang hoạt động'
                                     : `Truy cập ${TimeHelper.formatMongoDateToVNTime(
-                                        friend?.lastOnlineAt
-                                    )}`}
+                                          friend?.lastOnlineAt
+                                      )}`}
                             </Typography.Text>
                         </Flex>
                     </Flex>
@@ -185,7 +182,9 @@ const ChatContent = () => {
                         {messagesLoading && messages.length === 0 && (
                             <div className="flex flex-col w-full h-full justify-center items-center">
                                 <Spin size="large" />
-                                <Typography.Text className='text-gray-500!'>Đang tải tin nhắn</Typography.Text>
+                                <Typography.Text className="text-gray-500!">
+                                    Đang tải tin nhắn
+                                </Typography.Text>
                             </div>
                         )}
                         {messages?.map((message, index) => {
@@ -200,7 +199,7 @@ const ChatContent = () => {
                                 !isMe &&
                                 (!previousMessage ||
                                     previousMessage.senderId !==
-                                    message.senderId);
+                                        message.senderId);
                             const time = TimeHelper.formatMongoDateToTime(
                                 message.createdAt
                             );
@@ -244,7 +243,7 @@ const ChatContent = () => {
                                         </Flex>
                                         {isMe &&
                                             message ==
-                                            messages[messages.length - 1] &&
+                                                messages[messages.length - 1] &&
                                             message.status !== 'seen' && (
                                                 <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
                                                     {message.status ===
@@ -258,7 +257,7 @@ const ChatContent = () => {
                                             )}
                                         {isMe &&
                                             message ==
-                                            messages[messages.length - 1] &&
+                                                messages[messages.length - 1] &&
                                             message.status === 'seen' && (
                                                 <Avatar
                                                     name={sender?.displayName}

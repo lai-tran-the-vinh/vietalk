@@ -61,7 +61,7 @@ const ProfilePage: React.FC = () => {
             <div className="mt-auto p-20 mb-safe">
                 <Button
                     danger
-                    type='primary'
+                    type="primary"
                     block
                     size="large"
                     onClick={signout}
