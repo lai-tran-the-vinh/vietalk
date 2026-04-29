@@ -6,6 +6,7 @@ import type {
     ParticipantInterface,
 } from '@/interfaces/conversation.interface';
 import useAuthenticationStore from './authentication.store';
+import database, { type IConversation, type IMessage } from '@/database/index.database';
 
 export interface ChatStoreInterface {
     hasMore: boolean;
@@ -85,9 +86,23 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     getAllConversations: async () => {
         set({ loading: true });
         try {
-            const conversations =
+            // 1. Load from IndexedDB first for instant UI
+            const localConversations = await database.conversations
+                .orderBy('lastMessageAt')
+                .reverse()
+                .toArray();
+
+            if (localConversations.length > 0) {
+                set({ conversations: localConversations });
+            }
+
+            // 2. Fetch from API to sync
+            const remoteConversations =
                 await ConversationService.getAllConversations();
-            set({ conversations });
+
+            // 3. Update State and Sync to IndexedDB
+            set({ conversations: remoteConversations });
+            await database.conversations.bulkPut(remoteConversations);
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
         } finally {
@@ -104,12 +119,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                         (participant: ParticipantInterface) =>
                             participant._id === userId
                                 ? {
-                                      ...participant,
-                                      isOnline,
-                                      lastOnlineAt: isOnline
-                                          ? participant.lastOnlineAt
-                                          : lastOnlineAt || new Date(),
-                                  }
+                                    ...participant,
+                                    isOnline,
+                                    lastOnlineAt: isOnline
+                                        ? participant.lastOnlineAt
+                                        : lastOnlineAt || new Date(),
+                                }
                                 : participant
                     ),
                 })
@@ -120,12 +135,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                     (participant: ParticipantInterface) =>
                         participant._id === userId
                             ? {
-                                  ...participant,
-                                  isOnline,
-                                  lastOnlineAt: isOnline
-                                      ? participant.lastOnlineAt
-                                      : lastOnlineAt || new Date(),
-                              }
+                                ...participant,
+                                isOnline,
+                                lastOnlineAt: isOnline
+                                    ? participant.lastOnlineAt
+                                    : lastOnlineAt || new Date(),
+                            }
                             : participant
                 ),
             },
@@ -139,19 +154,42 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         if (!conversationId || get().messagesLoading) return;
         set({ messagesLoading: true });
         try {
+            // 1. Load from IndexedDB if not paginating (initial load)
+            if (!cursor) {
+                const localMessages = await database.messages
+                    .where('conversationId')
+                    .equals(conversationId)
+                    .reverse()
+                    .limit(20)
+                    .toArray();
+
+                if (localMessages.length > 0) {
+                    set({ messages: localMessages.reverse() });
+                }
+            }
+
+            // 2. Fetch from API
             const data = await ConversationService.getConversationMessages(
                 conversationId,
                 cursor
             );
-            set({ lastMessageRef: data.messages[data.messages.length - 1] });
-            (set((state) => ({
-                messages: cursor
-                    ? [...data.messages, ...state.messages]
-                    : data.messages,
-            })),
-                set({ nextCursor: data.nextCursor }));
 
-            set({ hasMore: !!data.nextCursor });
+            // 3. Update State & Sync to IndexedDB
+            const newMessages = cursor
+                ? [...data.messages, ...get().messages]
+                : data.messages;
+
+            set({
+                messages: newMessages,
+                lastMessageRef: data.messages[data.messages.length - 1],
+                nextCursor: data.nextCursor,
+                hasMore: !!data.nextCursor
+            });
+
+            // Save new messages to DB
+            if (data.messages.length > 0) {
+                await database.messages.bulkPut(data.messages);
+            }
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy tin nhắn:', error);
         } finally {
@@ -172,18 +210,20 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
         set({ newMessage: '' });
 
-        const tempMessage = {
+        const tempMessage: IMessage = {
             _id: tempId,
             conversationId,
             content,
-            senderId: currentUser?._id,
+            senderId: currentUser?._id as string,
             createdAt: new Date(),
             status: 'sending',
         };
 
+        // Update State & IndexedDB (Optimistic Update)
         set((state) => ({
             messages: [...state.messages, tempMessage],
         }));
+        await database.messages.add(tempMessage);
 
         try {
             socket?.emit('send_message', {
@@ -194,11 +234,31 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             });
         } catch (error) {
             console.error('Không thể gửi tin nhắn:', error);
+            // Update status to failed in state and DB
+            const failedMessage = { ...tempMessage, status: 'failed' as const };
+            set((state) => ({
+                messages: state.messages.map(m => m._id === tempId ? failedMessage : m)
+            }));
+            await database.messages.put(failedMessage);
         }
     },
 
-    handleReceiveMessage: (message: any) => {
+    handleReceiveMessage: async (message: any) => {
         const { tempId, ...realMessage } = message;
+
+        // 1. Sync to IndexedDB first
+        if (tempId) {
+            await database.messages.delete(tempId);
+        }
+        await database.messages.put({ ...realMessage, status: 'sent' });
+
+        // Update conversation metadata in DB
+        await database.conversations.update(message.conversationId, {
+            lastMessage: realMessage,
+            lastMessageAt: realMessage.createdAt
+        });
+
+        // 2. Update State
         if (message.conversationId === get().selectedConversation?._id) {
             set((state) => {
                 const hasTempMessage =
@@ -253,6 +313,24 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             if (realMessage.senderId !== currentUser?._id) {
                 get().handleMarkAsRead(message.conversationId);
             }
+        } else {
+            // Update sidebar even if not in selected conversation
+            set((state) => ({
+                conversations: state.conversations
+                    .map((conversation: any) => {
+                        if (conversation._id === message.conversationId) {
+                            return {
+                                ...conversation,
+                                lastMessage: realMessage,
+                                lastMessageAt: realMessage.createdAt,
+                            };
+                        }
+                        return conversation;
+                    })
+                    .sort((a: any, b: any) =>
+                        new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+                    )
+            }));
         }
     },
 
@@ -264,7 +342,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         socket.emit('mark_as_read', conversationId);
     },
 
-    handleMessageSeen: ({ messageId, conversationId }) => {
+    handleMessageSeen: async ({ messageId, conversationId }) => {
+        // Sync to IndexedDB
+        await database.messages.update(messageId, { status: 'seen' });
+
         // Chỉ cập nhật nếu đang xem đúng cuộc trò chuyện
         if (conversationId !== get().selectedConversation?._id) return;
         set((state) => ({
@@ -274,7 +355,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         }));
     },
 
-    updateConversationSidebar: (conversationNeedToUpdate: any) => {
+    updateConversationSidebar: async (conversationNeedToUpdate: any) => {
+        // Sync to IndexedDB
+        await database.conversations.put(conversationNeedToUpdate);
+
         set((state) => {
             let isExist = false;
             const updatedConversations = state.conversations.map(
