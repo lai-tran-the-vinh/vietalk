@@ -6,7 +6,7 @@ import type {
     ParticipantInterface,
 } from '@/interfaces/conversation.interface';
 import useAuthenticationStore from './authentication.store';
-import database, { type IConversation, type IMessage } from '@/database/index.database';
+import database, { type IMessage } from '@/database/index.database';
 
 export interface ChatStoreInterface {
     hasMore: boolean;
