@@ -97,7 +97,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                 set({ loading: true });
             }
 
-            // 2. Fetch from API to sync
+            // 2. Fetch from API in background
             const remoteConversations =
                 await ConversationService.getAllConversations();
 
@@ -154,7 +154,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         cursor: string | null = null
     ) => {
         if (!conversationId || get().messagesLoading) return;
-        set({ messagesLoading: true });
+
         try {
             // 1. Load from IndexedDB if not paginating (initial load)
             if (!cursor) {
@@ -167,10 +167,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
                 if (localMessages.length > 0) {
                     set({ messages: localMessages.reverse() });
+                } else {
+                    set({ messagesLoading: true });
                 }
+            } else {
+                // If paginating, we might want to show loading or not, 
+                // but following the rule: set loading if we need to wait for data.
+                set({ messagesLoading: true });
             }
 
-            // 2. Fetch from API
+            // 2. Fetch from API (Background if local data exists)
             const data = await ConversationService.getConversationMessages(
                 conversationId,
                 cursor
@@ -185,7 +191,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                 messages: newMessages,
                 lastMessageRef: data.messages[data.messages.length - 1],
                 nextCursor: data.nextCursor,
-                hasMore: !!data.nextCursor
+                hasMore: !!data.nextCursor,
             });
 
             // Save new messages to DB
