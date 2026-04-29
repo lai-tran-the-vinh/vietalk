@@ -42,9 +42,7 @@ const Sidebar = ({ className }: SidebarProps) => {
     const handleMarkAsRead = useChatStore(
         (store: ChatStoreInterface) => store.handleMarkAsRead
     );
-    const isInitialized = useChatStore(
-        (store: ChatStoreInterface) => store.isInitialized
-    );
+    
     const loading = useChatStore((store: ChatStoreInterface) => store.loading);
     const user = useAuthenticationStore((store: any) => store.user);
 
