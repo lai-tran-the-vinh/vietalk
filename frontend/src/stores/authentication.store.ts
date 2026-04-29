@@ -4,6 +4,7 @@ import useChatStore from './chat.store';
 import type { UserInterface } from '@/interfaces/user.interface';
 import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service.ts';
+import database from '@/database/index.database';
 
 const messageStore = useMessageStore.getState();
 
@@ -104,6 +105,16 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>(
                 set({ loading: true });
                 const user = await UserService.getUserInformation();
                 set({ user });
+                // Sync to IndexedDB
+                if (user) {
+                    await database.users.put({
+                        _id: user._id,
+                        username: user.username,
+                        displayName: user.displayName,
+                        email: user.email,
+                        avatarUrl: user.avatar,
+                    });
+                }
             } catch (error) {
                 set({ user: null, accessToken: null });
                 messageStore.error(

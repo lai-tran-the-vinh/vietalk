@@ -106,6 +106,31 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             set({ conversations: remoteConversations });
             await database.conversations.clear();
             await database.conversations.bulkPut(remoteConversations);
+
+            // 4. Sync Users from conversations to IndexedDB
+            const allParticipants = remoteConversations.flatMap(
+                (conv: any) => conv.participants
+            );
+
+            // Lọc unique users
+            const uniqueUsers = Array.from(
+                new Map(
+                    allParticipants.map((p: any) => [
+                        p._id,
+                        {
+                            _id: p._id,
+                            displayName: p.displayName,
+                            avatarUrl: p.avatarUrl,
+                            username: p.username || '',
+                            email: p.email || '',
+                        },
+                    ])
+                ).values()
+            );
+
+            if (uniqueUsers.length > 0) {
+                await database.users.bulkPut(uniqueUsers as any);
+            }
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
         } finally {
@@ -317,6 +342,17 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                     );
                 } else {
                     conversationExists = false;
+                }
+
+                // Sync sender info to users table if available
+                if (message.sender) {
+                    await database.users.put({
+                        _id: message.sender._id,
+                        username: message.sender.username || '',
+                        displayName: message.sender.displayName,
+                        email: message.sender.email || '',
+                        avatarUrl: message.sender.avatarUrl,
+                    });
                 }
             }
         );

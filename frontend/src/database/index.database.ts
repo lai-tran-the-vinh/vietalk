@@ -26,7 +26,13 @@ export interface IMessage {
 export interface IConversation {
     _id: string;
     type: 'direct' | 'group';
-    participants: Array<{ userId: string; joinedAt: Date }>;
+    participants: Array<{
+        _id: string;
+        userId: string;
+        displayName?: string;
+        avatarUrl?: string;
+        joinedAt: Date | string;
+    }>;
     group?: {
         name?: string;
         createdBy?: string;
