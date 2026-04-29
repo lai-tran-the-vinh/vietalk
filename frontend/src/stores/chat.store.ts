@@ -84,6 +84,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     },
 
     getAllConversations: async () => {
+        if (get().isInitialized) return;
         try {
             // 1. Load from IndexedDB first for instant UI
             const localConversations = await database.conversations

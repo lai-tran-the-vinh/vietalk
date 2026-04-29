@@ -45,6 +45,7 @@ const Sidebar = ({ className }: SidebarProps) => {
     const isInitialized = useChatStore(
         (store: ChatStoreInterface) => store.isInitialized
     );
+    const loading = useChatStore((store: ChatStoreInterface) => store.loading);
     const user = useAuthenticationStore((store: any) => store.user);
 
     // Reset when user chanage conversation
@@ -92,7 +93,7 @@ const Sidebar = ({ className }: SidebarProps) => {
 
             {/* Sidebar body */}
             <Flex vertical className="p-6! overflow-y-auto! flex-1!">
-                {!isInitialized ? (
+                {loading && conversations.length === 0 ? (
                     <div className="flex flex-col gap-20 p-10">
                         {[1, 2, 3, 4, 5, 6].map((i) => (
                             <Flex
@@ -139,12 +140,11 @@ const Sidebar = ({ className }: SidebarProps) => {
                                     conversation.unreadCount?.[user?._id] ?? 0;
                                 return (
                                     <Flex
-                                        className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                                            selectedConversation?._id ===
+                                        className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id ===
                                             conversation._id
-                                                ? 'bg-gray-100!'
-                                                : 'hover:bg-gray-50!'
-                                        }`}
+                                            ? 'bg-gray-100!'
+                                            : 'hover:bg-gray-50!'
+                                            }`}
                                         align="center"
                                         onClick={() => {
                                             setSelectedConversation(
@@ -187,7 +187,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                                                 </Typography.Text>
                                                 {user &&
                                                     conversation?._id !==
-                                                        selectedConversation?._id &&
+                                                    selectedConversation?._id &&
                                                     unread > 0 && (
                                                         <Flex
                                                             align="center"
