@@ -84,7 +84,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     },
 
     getAllConversations: async () => {
-        set({ loading: true });
         try {
             // 1. Load from IndexedDB first for instant UI
             const localConversations = await database.conversations
@@ -94,6 +93,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
             if (localConversations.length > 0) {
                 set({ conversations: localConversations });
+            } else {
+                set({ loading: true });
             }
 
             // 2. Fetch from API to sync
@@ -102,6 +103,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
             // 3. Update State and Sync to IndexedDB
             set({ conversations: remoteConversations });
+            await database.conversations.clear();
             await database.conversations.bulkPut(remoteConversations);
         } catch (error) {
             console.error('Có lỗi xảy ra khi lấy các đoạn hội thoại:', error);
@@ -219,11 +221,38 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             status: 'sending',
         };
 
-        // Update State & IndexedDB (Optimistic Update)
+        // Update IndexedDB (Optimistic Update) inside Transaction
+        await database.transaction(
+            'rw',
+            [database.messages, database.conversations],
+            async () => {
+                await database.messages.add(tempMessage);
+                await database.conversations.update(conversationId, {
+                    lastMessage: tempMessage,
+                    lastMessageAt: tempMessage.createdAt,
+                });
+            }
+        );
+
+        // Update State
         set((state) => ({
             messages: [...state.messages, tempMessage],
+            conversations: state.conversations
+                .map((conv: any) =>
+                    conv._id === conversationId
+                        ? {
+                            ...conv,
+                            lastMessage: tempMessage,
+                            lastMessageAt: tempMessage.createdAt,
+                        }
+                        : conv
+                )
+                .sort(
+                    (a: any, b: any) =>
+                        new Date(b.lastMessageAt).getTime() -
+                        new Date(a.lastMessageAt).getTime()
+                ),
         }));
-        await database.messages.add(tempMessage);
 
         try {
             socket?.emit('send_message', {
@@ -236,27 +265,60 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             console.error('Không thể gửi tin nhắn:', error);
             // Update status to failed in state and DB
             const failedMessage = { ...tempMessage, status: 'failed' as const };
+
+            await database.transaction(
+                'rw',
+                [database.messages, database.conversations],
+                async () => {
+                    await database.messages.put(failedMessage);
+                }
+            );
+
             set((state) => ({
-                messages: state.messages.map(m => m._id === tempId ? failedMessage : m)
+                messages: state.messages.map((m) =>
+                    m._id === tempId ? failedMessage : m
+                ),
             }));
-            await database.messages.put(failedMessage);
         }
     },
 
     handleReceiveMessage: async (message: any) => {
         const { tempId, ...realMessage } = message;
 
-        // 1. Sync to IndexedDB first
-        if (tempId) {
-            await database.messages.delete(tempId);
-        }
-        await database.messages.put({ ...realMessage, status: 'sent' });
+        let conversationExists = true;
 
-        // Update conversation metadata in DB
-        await database.conversations.update(message.conversationId, {
-            lastMessage: realMessage,
-            lastMessageAt: realMessage.createdAt
-        });
+        // 1. Sync to IndexedDB inside Transaction
+        await database.transaction(
+            'rw',
+            [database.messages, database.conversations],
+            async () => {
+                if (tempId) {
+                    await database.messages.delete(tempId);
+                }
+                await database.messages.put({ ...realMessage, status: 'sent' });
+
+                const conversation = await database.conversations.get(
+                    message.conversationId
+                );
+                if (conversation) {
+                    await database.conversations.update(
+                        message.conversationId,
+                        {
+                            lastMessage: realMessage,
+                            lastMessageAt: realMessage.createdAt,
+                        }
+                    );
+                } else {
+                    conversationExists = false;
+                }
+            }
+        );
+
+        // If conversation doesn't exist in local DB (new message from stranger)
+        if (!conversationExists) {
+            await get().getAllConversations();
+            return;
+        }
 
         // 2. Update State
         if (message.conversationId === get().selectedConversation?._id) {
@@ -327,9 +389,11 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
                         }
                         return conversation;
                     })
-                    .sort((a: any, b: any) =>
-                        new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
-                    )
+                    .sort(
+                        (a: any, b: any) =>
+                            new Date(b.lastMessageAt).getTime() -
+                            new Date(a.lastMessageAt).getTime()
+                    ),
             }));
         }
     },
@@ -343,8 +407,14 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     },
 
     handleMessageSeen: async ({ messageId, conversationId }) => {
-        // Sync to IndexedDB
-        await database.messages.update(messageId, { status: 'seen' });
+        // Sync to IndexedDB inside Transaction
+        await database.transaction(
+            'rw',
+            [database.messages, database.conversations],
+            async () => {
+                await database.messages.update(messageId, { status: 'seen' });
+            }
+        );
 
         // Chỉ cập nhật nếu đang xem đúng cuộc trò chuyện
         if (conversationId !== get().selectedConversation?._id) return;
