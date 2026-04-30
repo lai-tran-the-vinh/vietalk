@@ -3,7 +3,7 @@ export interface UserInterface {
   username: string;
   email: string;
   displayName: string;
-  avatar?: string;
+  avatarUrl?: string;
   bio?: string;
   phone?: string;
   createdAt?: string;

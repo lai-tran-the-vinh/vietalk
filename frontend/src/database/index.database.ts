@@ -49,17 +49,18 @@ export interface IConversation {
 
 export interface IFriendRequest {
   _id: string;
-  from: string; // userId
-  to: string; // userId
+  from?: IUser | string;
+  to?: IUser | string;
   message?: string;
   createdAt: Date | string | number;
 }
 
 export interface IFriend {
   _id: string;
-  userA: string; // userId
-  userB: string; // userId
-  createdAt: Date | string | number;
+  displayName?: string;
+  username?: string;
+  avatarUrl?: string;
+  createdAt?: Date | string | number;
 }
 
 export interface ISession {
@@ -83,13 +84,13 @@ export class VietalkDatabase extends Dexie {
   constructor() {
     super('VietalkDB');
 
-    this.version(1).stores({
+    this.version(2).stores({
       // _id là khóa chính từ MongoDB
       messages: '_id, conversationId, createdAt',
       conversations: '_id, lastMessageAt',
       users: '_id, username, email',
-      friendRequests: '_id, from, to',
-      friends: '_id, userA, userB',
+      friendRequests: '_id',
+      friends: '_id, username',
       sessions: '_id, userId, expiresAt',
     });
   }

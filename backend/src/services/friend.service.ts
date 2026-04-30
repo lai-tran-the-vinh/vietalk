@@ -210,10 +210,12 @@ class FriendService {
         const populateFields = '_id username displayName avatarUrl';
         const [sent, received] = await Promise.all([
             FriendRequestModel.find({ from: userId })
+                .populate('from', populateFields)
                 .populate('to', populateFields)
                 .lean(),
             FriendRequestModel.find({ to: userId })
                 .populate('from', populateFields)
+                .populate('to', populateFields)
                 .lean(),
         ]);
 

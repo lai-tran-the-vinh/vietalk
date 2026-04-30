@@ -2,104 +2,36 @@ import { useEffect, useState } from 'react';
 import { Typography, List, Button, Empty, Skeleton, Flex, Dropdown, Image } from 'antd';
 import Avatar from 'react-avatar';
 import { MoreOutlined } from '@ant-design/icons';
-import FriendService from '@/services/friend.service';
-import useMessageStore from '@/stores/message.store';
 import useChatStore from '@/stores/chat.store';
+import useFriendStore, { type Friend } from '@/stores/friend.store';
 import { useNavigate } from 'react-router';
+import type { UserInterface } from '@/interfaces/user.interface';
 
 type TabType = 'friends-list' | 'sent-requests' | 'received-requests';
-
-interface Friend {
-  _id: string;
-  displayName?: string;
-  username?: string;
-  avatarUrl?: string;
-}
-
-interface FriendRequest {
-  _id: string;
-  from?: Friend;
-  to?: Friend;
-}
 
 const Friend: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('friends-list');
-  const [friendsList, setFriendsList] = useState<Friend[]>([]);
-  const [sentRequests, setSentRequests] = useState<FriendRequest[]>([]);
-  const [receivedRequests, setReceivedRequests] = useState<FriendRequest[]>([]);
-  const [loading, setLoading] = useState(false);
-  const messageApi = useMessageStore((store) => store.messageApi);
+  const {
+    friendsList,
+    sentRequests,
+    receivedRequests,
+    loading,
+    actionLoadingId,
+    fetchData,
+    removeFriend,
+    cancelRequest,
+    acceptRequest,
+    declineRequest,
+  } = useFriendStore();
+
   const openOrCreateDirectConversation = useChatStore(
     (store) => store.openOrCreateDirectConversation,
   );
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [friendsRes, requestsRes] = await Promise.all([
-        FriendService.getAllFriends(),
-        FriendService.getAllRequests(),
-      ]);
-
-      setFriendsList(friendsRes.friends);
-      setSentRequests(requestsRes.sent);
-      setReceivedRequests(requestsRes.received);
-    } catch (error) {
-      console.error('Lỗi khi lấy dữ liệu:', error);
-      messageApi?.error('Không thể tải dữ liệu');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     fetchData();
   }, []);
-
-  const handleRemoveFriend = async (userId: string) => {
-    try {
-      await FriendService.removeFriend(userId);
-      messageApi?.success('Đã hủy kết bạn');
-      fetchData();
-    } catch (error) {
-      console.error('Lỗi khi hủy kết bạn:', error);
-      messageApi?.error('Không thể hủy kết bạn');
-    }
-  };
-
-  const handleCancelRequest = async (requestId: string) => {
-    try {
-      await FriendService.cancelRequest(requestId);
-      messageApi?.success('Đã hủy lời mời');
-      fetchData();
-    } catch (error) {
-      console.error('Lỗi khi hủy lời mời:', error);
-      messageApi?.error('Không thể hủy lời mời');
-    }
-  };
-
-  const handleAcceptRequest = async (requestId: string) => {
-    try {
-      await FriendService.acceptRequest(requestId);
-      messageApi?.success('Đã chấp nhận lời mời');
-      fetchData();
-    } catch (error) {
-      console.error('Lỗi khi chấp nhận lời mời:', error);
-      messageApi?.error('Không thể chấp nhận lời mời');
-    }
-  };
-
-  const handleDeclineRequest = async (requestId: string) => {
-    try {
-      await FriendService.declineRequest(requestId);
-      messageApi?.success('Đã từ chối lời mời');
-      fetchData();
-    } catch (error) {
-      console.error('Lỗi khi từ chối lời mời:', error);
-      messageApi?.error('Không thể từ chối lời mời');
-    }
-  };
 
   const SkeletonLoader = () => (
     <div className="flex flex-col gap-12 mt-10">
@@ -122,6 +54,9 @@ const Friend: React.FC = () => {
       ))}
     </div>
   );
+
+
+  if (sentRequests.length > 0) console.log('Sent request:', sentRequests);
 
   return (
     <div className="w-full h-full flex flex-col bg-white">
@@ -181,10 +116,10 @@ const Friend: React.FC = () => {
                           className="h-40! shadow-none!"
                           onClick={async () => {
                             try {
-                              await openOrCreateDirectConversation(friend._id);
+                              await openOrCreateDirectConversation(friend._id as string);
                               navigate('/chat');
                             } catch {
-                              messageApi?.error('Không thể mở đoạn hội thoại');
+                              console.error('Không thể mở đoạn hội thoại');
                             }
                           }}
                         >
@@ -194,7 +129,8 @@ const Friend: React.FC = () => {
                           type="text"
                           danger
                           className="h-40!"
-                          onClick={() => handleRemoveFriend(friend._id)}
+                          loading={actionLoadingId === friend._id}
+                          onClick={() => removeFriend(friend._id as string)}
                         >
                           Hủy kết bạn
                         </Button>
@@ -208,10 +144,10 @@ const Friend: React.FC = () => {
                                 label: 'Nhắn tin',
                                 onClick: async () => {
                                   try {
-                                    await openOrCreateDirectConversation(friend._id);
+                                    await openOrCreateDirectConversation(friend._id as string);
                                     navigate('/chat');
                                   } catch {
-                                    messageApi?.error('Không thể mở đoạn hội thoại');
+                                    console.error('Không thể mở đoạn hội thoại');
                                   }
                                 },
                               },
@@ -219,7 +155,7 @@ const Friend: React.FC = () => {
                                 key: 'unfriend',
                                 label: 'Hủy kết bạn',
                                 danger: true,
-                                onClick: () => handleRemoveFriend(friend._id),
+                                onClick: () => removeFriend(friend._id as string),
                               },
                             ],
                           }}
@@ -253,21 +189,22 @@ const Friend: React.FC = () => {
                       <List.Item.Meta
                         avatar={
                           <Avatar
-                            name={request.to?.displayName}
+                            name={(request.to as Partial<UserInterface>)?.displayName}
                             size="50"
                             round={true}
                             maxInitials={2}
-                            src={request.to?.avatarUrl}
+                            src={(request.to as Partial<UserInterface>)?.avatarUrl}
                           />
                         }
-                        title={<Typography.Text strong>{request.to?.displayName}</Typography.Text>}
+                        title={<Typography.Text strong>{(request.to as Partial<UserInterface>)?.displayName}</Typography.Text>}
                       />
                       <div className="hidden sm:flex gap-10">
                         <Button
                           type="text"
                           danger
                           className="h-40!"
-                          onClick={() => handleCancelRequest(request._id)}
+                          loading={actionLoadingId === request._id}
+                          onClick={() => cancelRequest(request._id)}
                         >
                           Hủy lời mời
                         </Button>
@@ -280,7 +217,7 @@ const Friend: React.FC = () => {
                                 key: 'cancel',
                                 label: 'Hủy lời mời',
                                 danger: true,
-                                onClick: () => handleCancelRequest(request._id),
+                                onClick: () => cancelRequest(request._id),
                               },
                             ],
                           }}
@@ -327,22 +264,23 @@ const Friend: React.FC = () => {
                       <List.Item.Meta
                         avatar={
                           <Avatar
-                            name={request.from?.displayName}
+                            name={(request.from as Partial<UserInterface>)?.displayName}
                             size="50"
                             round={true}
                             maxInitials={2}
-                            src={request.from?.avatarUrl}
+                            src={(request.from as Partial<UserInterface>)?.avatarUrl}
                           />
                         }
                         title={
-                          <Typography.Text strong>{request.from?.displayName}</Typography.Text>
+                          <Typography.Text strong>{(request.from as Partial<UserInterface>)?.displayName}</Typography.Text>
                         }
                       />
                       <div className="hidden sm:flex gap-10">
                         <Button
                           type="primary"
                           className="shadow-none! min-w-90! h-40!"
-                          onClick={() => handleAcceptRequest(request._id)}
+                          loading={actionLoadingId === request._id}
+                          onClick={() => acceptRequest(request._id)}
                         >
                           Chấp nhận
                         </Button>
@@ -350,7 +288,8 @@ const Friend: React.FC = () => {
                           type="text"
                           danger
                           className="shadow-none! min-w-90! h-40!"
-                          onClick={() => handleDeclineRequest(request._id)}
+                          loading={actionLoadingId === request._id}
+                          onClick={() => declineRequest(request._id)}
                         >
                           Từ chối
                         </Button>
@@ -362,13 +301,13 @@ const Friend: React.FC = () => {
                               {
                                 key: 'accept',
                                 label: 'Chấp nhận',
-                                onClick: () => handleAcceptRequest(request._id),
+                                onClick: () => acceptRequest(request._id),
                               },
                               {
                                 key: 'decline',
                                 label: 'Từ chối',
                                 danger: true,
-                                onClick: () => handleDeclineRequest(request._id),
+                                onClick: () => declineRequest(request._id),
                               },
                             ],
                           }}
