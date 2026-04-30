@@ -5,13 +5,13 @@
 /* @config "../tailwind.config.ts"; */
 
 @theme {
-    /* --font-sf: 'SF Pro Display', sans-serif; */
-    --font-inter: 'Inter', sans-serif;
-    /* --font-roboto: 'Roboto', sans-serif; */
-    --spacing: 1px;
-    --color-primary: #007e6e;
+  /* --font-sf: 'SF Pro Display', sans-serif; */
+  --font-inter: 'Inter', sans-serif;
+  /* --font-roboto: 'Roboto', sans-serif; */
+  --spacing: 1px;
+  --color-primary: #007e6e;
 }
 
 body {
-    font-family: 'SF Pro Display', sans-serif;
+  font-family: 'SF Pro Display', sans-serif;
 }
