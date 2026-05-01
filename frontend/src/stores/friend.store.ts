@@ -4,17 +4,17 @@ import database from '@/database/index.database';
 import type { UserInterface } from '@/interfaces/user.interface';
 import useMessageStore from './message.store';
 
-export type Friend = Partial<UserInterface>;
+export type FriendType = Partial<UserInterface>;
 
 export interface FriendRequest {
   _id: string;
-  from?: Friend | string;
-  to?: Friend | string;
+  from?: FriendType | string;
+  to?: FriendType | string;
   createdAt?: Date | string | number;
 }
 
-interface FriendState {
-  friendsList: Friend[];
+interface FriendStoreInterface {
+  friendsList: FriendType[];
   sentRequests: FriendRequest[];
   receivedRequests: FriendRequest[];
   loading: boolean;
@@ -29,7 +29,7 @@ interface FriendState {
   declineRequest: (requestId: string) => Promise<void>;
 }
 
-const useFriendStore = create<FriendState>((set, get) => ({
+const useFriendStore = create<FriendStoreInterface>((set, get) => ({
   friendsList: [],
   sentRequests: [],
   receivedRequests: [],
@@ -46,7 +46,7 @@ const useFriendStore = create<FriendState>((set, get) => ({
       // (I will update index.database.ts to support this better if needed)
       
       set({
-        friendsList: localFriends as unknown as Friend[],
+        friendsList: localFriends as unknown as FriendType[],
         sentRequests: localRequests.filter(r => typeof r.to === 'object') as unknown as FriendRequest[],
         receivedRequests: localRequests.filter(r => typeof r.from === 'object') as unknown as FriendRequest[],
       });

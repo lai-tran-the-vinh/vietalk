@@ -1,31 +1,31 @@
 const { Content } = Layout;
-import { useEffect, useRef, memo, useState, useMemo } from 'react';
+import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
-import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import { useEffect, useRef, memo, useState, useMemo } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { Layout, Input, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
-import Avatar from 'react-avatar';
+import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
+import { Layout, Input, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
 
 const ChatContent = () => {
-  const [viewMessageDetail, setViewMessageDetail] = useState<boolean>(false);
-  const selectedConversation = useChatStore((store) => store.selectedConversation);
-  const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
-  const user = useAuthenticationStore((store) => store.user);
-  const hasMore = useChatStore((store) => store.hasMore);
-  const messagesLoading = useChatStore((store) => store.messagesLoading);
-  const nextCursor = useChatStore((store) => store.nextCursor);
-  const getConversationMessages = useChatStore((store) => store.getConversationMessages);
-  const messages = useChatStore((store) => store.messages);
-  const newMessage = useChatStore((store) => store.newMessage);
-  const setNewMessage = useChatStore((store) => store.setNewMessage);
-  const handleSendDirectMessage = useChatStore((store) => store.handleSendDirectMessage);
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
-
   // Chiều cao đoạn tin nhắn trước khi tải thêm tin nhắn cũ
   const prevScrollHeightRef = useRef<number>(0);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const hasMore = useChatStore((store) => store.hasMore);
+  const messages = useChatStore((store) => store.messages);
+  const user = useAuthenticationStore((store) => store.user);
+  const nextCursor = useChatStore((store) => store.nextCursor);
+  const newMessage = useChatStore((store) => store.newMessage);
+  const setNewMessage = useChatStore((store) => store.setNewMessage);
+  const messagesLoading = useChatStore((store) => store.messagesLoading);
+  const [viewMessageDetail, setViewMessageDetail] = useState<boolean>(false);
+  const selectedConversation = useChatStore((store) => store.selectedConversation);
+  const getConversationMessages = useChatStore((store) => store.getConversationMessages);
+  const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
+  const handleSendDirectMessage = useChatStore((store) => store.handleSendDirectMessage);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
     /**

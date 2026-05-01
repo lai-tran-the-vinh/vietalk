@@ -3,7 +3,7 @@ import { Typography, List, Button, Empty, Skeleton, Flex, Dropdown, Image } from
 import Avatar from 'react-avatar';
 import { MoreOutlined } from '@ant-design/icons';
 import useChatStore from '@/stores/chat.store';
-import useFriendStore, { type Friend } from '@/stores/friend.store';
+import useFriendStore from '@/stores/friend.store';
 import { useNavigate } from 'react-router';
 import type { UserInterface } from '@/interfaces/user.interface';
 
