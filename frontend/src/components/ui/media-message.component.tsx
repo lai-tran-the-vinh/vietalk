@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import type { IMessage } from '@/database/index.database';
 import { formatDuration, formatFileSize } from '@/helpers/media.utils';
 import { Modal } from 'antd';
@@ -77,7 +77,6 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
               alt={message.fileName ?? 'Ảnh'}
               onLoad={() => setIsLoaded(true)}
               className={`w-full h-auto object-cover max-h-300 rounded-xl transition-all duration-200 group-hover:scale-[1.02] relative z-10 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
-              loading="lazy"
             />
           </>
         ) : (
@@ -332,6 +331,11 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   const isCompressing = message.status === 'compressing';
   const isUploading = message.status === 'uploading';
 
+  const posterUrl = useMemo(() => {
+    if (message.fileBlob) return undefined;
+    return message.fileUrl ? message.fileUrl.replace(/\.[^/.]+$/, ".jpg") : undefined;
+  }, [message.fileBlob, message.fileUrl]);
+
   return (
     <>
       <div
@@ -343,12 +347,16 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
             {!isLoaded && (
               <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />
             )}
+            
+            {posterUrl && (
+              <img src={posterUrl} className="hidden" onLoad={() => setIsLoaded(true)} alt="poster-preload" />
+            )}
+
             <video
               ref={videoRef}
               src={src || undefined}
-              poster={message.fileUrl ? message.fileUrl.replace(/\.[^/.]+$/, ".jpg") : undefined}
-              onLoadedMetadata={() => setIsLoaded(true)}
-              onLoadedData={() => setIsLoaded(true)}
+              poster={posterUrl}
+              onLoadedData={() => !posterUrl && setIsLoaded(true)}
               preload="metadata"
               className={`w-full h-auto max-h-300 rounded-xl outline-none relative z-10 transition-opacity duration-200 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
               playsInline
