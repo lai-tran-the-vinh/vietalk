@@ -4,6 +4,7 @@ import MessageService from '../services/message.service';
 import ConversationModel from '../models/conversation.model';
 import UserModel from '../models/user.model';
 import MessageModel from '../models/message.model';
+import type { MediaPayload } from '../services/message.service';
 
 const runSocket = (server: any) => {
     const io = new Server(server, {
@@ -11,6 +12,8 @@ const runSocket = (server: any) => {
             origin: process.env.CLIENT_URL || 'http://localhost:5173',
             credentials: true,
         },
+        // Tăng maxHttpBufferSize để hỗ trợ payload media nhỏ (metadata)
+        maxHttpBufferSize: 1e6, // 1MB
     });
 
     io.use((socket: any, next) => {
@@ -24,7 +27,7 @@ const runSocket = (server: any) => {
             const decoded: any = jwt.verify(
                 token,
                 process.env.ACCESS_TOKEN_SECRET as string
-            ); // hàm verify JWT của bạn
+            );
 
             socket.userId = decoded.userId;
 
@@ -35,6 +38,7 @@ const runSocket = (server: any) => {
     });
 
     const onlineUsers = new Map<string, string>();
+
     io.on('connection', (socket) => {
         const userId = (socket as any).userId;
         socket.join(`user_${userId}`);
@@ -45,20 +49,61 @@ const runSocket = (server: any) => {
             socket.join(conversationId);
         });
 
+        /**
+         * send_message – hỗ trợ cả text và multimedia
+         *
+         * data = {
+         *   recipientId, conversationId, tempId,
+         *   content?,           // text content
+         *   type?,              // 'text' | 'image' | 'video' | 'voice'
+         *   fileUrl?,           // Cloud URL sau khi upload
+         *   fileName?, fileSize?, mimeType?, duration?
+         * }
+         */
         socket.on('send_message', async (data) => {
             try {
-                const { recipientId, content, conversationId, tempId } = data;
+                const {
+                    recipientId,
+                    content,
+                    conversationId,
+                    tempId,
+                    // multimedia
+                    type,
+                    fileUrl,
+                    fileName,
+                    fileSize,
+                    mimeType,
+                    duration,
+                } = data;
+
+                let media: MediaPayload | undefined;
+                if (fileUrl) {
+                    media = {
+                        type: type ?? 'image',
+                        fileUrl,
+                        fileName,
+                        fileSize,
+                        mimeType,
+                        duration,
+                    };
+                }
+
                 const message = await MessageService.sendDirectMessage(
                     (socket as any).userId,
                     recipientId,
-                    content,
-                    conversationId
-                );
-                io.to(message.conversationId.toString()).emit(
-                    'receive_message',
-                    { ...(message as any).toObject(), tempId }
+                    content ?? '',
+                    conversationId,
+                    media
                 );
 
+                // Gửi về room (bao gồm người gửi & nhận)
+                const messageObj = (message as any).toObject();
+                io.to(message.conversationId.toString()).emit(
+                    'receive_message',
+                    { ...messageObj, tempId }
+                );
+
+                // Thông báo sidebar cho recipient
                 const conversation: any = await ConversationModel.findById(
                     message.conversationId
                 )
@@ -110,14 +155,12 @@ const runSocket = (server: any) => {
                     { new: true }
                 );
 
-                // Populate participants để frontend có đủ displayName, avatarUrl...
                 const populatedConversation: any = await ConversationModel.findById(conversationId)
                     .populate('participants.userId')
                     .lean();
 
                 if (!populatedConversation) return;
 
-                // Flatten participants về dạng frontend đang dùng
                 populatedConversation.participants = populatedConversation.participants.map(
                     (p: any) => ({
                         ...p.userId,
@@ -125,7 +168,6 @@ const runSocket = (server: any) => {
                     })
                 );
 
-                // Emit cho người GỬI tin nhắn để cập nhật trạng thái 'seen'
                 if (senderId && senderId !== userId) {
                     io.to(`user_${senderId}`).emit('message_seen', {
                         messageId: lastMessageId,
@@ -133,7 +175,6 @@ const runSocket = (server: any) => {
                     });
                 }
 
-                // Emit sidebar update cho người vừa đọc (chính họ) — đã có participants đầy đủ
                 io.to(`user_${userId}`).emit('marked_as_read', populatedConversation);
             } catch (error) {
                 console.error(

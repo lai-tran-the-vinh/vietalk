@@ -6,7 +6,25 @@ import type {
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
 import useAuthenticationStore from './authentication.store';
-import database, { type IMessage } from '@/database/index.database';
+import database, { type IMessage, type MessageType } from '@/database/index.database';
+import {
+  compressImage,
+  getVideoDuration,
+  getAudioDuration,
+  cacheMediaBlob,
+} from '@/helpers/media.utils';
+
+// ─── Interfaces ───────────────────────────────────────────────────────────────
+
+export interface SendMediaOptions {
+  file: File;
+  type: MessageType;
+  /** Upload URL (endpoint REST hoặc Cloud storage signed URL) */
+  uploadUrl: string;
+  conversationId: string;
+  recipientId: string;
+  caption?: string;
+}
 
 export interface ChatStoreInterface {
   hasMore: boolean;
@@ -33,13 +51,19 @@ export interface ChatStoreInterface {
     content: string,
     conversationId: string,
   ) => Promise<void>;
+  /** Gửi media (ảnh/video/voice) với optimistic UI + progress bar */
+  handleSendMedia: (options: SendMediaOptions) => Promise<void>;
   handleReceiveMessage: (message: any) => void;
   handleMarkAsRead: (conversationId: string) => Promise<void>;
   handleMessageSeen: (data: { messageId: string; conversationId: string }) => void;
   updateConversationSidebar: (conversationNeedToUpdate: any) => void;
   openOrCreateDirectConversation: (friendId: string) => Promise<void>;
+  /** Cập nhật tiến trình upload của một tin nhắn tạm */
+  updateUploadProgress: (tempId: string, progress: number) => void;
   clearState: () => void;
 }
+
+// ─── Store ────────────────────────────────────────────────────────────────────
 
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
   hasMore: true,
@@ -76,7 +100,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   getAllConversations: async () => {
     if (get().isInitialized) return;
     try {
-      // 1. Load from IndexedDB first for instant UI
       const localConversations = await database.conversations
         .orderBy('lastMessageAt')
         .reverse()
@@ -88,10 +111,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         set({ loading: true });
       }
 
-      // 2. Fetch from API in background
       const remoteConversations = await ConversationService.getAllConversations();
 
-      // 3. Update State and Sync to IndexedDB
       set({ conversations: remoteConversations });
       await database.conversations.clear();
       await database.conversations.bulkPut(remoteConversations);
@@ -136,7 +157,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     if (!conversationId || get().messagesLoading) return;
 
     try {
-      // 1. Load from IndexedDB if not paginating (initial load)
       if (!cursor) {
         const localMessages = await database.messages
           .where('conversationId')
@@ -146,21 +166,24 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
           .toArray();
 
         if (localMessages.length > 0) {
-          set({ messages: localMessages.reverse() });
+          // Fallback: đảm bảo type luôn có giá trị khi hiển thị
+          set({ messages: localMessages.reverse().map(m => ({ ...m, type: m.type || 'text' })) });
         } else {
           set({ messagesLoading: true });
         }
       } else {
-        // If paginating, we might want to show loading or not,
-        // but following the rule: set loading if we need to wait for data.
         set({ messagesLoading: true });
       }
 
-      // 2. Fetch from API (Background if local data exists)
       const data = await ConversationService.getConversationMessages(conversationId, cursor);
 
-      // 3. Update State & Sync to IndexedDB
-      const newMessages = cursor ? [...data.messages, ...get().messages] : data.messages;
+      // Normalize type cho messages từ API
+      const normalizedMessages = data.messages.map((m: any) => ({
+        ...m,
+        type: m.type || 'text',
+      }));
+
+      const newMessages = cursor ? [...normalizedMessages, ...get().messages] : normalizedMessages;
 
       set({
         messages: newMessages,
@@ -169,9 +192,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         hasMore: !!data.nextCursor,
       });
 
-      // Save new messages to DB
-      if (data.messages.length > 0) {
-        await database.messages.bulkPut(data.messages);
+      if (normalizedMessages.length > 0) {
+        await database.messages.bulkPut(normalizedMessages);
       }
     } catch (error) {
       console.error('Có lỗi xảy ra khi lấy tin nhắn:', error);
@@ -180,6 +202,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     }
   },
 
+  // ─── Gửi tin nhắn văn bản ──────────────────────────────────────────────────
   handleSendDirectMessage: async (recipientId: string, content: string, conversationId: string) => {
     const currentUser = useAuthenticationStore.getState().user;
     const tempId = crypto.randomUUID();
@@ -192,12 +215,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       _id: tempId,
       conversationId,
       content,
+      type: 'text',
       senderId: currentUser?._id as string,
       createdAt: new Date(),
       status: 'sending',
     };
 
-    // Update IndexedDB (Optimistic Update) inside Transaction
     await database.transaction('rw', [database.messages, database.conversations], async () => {
       await database.messages.add(tempMessage);
       await database.conversations.update(conversationId, {
@@ -206,7 +229,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       });
     });
 
-    // Update State
     set((state) => ({
       messages: [...state.messages, tempMessage],
       conversations: state.conversations
@@ -231,28 +253,188 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         content,
         conversationId,
         tempId,
+        type: 'text',
       });
     } catch (error) {
       console.error('Không thể gửi tin nhắn:', error);
-      // Update status to failed in state and DB
       const failedMessage = { ...tempMessage, status: 'failed' as const };
-
-      await database.transaction('rw', [database.messages, database.conversations], async () => {
-        await database.messages.put(failedMessage);
-      });
-
+      await database.messages.put(failedMessage);
       set((state) => ({
         messages: state.messages.map((m) => (m._id === tempId ? failedMessage : m)),
       }));
     }
   },
 
+  // ─── Cập nhật tiến trình upload ────────────────────────────────────────────
+  updateUploadProgress: (tempId: string, progress: number) => {
+    set((state) => ({
+      messages: state.messages.map((m) =>
+        m._id === tempId ? { ...m, uploadProgress: progress } : m,
+      ),
+    }));
+  },
+
+  // ─── Gửi multimedia (Optimistic UI + Background Upload) ───────────────────
+  handleSendMedia: async ({ file, type, uploadUrl, conversationId, recipientId, caption }) => {
+    const currentUser = useAuthenticationStore.getState().user;
+    const tempId = crypto.randomUUID();
+    const socket = getSocket();
+
+    // 1. Compressing – tạo tempMessage với status 'compressing'
+    let compressedBlob: Blob = file;
+    let mimeType = file.type;
+    let fileName = file.name;
+    let duration: number | undefined;
+
+    const compressingMsg: IMessage = {
+      _id: tempId,
+      conversationId,
+      senderId: currentUser?._id as string,
+      type,
+      content: caption ?? '',
+      status: 'compressing',
+      fileBlob: file,
+      fileName: file.name,
+      fileSize: file.size,
+      mimeType: file.type,
+      createdAt: new Date(),
+      uploadProgress: 0,
+    };
+
+    // Hiển thị ngay lập tức
+    await database.messages.add(compressingMsg);
+    set((state) => ({
+      messages: [...state.messages, compressingMsg],
+      conversations: state.conversations
+        .map((conv: any) =>
+          conv._id === conversationId
+            ? { ...conv, lastMessage: compressingMsg, lastMessageAt: compressingMsg.createdAt }
+            : conv,
+        )
+        .sort(
+          (a: any, b: any) =>
+            new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
+        ),
+    }));
+
+    try {
+      // 2. Nén file
+      if (type === 'image') {
+        const compressed = await compressImage(file);
+        compressedBlob = compressed.blob;
+        mimeType = compressed.mimeType;
+        fileName = compressed.fileName;
+      } else if (type === 'video') {
+        duration = await getVideoDuration(file);
+        // Video: giữ nguyên, chỉ lấy metadata
+        compressedBlob = file;
+      } else if (type === 'voice') {
+        duration = await getAudioDuration(file);
+        compressedBlob = file;
+      }
+
+      // Cập nhật blob đã nén vào local
+      const localUrl = URL.createObjectURL(compressedBlob);
+      const updatedCompressing: Partial<IMessage> = {
+        status: 'uploading',
+        fileBlob: compressedBlob,
+        mimeType,
+        fileName,
+        duration,
+        uploadProgress: 0,
+      };
+
+      await database.messages.update(tempId, updatedCompressing);
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m._id === tempId ? { ...m, ...updatedCompressing, fileBlob: compressedBlob } : m,
+        ),
+      }));
+
+      // 3. Upload lên Cloud với progress
+      let cloudUrl = '';
+      try {
+        const formData = new FormData();
+        formData.append('file', compressedBlob, fileName);
+        formData.append('type', type);
+
+        cloudUrl = await new Promise<string>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.addEventListener('progress', (e) => {
+            if (e.lengthComputable) {
+              const percent = Math.round((e.loaded / e.total) * 100);
+              get().updateUploadProgress(tempId, percent);
+              database.messages.update(tempId, { uploadProgress: percent });
+            }
+          });
+          xhr.addEventListener('load', () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                const data = JSON.parse(xhr.responseText);
+                resolve(data.url || data.fileUrl || data.secure_url || '');
+              } catch {
+                resolve('');
+              }
+            } else {
+              reject(new Error(`Upload failed: ${xhr.status}`));
+            }
+          });
+          xhr.addEventListener('error', () => reject(new Error('Network error')));
+          xhr.open('POST', uploadUrl);
+          
+          const token = useAuthenticationStore.getState().accessToken;
+          if (token) {
+            xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+          }
+          
+          xhr.send(formData);
+        });
+      } catch (_uploadErr) {
+        // Upload thất bại – đánh dấu failed nhưng vẫn giữ blob local
+        const failedMsg: Partial<IMessage> = { status: 'failed', uploadProgress: undefined };
+        await database.messages.update(tempId, failedMsg);
+        set((state) => ({
+          messages: state.messages.map((m) =>
+            m._id === tempId ? { ...m, ...failedMsg } : m,
+          ),
+        }));
+        return;
+      }
+
+      // 4. Gửi qua socket với Cloud URL
+      socket?.emit('send_message', {
+        recipientId,
+        conversationId,
+        tempId,
+        content: caption ?? '',
+        type,
+        fileUrl: cloudUrl,
+        fileName,
+        fileSize: compressedBlob.size,
+        mimeType,
+        duration,
+      });
+    } catch (error) {
+      console.error('[handleSendMedia] Lỗi:', error);
+      const failedMsg: Partial<IMessage> = { status: 'failed' };
+      await database.messages.update(tempId, failedMsg);
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m._id === tempId ? { ...m, status: 'failed' } : m,
+        ),
+      }));
+    }
+  },
+
+  // ─── Nhận tin nhắn (có cache background cho media) ────────────────────────
   handleReceiveMessage: async (message: any) => {
     const { tempId, ...realMessage } = message;
 
+    // Normalize type
+    if (!realMessage.type) realMessage.type = 'text';
+
     let conversationExists = true;
 
-    // 1. Sync to IndexedDB inside Transaction
     await database.transaction('rw', [database.messages, database.conversations], async () => {
       if (tempId) {
         await database.messages.delete(tempId);
@@ -270,13 +452,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }
     });
 
-    // If conversation doesn't exist in local DB (new message from stranger)
+    // Background caching media từ người khác
+    if (realMessage.fileUrl && realMessage._id) {
+      cacheMediaBlob(realMessage._id, realMessage.fileUrl);
+    }
+
     if (!conversationExists) {
       await get().getAllConversations();
       return;
     }
 
-    // 2. Update State
     if (message.conversationId === get().selectedConversation?._id) {
       set((state) => {
         const hasTempMessage = tempId && state.messages.some((m: any) => m._id === tempId);
@@ -323,7 +508,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         get().handleMarkAsRead(message.conversationId);
       }
     } else {
-      // Update sidebar even if not in selected conversation
       set((state) => ({
         conversations: state.conversations
           .map((conversation: any) => {
@@ -348,17 +532,14 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const socket = getSocket();
     if (!conversationId) return;
     if (!socket) return;
-
     socket.emit('mark_as_read', conversationId);
   },
 
   handleMessageSeen: async ({ messageId, conversationId }) => {
-    // Sync to IndexedDB inside Transaction
     await database.transaction('rw', [database.messages, database.conversations], async () => {
       await database.messages.update(messageId, { status: 'seen' });
     });
 
-    // Chỉ cập nhật nếu đang xem đúng cuộc trò chuyện
     if (conversationId !== get().selectedConversation?._id) return;
     set((state) => ({
       messages: state.messages.map((msg: any) =>
@@ -368,7 +549,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   },
 
   updateConversationSidebar: async (conversationNeedToUpdate: any) => {
-    // Sync to IndexedDB
     await database.conversations.put(conversationNeedToUpdate);
 
     set((state) => {
@@ -398,7 +578,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   openOrCreateDirectConversation: async (friendId: string) => {
     const currentUser = useAuthenticationStore.getState().user;
 
-    // Tìm trong danh sách conversation đã load
     let existing = get().conversations.find(
       (conv: any) =>
         conv.type === 'direct' &&
@@ -407,10 +586,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     );
 
     if (!existing) {
-      // Gọi API để tạo mới (backend sẽ tìm hoặc tạo)
       existing = await ConversationService.createConversation('direct', [friendId]);
-
-      // Thêm vào danh sách nếu chưa có
       set((state) => ({
         conversations: [existing, ...state.conversations],
       }));
@@ -418,6 +594,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
     set({ selectedConversation: existing });
   },
+
   clearState: () => {
     set({
       hasMore: true,

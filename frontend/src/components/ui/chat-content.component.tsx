@@ -2,11 +2,16 @@ const { Content } = Layout;
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
-import { useEffect, useRef, memo, useState, useMemo } from 'react';
+import { useEffect, useRef, memo, useState, useMemo, useCallback } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { SendOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import { SendOutlined, ArrowLeftOutlined, PictureOutlined, VideoCameraOutlined, AudioOutlined } from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Input, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
+import MediaMessage from './media-message.component';
+
+const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL ?? '/api/upload';
+const ACCEPT_IMAGE = 'image/jpeg,image/png,image/gif,image/webp,image/bmp';
+const ACCEPT_VIDEO = 'video/mp4,video/webm,video/ogg,video/quicktime';
 
 const ChatContent = () => {
   // Chiều cao đoạn tin nhắn trước khi tải thêm tin nhắn cũ
@@ -24,33 +29,19 @@ const ChatContent = () => {
   const getConversationMessages = useChatStore((store) => store.getConversationMessages);
   const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
   const handleSendDirectMessage = useChatStore((store) => store.handleSendDirectMessage);
+  const handleSendMedia = useChatStore((store) => store.handleSendMedia);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
+  // Voice recording state
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    /**
-         * prevScrollHeight: Chiều cao của toàn bộ danh sách trước khi nạp tin nhắn cũ.
-         * container.scrollHeight: Chiều cao của danh sách sau khi nạp thêm tin nhắn cũ.
-         * scrollDiff (1500 - 1000 = 500px): Đây chính là chiều cao của đoạn tin nhắn cũ vừa được chèn vào phía trên.
-            ┌───────────────────────────┐ <── Đỉnh của tất cả tin nhắn
-            │                           │
-            │      Phần đã bị cuộn      │  ▒▒  <── Khoảng cách này chính là 
-            │      khuất lên trên       │  ▒▒      scrollTop
-            │                           │
-            ├─┬───────────────────────┬─┤ <── Mép trên khung chat (bắt đầu thấy được)
-            │ │                       │ │  ▲
-            │ │   PHẦN TIN NHẮN       │ │  │
-            │ │   ĐANG HIỂN THỊ       │ │  │  Đây là clientHeight
-            │ │   (Mắt nhìn thấy)     │ │  │  (Phần "cửa sổ")
-            │ │                       │ │  ▼
-            ├─┴───────────────────────┴─┤ <── Mép dưới khung chat
-            │                           │
-            │      Phần tin nhắn        │
-            │      đang nằm chờ         │  Toàn bộ chiều dài từ Đỉnh đến Đáy 
-            │      ở phía dưới          │  chính là scrollHeight
-            │                           │
-            └───────────────────────────┘ <── Đáy của tất cả tin nhắn
-         */
     const container = chatContainerRef.current;
     if (!container || messages.length === 0) return;
     const scrollDiff = container.scrollHeight - prevScrollHeightRef.current;
@@ -88,10 +79,134 @@ const ChatContent = () => {
     );
   }, [selectedConversation, user]);
 
+  const scrollToBottom = useCallback(() => {
+    chatContainerRef.current?.scrollTo({ top: 1000000 });
+  }, []);
+
+  const handleImageSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      e.target.value = '';
+
+      const recipientId = selectedConversation?.participants.find(
+        (p: any) => p._id !== user?._id,
+      )?._id;
+
+      if (!recipientId) return;
+
+      await handleSendMedia({
+        file,
+        type: 'image',
+        uploadUrl: UPLOAD_URL,
+        conversationId: selectedConversation._id,
+        recipientId,
+      });
+      scrollToBottom();
+    },
+    [selectedConversation, user, handleSendMedia, scrollToBottom],
+  );
+
+  const handleVideoSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      e.target.value = '';
+
+      const recipientId = selectedConversation?.participants.find(
+        (p: any) => p._id !== user?._id,
+      )?._id;
+
+      if (!recipientId) return;
+
+      await handleSendMedia({
+        file,
+        type: 'video',
+        uploadUrl: UPLOAD_URL,
+        conversationId: selectedConversation._id,
+        recipientId,
+      });
+      scrollToBottom();
+    },
+    [selectedConversation, user, handleSendMedia, scrollToBottom],
+  );
+
+  const startRecording = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const file = new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' });
+
+        const recipientId = selectedConversation?.participants.find(
+          (p: any) => p._id !== user?._id,
+        )?._id;
+
+        if (!recipientId) return;
+
+        await handleSendMedia({
+          file,
+          type: 'voice',
+          uploadUrl: UPLOAD_URL,
+          conversationId: selectedConversation._id,
+          recipientId,
+        });
+        scrollToBottom();
+      };
+
+      recorder.start(100);
+      mediaRecorderRef.current = recorder;
+      setIsRecording(true);
+      setRecordingSeconds(0);
+
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingSeconds((s) => s + 1);
+      }, 1000);
+    } catch (err) {
+      console.error('Không thể bật microphone:', err);
+    }
+  }, [selectedConversation, user, handleSendMedia, scrollToBottom]);
+
+  const stopRecording = useCallback(() => {
+    mediaRecorderRef.current?.stop();
+    if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    setIsRecording(false);
+    setRecordingSeconds(0);
+  }, []);
+
+  const formatRecordingTime = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  };
+
   return (
     <Content
       className={`h-svh! bg-white! flex-1! ${!selectedConversation ? 'hidden! md:block!' : 'block!'}`}
     >
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept={ACCEPT_IMAGE}
+        className="hidden"
+        onChange={handleImageSelect}
+      />
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept={ACCEPT_VIDEO}
+        className="hidden"
+        onChange={handleVideoSelect}
+      />
+      
       {!selectedConversation && (
         <div className="flex flex-col w-full h-full justify-center items-center">
           <Image src="/chat.svg" preview={false} alt="No conversation" width={200} height={200} />
@@ -151,6 +266,9 @@ const ChatContent = () => {
               const showAvatar =
                 !isMe && (!previousMessage || previousMessage.senderId !== message.senderId);
               const time = TimeHelper.formatMongoDateToTime(message.createdAt);
+              
+              const messageType = message.type || 'text';
+              
               return (
                 <Flex
                   key={message._id}
@@ -178,9 +296,20 @@ const ChatContent = () => {
                       vertical
                       className={`p-10! border! border-gray-200! rounded-xl! ${isMe ? 'bg-white!' : ''}`}
                     >
-                      <Typography.Text className={isMe ? 'text-white' : ''}>
-                        {message.content}
-                      </Typography.Text>
+                      {messageType === 'text' ? (
+                        <Typography.Text className={isMe ? 'text-white' : ''}>
+                          {message.content}
+                        </Typography.Text>
+                      ) : (
+                        <MediaMessage message={message} isMe={isMe} />
+                      )}
+                      
+                      {messageType !== 'text' && message.content && (
+                        <Typography.Text className={isMe ? 'text-white mt-2!' : 'mt-2!'}>
+                          {message.content}
+                        </Typography.Text>
+                      )}
+
                       <Typography.Text className="text-xs! text-gray-500! mt-2! mr-auto!">
                         {time}
                       </Typography.Text>
@@ -189,6 +318,8 @@ const ChatContent = () => {
                       message == messages[messages.length - 1] &&
                       message.status !== 'seen' && (
                         <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
+                          {message.status === 'compressing' && 'Đang tối ưu'}
+                          {message.status === 'uploading' && `Đang tải lên ${message.uploadProgress ?? 0}%`}
                           {message.status === 'sending' && 'Đang gửi'}
                           {message.status === 'sent' && 'Đã gửi'}
                           {message.status === 'failed' && 'Gửi thất bại'}
@@ -203,7 +334,7 @@ const ChatContent = () => {
                           className="rounded-full! ml-auto! mr-2! mt-2!"
                           round={true}
                           maxInitials={2}
-                          src={friend?.avatar}
+                          src={friend?.avatarUrl || friend?.avatar}
                         />
                       )}
                   </Flex>
@@ -232,29 +363,69 @@ const ChatContent = () => {
             id="conversation-footer"
             className="border-t! h-50! border-gray-200!"
           >
-            <Input.TextArea
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={`Nhập tin nhắn tới ${friend?.displayName || 'Người dùng'}`}
-              className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
-              autoSize={{ minRows: 1, maxRows: 4 }}
-              onPressEnter={(e) => {
-                if (!e.shiftKey) {
-                  e.preventDefault();
-                  const friend = selectedConversation.participants.find(
+            {isRecording ? (
+              <div className="flex-1 px-4 py-2 flex items-center justify-between bg-red-50 rounded-xl mx-2">
+                 <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
+                    <span className="text-red-600 font-medium">{formatRecordingTime(recordingSeconds)}</span>
+                 </div>
+                 <Button type="text" onClick={stopRecording} className="text-indigo-600!">
+                   Gửi
+                 </Button>
+              </div>
+            ) : (
+              <>
+                <Button type="text" onClick={() => imageInputRef.current?.click()} className="border-none! shadow-none!">
+                  <PictureOutlined size={20} className="text-gray-500 hover:text-indigo-600" />
+                </Button>
+                <Button type="text" onClick={() => videoInputRef.current?.click()} className="border-none! shadow-none!">
+                  <VideoCameraOutlined size={20} className="text-gray-500 hover:text-indigo-600" />
+                </Button>
+                <Input.TextArea
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  placeholder={`Nhập tin nhắn tới ${friend?.displayName || 'Người dùng'}`}
+                  className="border-none! focus:ring-0! placeholder:text-[16px]! text-[16px]! font-normal!"
+                  autoSize={{ minRows: 1, maxRows: 4 }}
+                  onPressEnter={(e) => {
+                    if (!e.shiftKey) {
+                      e.preventDefault();
+                      if (!newMessage.trim()) return;
+                      const friendParticipant = selectedConversation.participants.find(
+                        (participant: any) => participant._id !== user?._id,
+                      );
+                      handleSendDirectMessage(friendParticipant?._id, newMessage, selectedConversation._id);
+
+                      chatContainerRef.current?.scrollTo({
+                        top: 100000,
+                      });
+                    }
+                  }}
+                />
+              </>
+            )}
+
+            {!isRecording && !newMessage.trim() && (
+              <Button type="text" onClick={startRecording} className="border-none! shadow-none!">
+                <AudioOutlined size={20} className="text-gray-500 hover:text-indigo-600" />
+              </Button>
+            )}
+            
+            {!isRecording && newMessage.trim() && (
+              <Button 
+                type="text" 
+                className="border-none! shadow-none!"
+                onClick={() => {
+                  const friendParticipant = selectedConversation.participants.find(
                     (participant: any) => participant._id !== user?._id,
                   );
-                  handleSendDirectMessage(friend?._id, newMessage, selectedConversation._id);
-
-                  chatContainerRef.current?.scrollTo({
-                    top: 100000,
-                  });
-                }
-              }}
-            />
-            <Button className="border-none! shadow-none!">
-              <SendOutlined size={20} />
-            </Button>
+                  handleSendDirectMessage(friendParticipant?._id, newMessage, selectedConversation._id);
+                  scrollToBottom();
+                }}
+              >
+                <SendOutlined size={20} />
+              </Button>
+            )}
           </Flex>
         </Flex>
       ) : null}

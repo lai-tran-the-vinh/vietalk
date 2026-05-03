@@ -1,13 +1,24 @@
 import MessageModel from '../models/message.model';
 import ConversationModel from '../models/conversation.model';
 import updateConversationAfterSendMessage from '../helpers/message.hepler';
+import type { MessageType } from '../interfaces/message.interface';
+
+export interface MediaPayload {
+    type: MessageType;
+    fileUrl?: string;
+    fileName?: string;
+    fileSize?: number;
+    mimeType?: string;
+    duration?: number;
+}
 
 class MessageService {
     static sendDirectMessage = async (
         senderId: string,
         recipientId: string,
         content: string,
-        conversationId: string
+        conversationId: string,
+        media?: MediaPayload
     ) => {
         let conversation;
 
@@ -28,19 +39,23 @@ class MessageService {
             await conversation.save();
         }
 
-        const message = await MessageModel.create({
+        const messageData: any = {
             conversationId: conversation._id,
             senderId,
+            type: media?.type ?? 'text',
             content,
-            status: 'sending',
-        });
+            status: 'sent',
+        };
 
-        if (message) {
-            await MessageModel.findByIdAndUpdate(message._id, {
-                status: 'sent',
-            });
-            await message.save();
+        if (media) {
+            messageData.fileUrl = media.fileUrl;
+            messageData.fileName = media.fileName;
+            messageData.fileSize = media.fileSize;
+            messageData.mimeType = media.mimeType;
+            messageData.duration = media.duration;
         }
+
+        const message = await MessageModel.create(messageData);
 
         updateConversationAfterSendMessage(
             conversation,
@@ -56,13 +71,26 @@ class MessageService {
     static sendGroupMessage = async (
         conversation: any,
         senderId: string,
-        content: string
+        content: string,
+        media?: MediaPayload
     ) => {
-        const message = await MessageModel.create({
+        const messageData: any = {
             conversationId: conversation._id,
             senderId,
+            type: media?.type ?? 'text',
             content,
-        });
+            status: 'sent',
+        };
+
+        if (media) {
+            messageData.fileUrl = media.fileUrl;
+            messageData.fileName = media.fileName;
+            messageData.fileSize = media.fileSize;
+            messageData.mimeType = media.mimeType;
+            messageData.duration = media.duration;
+        }
+
+        const message = await MessageModel.create(messageData);
 
         updateConversationAfterSendMessage(
             conversation,
@@ -72,6 +100,44 @@ class MessageService {
 
         await conversation.save();
 
+        return message;
+    };
+
+    /**
+     * Upload endpoint helper: tạo tin nhắn media từ REST API
+     * (dùng khi upload qua HTTP thay vì socket)
+     */
+    static sendMediaMessage = async (
+        senderId: string,
+        conversationId: string,
+        media: MediaPayload,
+        content?: string
+    ) => {
+        const conversation = await ConversationModel.findById(conversationId);
+        if (!conversation) {
+            throw new Error('Conversation not found');
+        }
+
+        const message = await MessageModel.create({
+            conversationId,
+            senderId,
+            type: media.type,
+            content: content ?? '',
+            fileUrl: media.fileUrl,
+            fileName: media.fileName,
+            fileSize: media.fileSize,
+            mimeType: media.mimeType,
+            duration: media.duration,
+            status: 'sent',
+        });
+
+        updateConversationAfterSendMessage(
+            conversation,
+            message,
+            senderId
+        );
+
+        await conversation.save();
         return message;
     };
 }
