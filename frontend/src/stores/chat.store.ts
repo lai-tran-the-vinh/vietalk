@@ -334,7 +334,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }
 
       // Cập nhật blob đã nén vào local
-      const localUrl = URL.createObjectURL(compressedBlob);
+      // const localUrl = URL.createObjectURL(compressedBlob);
       const updatedCompressing: Partial<IMessage> = {
         status: 'uploading',
         fileBlob: compressedBlob,
