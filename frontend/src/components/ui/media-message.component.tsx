@@ -215,6 +215,7 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
           ref={videoRef}
           src={src || undefined}
           autoPlay
+          preload="metadata"
           playsInline
           className="w-full max-h-[85vh] outline-none cursor-pointer"
           onClick={togglePlay}
@@ -345,7 +346,10 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
             <video
               ref={videoRef}
               src={src || undefined}
+              poster={message.fileUrl ? message.fileUrl.replace(/\.[^/.]+$/, ".jpg") : undefined}
+              onLoadedMetadata={() => setIsLoaded(true)}
               onLoadedData={() => setIsLoaded(true)}
+              preload="metadata"
               className={`w-full h-auto max-h-300 rounded-xl outline-none relative z-10 transition-opacity duration-200 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
               playsInline
             />
