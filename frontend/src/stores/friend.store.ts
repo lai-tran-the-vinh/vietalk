@@ -19,7 +19,7 @@ interface FriendStoreInterface {
   receivedRequests: FriendRequest[];
   loading: boolean;
   actionLoadingId: string | null;
-  
+
   // Actions
   fetchData: (options?: { silent?: boolean }) => Promise<void>;
   loadFromLocal: () => Promise<void>;
@@ -40,15 +40,19 @@ const useFriendStore = create<FriendStoreInterface>((set, get) => ({
     try {
       const localFriends = await database.friends.toArray();
       const localRequests = await database.friendRequests.toArray();
-      
+
       // Note: We need to map the local DB structure to the store structure
       // For simplicity, we assume we store the full objects in DB for now
       // (I will update index.database.ts to support this better if needed)
-      
+
       set({
         friendsList: localFriends as unknown as FriendType[],
-        sentRequests: localRequests.filter(r => typeof r.to === 'object') as unknown as FriendRequest[],
-        receivedRequests: localRequests.filter(r => typeof r.from === 'object') as unknown as FriendRequest[],
+        sentRequests: localRequests.filter(
+          (r) => typeof r.to === 'object',
+        ) as unknown as FriendRequest[],
+        receivedRequests: localRequests.filter(
+          (r) => typeof r.from === 'object',
+        ) as unknown as FriendRequest[],
       });
     } catch (error) {
       console.error('Failed to load friends from local:', error);
@@ -58,17 +62,23 @@ const useFriendStore = create<FriendStoreInterface>((set, get) => ({
   fetchData: async (options) => {
     try {
       // Chỉ hiện skeleton nếu chưa có dữ liệu trong store
-      const hasData = get().friendsList.length > 0 || get().sentRequests.length > 0 || get().receivedRequests.length > 0;
-      
+      const hasData =
+        get().friendsList.length > 0 ||
+        get().sentRequests.length > 0 ||
+        get().receivedRequests.length > 0;
+
       if (!options?.silent && !hasData) {
         set({ loading: true });
       }
-      
+
       // Tải từ local DB
       await get().loadFromLocal();
-      
+
       // Nếu sau khi tải local mà đã có dữ liệu thì tắt loading ngay để hiện data
-      const hasLocalData = get().friendsList.length > 0 || get().sentRequests.length > 0 || get().receivedRequests.length > 0;
+      const hasLocalData =
+        get().friendsList.length > 0 ||
+        get().sentRequests.length > 0 ||
+        get().receivedRequests.length > 0;
       if (hasLocalData) {
         set({ loading: false });
       }
@@ -93,7 +103,7 @@ const useFriendStore = create<FriendStoreInterface>((set, get) => ({
       await database.transaction('rw', database.friends, database.friendRequests, async () => {
         await database.friends.clear();
         await database.friends.bulkAdd(friends as any);
-        
+
         await database.friendRequests.clear();
         await database.friendRequests.bulkAdd([...sent, ...received] as any);
       });

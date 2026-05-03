@@ -67,10 +67,9 @@ class ConversationService {
         }
 
         if (!conversation) {
-            throw Object.assign(
-                new Error('Conversation type không hợp lệ.'),
-                { statusCode: 400 }
-            );
+            throw Object.assign(new Error('Conversation type không hợp lệ.'), {
+                statusCode: 400,
+            });
         }
 
         await conversation.populate(CONVERSATION_POPULATE_OPTIONS);

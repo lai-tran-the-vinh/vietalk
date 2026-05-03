@@ -15,7 +15,11 @@ export interface CompressedFile {
 /**
  * Nén ảnh sang WebP, max-width 1280px
  */
-export async function compressImage(file: File, maxWidth = 1280, quality = 0.85): Promise<CompressedFile> {
+export async function compressImage(
+  file: File,
+  maxWidth = 1280,
+  quality = 0.85,
+): Promise<CompressedFile> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
@@ -96,12 +100,19 @@ export async function getVideoThumbnail(file: File): Promise<Blob | null> {
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
-      if (!ctx) { resolve(null); return; }
+      if (!ctx) {
+        resolve(null);
+        return;
+      }
       ctx.drawImage(video, 0, 0);
-      canvas.toBlob((blob) => {
-        URL.revokeObjectURL(url);
-        resolve(blob);
-      }, 'image/webp', 0.7);
+      canvas.toBlob(
+        (blob) => {
+          URL.revokeObjectURL(url);
+          resolve(blob);
+        },
+        'image/webp',
+        0.7,
+      );
     };
     video.onerror = () => {
       URL.revokeObjectURL(url);
@@ -141,7 +152,7 @@ export async function getAudioDuration(file: File): Promise<number> {
 export function uploadWithProgress(
   url: string,
   formData: FormData,
-  onProgress: (percent: number) => void
+  onProgress: (percent: number) => void,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();

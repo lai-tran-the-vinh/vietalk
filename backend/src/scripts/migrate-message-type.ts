@@ -32,7 +32,9 @@ async function migrate() {
         { $set: { type: 'text' } }
     );
 
-    console.log(`🔄  Đã cập nhật ${result.modifiedCount} tin nhắn cũ → type: 'text'`);
+    console.log(
+        `🔄  Đã cập nhật ${result.modifiedCount} tin nhắn cũ → type: 'text'`
+    );
 
     // Cũng xử lý trường hợp type là null hoặc ''
     const result2 = await collection.updateMany(
@@ -40,7 +42,9 @@ async function migrate() {
         { $set: { type: 'text' } }
     );
 
-    console.log(`🔄  Đã cập nhật thêm ${result2.modifiedCount} tin nhắn có type rỗng → type: 'text'`);
+    console.log(
+        `🔄  Đã cập nhật thêm ${result2.modifiedCount} tin nhắn có type rỗng → type: 'text'`
+    );
 
     await mongoose.disconnect();
     console.log('\n✅  Migration hoàn tất. Đã ngắt kết nối.');

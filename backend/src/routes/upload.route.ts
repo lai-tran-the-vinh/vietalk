@@ -6,9 +6,9 @@ const router = express.Router();
 
 // Sử dụng memory storage để upload trực tiếp lên Cloudinary (không lưu vào ổ cứng local)
 const storage = multer.memoryStorage();
-const upload = multer({ 
+const upload = multer({
     storage,
-    limits: { fileSize: 50 * 1024 * 1024 } // Giới hạn 50MB
+    limits: { fileSize: 50 * 1024 * 1024 }, // Giới hạn 50MB
 });
 
 // Endpoint: POST /api/upload

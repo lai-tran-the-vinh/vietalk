@@ -4,7 +4,13 @@ import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { useEffect, useRef, memo, useState, useMemo, useCallback } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { SendOutlined, ArrowLeftOutlined, PictureOutlined, VideoCameraOutlined, AudioOutlined } from '@ant-design/icons';
+import {
+  SendOutlined,
+  ArrowLeftOutlined,
+  PictureOutlined,
+  VideoCameraOutlined,
+  AudioOutlined,
+} from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Input, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
@@ -206,7 +212,7 @@ const ChatContent = () => {
         className="hidden"
         onChange={handleVideoSelect}
       />
-      
+
       {!selectedConversation && (
         <div className="flex flex-col w-full h-full justify-center items-center">
           <Image src="/chat.svg" preview={false} alt="No conversation" width={200} height={200} />
@@ -266,9 +272,9 @@ const ChatContent = () => {
               const showAvatar =
                 !isMe && (!previousMessage || previousMessage.senderId !== message.senderId);
               const time = TimeHelper.formatMongoDateToTime(message.createdAt);
-              
+
               const messageType = message.type || 'text';
-              
+
               return (
                 <Flex
                   key={message._id}
@@ -303,7 +309,7 @@ const ChatContent = () => {
                       ) : (
                         <MediaMessage message={message} isMe={isMe} />
                       )}
-                      
+
                       {messageType !== 'text' && message.content && (
                         <Typography.Text className={isMe ? 'text-white mt-2!' : 'mt-2!'}>
                           {message.content}
@@ -319,7 +325,8 @@ const ChatContent = () => {
                       message.status !== 'seen' && (
                         <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
                           {message.status === 'compressing' && 'Đang tối ưu'}
-                          {message.status === 'uploading' && `Đang tải lên ${message.uploadProgress ?? 0}%`}
+                          {message.status === 'uploading' &&
+                            `Đang tải lên ${message.uploadProgress ?? 0}%`}
                           {message.status === 'sending' && 'Đang gửi'}
                           {message.status === 'sent' && 'Đã gửi'}
                           {message.status === 'failed' && 'Gửi thất bại'}
@@ -365,20 +372,30 @@ const ChatContent = () => {
           >
             {isRecording ? (
               <div className="flex-1 px-4 py-2 flex items-center justify-between bg-red-50 rounded-xl mx-2">
-                 <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
-                    <span className="text-red-600 font-medium">{formatRecordingTime(recordingSeconds)}</span>
-                 </div>
-                 <Button type="text" onClick={stopRecording} className="text-indigo-600!">
-                   Gửi
-                 </Button>
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
+                  <span className="text-red-600 font-medium">
+                    {formatRecordingTime(recordingSeconds)}
+                  </span>
+                </div>
+                <Button type="text" onClick={stopRecording} className="text-indigo-600!">
+                  Gửi
+                </Button>
               </div>
             ) : (
               <>
-                <Button type="text" onClick={() => imageInputRef.current?.click()} className="border-none! shadow-none!">
+                <Button
+                  type="text"
+                  onClick={() => imageInputRef.current?.click()}
+                  className="border-none! shadow-none!"
+                >
                   <PictureOutlined size={20} className="text-gray-500 hover:text-indigo-600" />
                 </Button>
-                <Button type="text" onClick={() => videoInputRef.current?.click()} className="border-none! shadow-none!">
+                <Button
+                  type="text"
+                  onClick={() => videoInputRef.current?.click()}
+                  className="border-none! shadow-none!"
+                >
                   <VideoCameraOutlined size={20} className="text-gray-500 hover:text-indigo-600" />
                 </Button>
                 <Input.TextArea
@@ -394,7 +411,11 @@ const ChatContent = () => {
                       const friendParticipant = selectedConversation.participants.find(
                         (participant: any) => participant._id !== user?._id,
                       );
-                      handleSendDirectMessage(friendParticipant?._id, newMessage, selectedConversation._id);
+                      handleSendDirectMessage(
+                        friendParticipant?._id,
+                        newMessage,
+                        selectedConversation._id,
+                      );
 
                       chatContainerRef.current?.scrollTo({
                         top: 100000,
@@ -410,16 +431,20 @@ const ChatContent = () => {
                 <AudioOutlined size={20} className="text-gray-500 hover:text-indigo-600" />
               </Button>
             )}
-            
+
             {!isRecording && newMessage.trim() && (
-              <Button 
-                type="text" 
+              <Button
+                type="text"
                 className="border-none! shadow-none!"
                 onClick={() => {
                   const friendParticipant = selectedConversation.participants.find(
                     (participant: any) => participant._id !== user?._id,
                   );
-                  handleSendDirectMessage(friendParticipant?._id, newMessage, selectedConversation._id);
+                  handleSendDirectMessage(
+                    friendParticipant?._id,
+                    newMessage,
+                    selectedConversation._id,
+                  );
                   scrollToBottom();
                 }}
               >

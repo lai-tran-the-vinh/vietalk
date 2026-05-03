@@ -9,7 +9,11 @@ const router = express.Router();
 
 // Text messages (existing)
 router.post('/direct', verifyFriendship, MessageController.sendDirectMessage);
-router.post('/group', verifyGroupMemberShip, MessageController.sendGroupMessage);
+router.post(
+    '/group',
+    verifyGroupMemberShip,
+    MessageController.sendGroupMessage
+);
 
 // Media message via REST (fallback khi không dùng socket)
 router.post('/media', protectedRoute, MessageController.sendMediaMessage);

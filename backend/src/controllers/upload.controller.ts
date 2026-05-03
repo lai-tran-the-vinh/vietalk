@@ -5,15 +5,17 @@ class UploadController {
     static uploadMedia = async (request: Request, response: Response) => {
         try {
             if (!request.file) {
-                return response.status(400).json({ message: 'Không tìm thấy file để upload.' });
+                return response
+                    .status(400)
+                    .json({ message: 'Không tìm thấy file để upload.' });
             }
 
             const type = request.body.type || 'image';
-            
+
             // Cloudinary: video and audio both use resource_type: 'video'
             let resourceType: 'image' | 'video' | 'raw' | 'auto' = 'auto';
             let folderName = 'vietalk/others';
-            
+
             if (type === 'video') {
                 resourceType = 'video';
                 folderName = 'vietalk/video';
@@ -33,11 +35,15 @@ class UploadController {
                 (error, result) => {
                     if (error) {
                         console.error('Cloudinary upload error:', error);
-                        return response.status(500).json({ message: 'Lỗi tải lên Cloudinary' });
+                        return response
+                            .status(500)
+                            .json({ message: 'Lỗi tải lên Cloudinary' });
                     }
                     if (result) {
                         // Trả về secure_url để frontend nhận được
-                        return response.status(200).json({ url: result.secure_url });
+                        return response
+                            .status(200)
+                            .json({ url: result.secure_url });
                     }
                 }
             );

@@ -125,12 +125,22 @@ class MessageController {
                 });
             }
 
-            const conversation = await ConversationModel.findById(conversationId);
+            const conversation =
+                await ConversationModel.findById(conversationId);
             if (!conversation) {
-                return response.status(404).json({ message: 'Conversation không tồn tại.' });
+                return response
+                    .status(404)
+                    .json({ message: 'Conversation không tồn tại.' });
             }
 
-            const media: MediaPayload = { type, fileUrl, fileName, fileSize, mimeType, duration };
+            const media: MediaPayload = {
+                type,
+                fileUrl,
+                fileName,
+                fileSize,
+                mimeType,
+                duration,
+            };
 
             const message = await MessageService.sendMediaMessage(
                 senderId,

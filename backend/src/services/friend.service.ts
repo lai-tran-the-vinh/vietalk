@@ -72,10 +72,9 @@ class FriendService {
         const requestData = await FriendRequestModel.findById(requestId);
 
         if (!requestData) {
-            throw Object.assign(
-                new Error('Yêu cầu kết bạn không tồn tại.'),
-                { statusCode: 404 }
-            );
+            throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
+                statusCode: 404,
+            });
         }
 
         if (requestData.to.toString() !== userId?.toString()) {
@@ -126,10 +125,9 @@ class FriendService {
         const requestData = await FriendRequestModel.findById(requestId);
 
         if (!requestData) {
-            throw Object.assign(
-                new Error('Yêu cầu kết bạn không tồn tại.'),
-                { statusCode: 404 }
-            );
+            throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
+                statusCode: 404,
+            });
         }
 
         if (requestData.to.toString() !== userId?.toString()) {
@@ -149,10 +147,9 @@ class FriendService {
         const requestData = await FriendRequestModel.findById(requestId);
 
         if (!requestData) {
-            throw Object.assign(
-                new Error('Yêu cầu kết bạn không tồn tại.'),
-                { statusCode: 404 }
-            );
+            throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
+                statusCode: 404,
+            });
         }
 
         if (requestData.from.toString() !== userId?.toString()) {

@@ -73,8 +73,18 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
           />
         ) : (
           <div className="w-200 h-150 bg-gray-200 rounded-xl flex items-center justify-center animate-pulse">
-            <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            <svg
+              className="w-8 h-8 text-gray-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
             </svg>
           </div>
         )}
@@ -164,7 +174,9 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   const isUploading = message.status === 'uploading';
 
   return (
-    <div className={`relative rounded-xl overflow-hidden max-w-280 ${isMe ? 'ml-auto' : 'mr-auto'}`}>
+    <div
+      className={`relative rounded-xl overflow-hidden max-w-280 ${isMe ? 'ml-auto' : 'mr-auto'}`}
+    >
       {src ? (
         <video
           ref={videoRef}
@@ -175,8 +187,18 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
         />
       ) : (
         <div className="w-200 h-150 bg-gray-800 rounded-xl flex items-center justify-center animate-pulse">
-          <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          <svg
+            className="w-8 h-8 text-gray-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+            />
           </svg>
         </div>
       )}
@@ -280,18 +302,23 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
   const waveHeights = Array.from({ length: BARS }, (_, i) => {
     // Tạo pattern sóng âm sinh động
     const base = Math.sin(i * 0.4) * 0.3 + 0.5;
-    const noise = (Math.sin(i * 2.1 + 1.5) * 0.2 + Math.sin(i * 0.9) * 0.15);
+    const noise = Math.sin(i * 2.1 + 1.5) * 0.2 + Math.sin(i * 0.9) * 0.15;
     return Math.max(0.15, Math.min(1, base + noise));
   });
 
   return (
-    <div className={`flex items-center gap-3 min-w-200 max-w-280 w-full ${isMe ? 'ml-auto' : 'mr-auto'}`}>
+    <div
+      className={`flex items-center gap-3 min-w-200 max-w-280 w-full ${isMe ? 'ml-auto' : 'mr-auto'}`}
+    >
       {src && (
         <audio
           ref={audioRef}
           src={src}
           onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime ?? 0)}
-          onEnded={() => { setPlaying(false); setCurrentTime(0); }}
+          onEnded={() => {
+            setPlaying(false);
+            setCurrentTime(0);
+          }}
         />
       )}
 
@@ -329,8 +356,12 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
                 key={i}
                 className={`flex-1 rounded-full transition-all duration-100 ${
                   isActive
-                    ? isMe ? 'bg-indigo-500' : 'bg-gray-800'
-                    : isMe ? 'bg-indigo-100' : 'bg-black/20'
+                    ? isMe
+                      ? 'bg-indigo-500'
+                      : 'bg-gray-800'
+                    : isMe
+                      ? 'bg-indigo-100'
+                      : 'bg-black/20'
                 }`}
                 style={{ height: `${Math.round(h * 100)}%` }}
               />
@@ -346,10 +377,10 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
           {isCompressing
             ? 'Đang tối ưu...'
             : isUploading
-            ? 'Đang gửi...'
-            : playing
-            ? `${formatDuration(Math.round(currentTime))} / ${formatDuration(totalDuration)}`
-            : formatDuration(totalDuration)}
+              ? 'Đang gửi...'
+              : playing
+                ? `${formatDuration(Math.round(currentTime))} / ${formatDuration(totalDuration)}`
+                : formatDuration(totalDuration)}
         </div>
       </div>
     </div>

@@ -55,7 +55,6 @@ const Friend: React.FC = () => {
     </div>
   );
 
-
   if (sentRequests.length > 0) console.log('Sent request:', sentRequests);
 
   return (
@@ -196,7 +195,11 @@ const Friend: React.FC = () => {
                             src={(request.to as Partial<UserInterface>)?.avatarUrl}
                           />
                         }
-                        title={<Typography.Text strong>{(request.to as Partial<UserInterface>)?.displayName}</Typography.Text>}
+                        title={
+                          <Typography.Text strong>
+                            {(request.to as Partial<UserInterface>)?.displayName}
+                          </Typography.Text>
+                        }
                       />
                       <div className="hidden sm:flex gap-10">
                         <Button
@@ -272,7 +275,9 @@ const Friend: React.FC = () => {
                           />
                         }
                         title={
-                          <Typography.Text strong>{(request.from as Partial<UserInterface>)?.displayName}</Typography.Text>
+                          <Typography.Text strong>
+                            {(request.from as Partial<UserInterface>)?.displayName}
+                          </Typography.Text>
                         }
                       />
                       <div className="hidden sm:flex gap-10">

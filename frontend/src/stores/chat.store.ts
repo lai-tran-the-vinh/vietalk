@@ -167,7 +167,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
         if (localMessages.length > 0) {
           // Fallback: đảm bảo type luôn có giá trị khi hiển thị
-          set({ messages: localMessages.reverse().map(m => ({ ...m, type: m.type || 'text' })) });
+          set({ messages: localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })) });
         } else {
           set({ messagesLoading: true });
         }
@@ -381,12 +381,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
           });
           xhr.addEventListener('error', () => reject(new Error('Network error')));
           xhr.open('POST', uploadUrl);
-          
+
           const token = useAuthenticationStore.getState().accessToken;
           if (token) {
             xhr.setRequestHeader('Authorization', `Bearer ${token}`);
           }
-          
+
           xhr.send(formData);
         });
       } catch (_uploadErr) {
@@ -394,9 +394,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         const failedMsg: Partial<IMessage> = { status: 'failed', uploadProgress: undefined };
         await database.messages.update(tempId, failedMsg);
         set((state) => ({
-          messages: state.messages.map((m) =>
-            m._id === tempId ? { ...m, ...failedMsg } : m,
-          ),
+          messages: state.messages.map((m) => (m._id === tempId ? { ...m, ...failedMsg } : m)),
         }));
         return;
       }
@@ -419,9 +417,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       const failedMsg: Partial<IMessage> = { status: 'failed' };
       await database.messages.update(tempId, failedMsg);
       set((state) => ({
-        messages: state.messages.map((m) =>
-          m._id === tempId ? { ...m, status: 'failed' } : m,
-        ),
+        messages: state.messages.map((m) => (m._id === tempId ? { ...m, status: 'failed' } : m)),
       }));
     }
   },

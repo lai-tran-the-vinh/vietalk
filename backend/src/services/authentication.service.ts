@@ -66,7 +66,11 @@ class AuthenticationService {
             expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL),
         });
 
-        return { accessToken, refreshToken, refreshTokenTTL: REFRESH_TOKEN_TTL };
+        return {
+            accessToken,
+            refreshToken,
+            refreshTokenTTL: REFRESH_TOKEN_TTL,
+        };
     };
 
     static signout = async (refreshToken: string) => {

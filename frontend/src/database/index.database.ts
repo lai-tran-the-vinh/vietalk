@@ -111,21 +111,26 @@ export class VietalkDatabase extends Dexie {
     });
 
     // Version 3 – thêm index type cho messages
-    this.version(3).stores({
-      messages: '_id, conversationId, createdAt, type',
-      conversations: '_id, lastMessageAt',
-      users: '_id, username, email',
-      friendRequests: '_id',
-      friends: '_id, username',
-      sessions: '_id, userId, expiresAt',
-    }).upgrade(async (tx) => {
-      // Migration: gán type = 'text' cho tất cả tin nhắn cũ
-      await tx.table('messages').toCollection().modify((msg: any) => {
-        if (!msg.type) {
-          msg.type = 'text';
-        }
+    this.version(3)
+      .stores({
+        messages: '_id, conversationId, createdAt, type',
+        conversations: '_id, lastMessageAt',
+        users: '_id, username, email',
+        friendRequests: '_id',
+        friends: '_id, username',
+        sessions: '_id, userId, expiresAt',
+      })
+      .upgrade(async (tx) => {
+        // Migration: gán type = 'text' cho tất cả tin nhắn cũ
+        await tx
+          .table('messages')
+          .toCollection()
+          .modify((msg: any) => {
+            if (!msg.type) {
+              msg.type = 'text';
+            }
+          });
       });
-    });
   }
 }
 
@@ -137,19 +142,15 @@ const database = new VietalkDatabase();
  */
 export async function migrateLocalMessages(): Promise<void> {
   try {
-    const messagesWithoutType = await database.messages
-      .filter((msg) => !msg.type)
-      .toArray();
+    const messagesWithoutType = await database.messages.filter((msg) => !msg.type).toArray();
 
     if (messagesWithoutType.length === 0) return;
 
     await database.messages.bulkPut(
-      messagesWithoutType.map((msg) => ({ ...msg, type: 'text' as MessageType }))
+      messagesWithoutType.map((msg) => ({ ...msg, type: 'text' as MessageType })),
     );
 
-    console.log(
-      `[VietalkDB] Đã cập nhật ${messagesWithoutType.length} tin nhắn cũ → type: 'text'`
-    );
+    console.log(`[VietalkDB] Đã cập nhật ${messagesWithoutType.length} tin nhắn cũ → type: 'text'`);
   } catch (err) {
     console.error('[VietalkDB] Lỗi migration local messages:', err);
   }

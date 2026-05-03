@@ -131,11 +131,7 @@ class MessageService {
             status: 'sent',
         });
 
-        updateConversationAfterSendMessage(
-            conversation,
-            message,
-            senderId
-        );
+        updateConversationAfterSendMessage(conversation, message, senderId);
 
         await conversation.save();
         return message;

@@ -135,7 +135,9 @@ const runSocket = (server: any) => {
                 if (!conversation) return;
 
                 const lastMessageId = conversation?.lastMessage?._id.toString();
-                const lastMessage = await MessageModel.findById(lastMessageId).lean() as any;
+                const lastMessage = (await MessageModel.findById(
+                    lastMessageId
+                ).lean()) as any;
                 const senderId = lastMessage?.senderId?.toString();
 
                 if (senderId && senderId !== userId) {
@@ -155,18 +157,18 @@ const runSocket = (server: any) => {
                     { new: true }
                 );
 
-                const populatedConversation: any = await ConversationModel.findById(conversationId)
-                    .populate('participants.userId')
-                    .lean();
+                const populatedConversation: any =
+                    await ConversationModel.findById(conversationId)
+                        .populate('participants.userId')
+                        .lean();
 
                 if (!populatedConversation) return;
 
-                populatedConversation.participants = populatedConversation.participants.map(
-                    (p: any) => ({
+                populatedConversation.participants =
+                    populatedConversation.participants.map((p: any) => ({
                         ...p.userId,
                         joinedAt: p.joinedAt,
-                    })
-                );
+                    }));
 
                 if (senderId && senderId !== userId) {
                     io.to(`user_${senderId}`).emit('message_seen', {
@@ -175,7 +177,10 @@ const runSocket = (server: any) => {
                     });
                 }
 
-                io.to(`user_${userId}`).emit('marked_as_read', populatedConversation);
+                io.to(`user_${userId}`).emit(
+                    'marked_as_read',
+                    populatedConversation
+                );
             } catch (error) {
                 console.error(
                     'Có lỗi xảy ra trong quá trình cập nhật tin nhắn chưa đọc:',
