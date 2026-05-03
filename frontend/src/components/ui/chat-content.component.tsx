@@ -241,7 +241,7 @@ const ChatContent = () => {
           <div
             ref={chatContainerRef}
             id="conversation-body"
-            className="flex-1 overflow-y-scroll mt-52 bg-gray-100 p-10 flex flex-col-reverse"
+            className="flex-1 overflow-y-scroll custom-scrollbar mt-52 bg-gray-100 p-10 flex flex-col-reverse"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
             {messages?.slice().reverse().map((message, reversedIndex) => {

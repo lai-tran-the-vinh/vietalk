@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef, useState, useCallback } from 'react';
 import type { IMessage } from '@/database/index.database';
 import { formatDuration, formatFileSize } from '@/helpers/media.utils';
+import { Modal } from 'antd';
+import { FullscreenOutlined } from '@ant-design/icons';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -105,30 +107,48 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
         )}
       </div>
 
-      {lightboxOpen && src && (
-        <div
-          className="fixed inset-0 z-9999 bg-black/90 flex items-center justify-center p-4"
-          onClick={() => setLightboxOpen(false)}
-        >
-          <button
-            className="absolute top-4 right-4 text-white text-2xl w-10 h-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
-            onClick={() => setLightboxOpen(false)}
-          >
-            ✕
-          </button>
+      <Modal
+        open={lightboxOpen}
+        onCancel={() => setLightboxOpen(false)}
+        footer={null}
+        centered
+        width="auto"
+        destroyOnClose
+        className="media-lightbox-modal"
+        styles={{ 
+          body: { padding: 0 },
+          mask: { backgroundColor: 'rgba(0, 0, 0, 0.9)' }
+        }}
+        closeIcon={<div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/30 text-xl transition-colors">✕</div>}
+      >
+        <div id={`img-wrapper-${message._id}`} className="relative group bg-transparent flex items-center justify-center max-w-[95vw]">
           <img
-            src={src}
+            src={src || undefined}
             alt={message.fileName ?? 'Ảnh'}
-            className="max-w-full max-h-full rounded-xl shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
           />
+          <button 
+            onClick={() => {
+              const el = document.getElementById(`img-wrapper-${message._id}`);
+              if (!el) return;
+              if (!document.fullscreenElement) {
+                el.requestFullscreen().catch(() => {});
+              } else {
+                document.exitFullscreen().catch(() => {});
+              }
+            }}
+            className="absolute top-4 left-4 w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+            title="Toàn màn hình"
+          >
+            <FullscreenOutlined className="text-xl" />
+          </button>
           {message.fileName && (
-            <div className="absolute bottom-4 left-0 right-0 text-center text-white/70 text-sm">
+            <div className="absolute bottom-0 left-0 right-0 text-center text-white/90 text-sm bg-linear-to-t from-black/80 to-transparent pt-6 pb-4 rounded-b-xl">
               {message.fileName} {message.fileSize ? `· ${formatFileSize(message.fileSize)}` : ''}
             </div>
           )}
         </div>
-      )}
+      </Modal>
     </>
   );
 };
@@ -180,24 +200,27 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-999 bg-black/95 flex items-center justify-center p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Modal
+      open={true}
+      onCancel={onClose}
+      footer={null}
+      centered
+      width="auto"
+      destroyOnClose
+      className="media-lightbox-modal"
+      styles={{ 
+        body: { padding: 0 },
+        mask: { backgroundColor: 'rgba(0, 0, 0, 0.95)', backdropFilter: 'blur(4px)' }
+      }}
+      closeIcon={<div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/30 text-xl transition-colors">✕</div>}
     >
-      <button
-        className="absolute top-4 right-4 text-white text-2xl w-10 h-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors z-20"
-        onClick={onClose}
-      >
-        ✕
-      </button>
-
       <div 
-        className="relative w-full max-w-4xl max-h-[85vh] flex items-center justify-center group bg-black rounded-xl overflow-hidden shadow-2xl"
+        className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center group bg-black rounded-xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <video
           ref={videoRef}
-          src={src}
+          src={src || undefined}
           autoPlay
           playsInline
           className="w-full max-h-[85vh] outline-none cursor-pointer"
@@ -282,7 +305,7 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

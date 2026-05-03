@@ -77,7 +77,7 @@ const Sidebar = ({ className }: SidebarProps) => {
       </Flex>
 
       {/* Sidebar body */}
-      <Flex vertical className="p-6! overflow-y-auto! flex-1!">
+      <Flex vertical className="p-6! overflow-y-auto! custom-scrollbar flex-1!">
         {loading && conversations.length === 0 ? (
           <div className="flex flex-col gap-20 p-10">
             {[1, 2, 3, 4, 5, 6].map((i) => (
