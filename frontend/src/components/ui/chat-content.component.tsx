@@ -239,9 +239,10 @@ const ChatContent = () => {
             </Flex>
           </Flex>
           <div
+            key={selectedConversation._id}
             ref={chatContainerRef}
             id="conversation-body"
-            className="flex-1 overflow-y-scroll custom-scrollbar mt-52 bg-gray-100 p-10 flex flex-col-reverse"
+            className="flex-1 overflow-y-scroll custom-scrollbar mt-52 bg-gray-100 p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
             {messages?.slice().reverse().map((message, reversedIndex) => {
@@ -332,9 +333,9 @@ const ChatContent = () => {
             })}
             <div ref={cursorRef} className="w-full h-10 border-transparent shrink-0"></div>
             {messagesLoading && messages.length === 0 && (
-              <div className="flex flex-col w-full h-full justify-center items-center mt-auto mb-auto">
+              <div className="absolute inset-0 flex flex-col w-full h-full justify-center items-center bg-gray-100 z-10">
                 <Spin size="large" />
-                <Typography.Text className="text-gray-500!">Đang tải tin nhắn</Typography.Text>
+                <Typography.Text className="text-gray-500! mt-2!">Đang tải tin nhắn</Typography.Text>
               </div>
             )}
           </div>
