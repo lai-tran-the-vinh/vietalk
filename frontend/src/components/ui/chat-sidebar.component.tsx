@@ -136,7 +136,14 @@ const Sidebar = ({ className }: SidebarProps) => {
                     </Flex>
                     <Flex justify="space-between">
                       <Typography.Text className="text-gray-500!">
-                        {conversation.lastMessage?.content || 'Chưa có tin nhắn'}
+                        {(() => {
+                          const msg = conversation.lastMessage;
+                          if (!msg) return 'Chưa có tin nhắn';
+                          if (msg.type === 'image') return 'Hình ảnh';
+                          if (msg.type === 'video') return 'Video';
+                          if (msg.type === 'voice') return 'Tin nhắn thoại';
+                          return msg.content || 'Chưa có tin nhắn';
+                        })()}
                       </Typography.Text>
                       {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
                         <Flex

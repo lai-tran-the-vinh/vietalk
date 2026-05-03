@@ -12,16 +12,23 @@ class UploadController {
             
             // Cloudinary: video and audio both use resource_type: 'video'
             let resourceType: 'image' | 'video' | 'raw' | 'auto' = 'auto';
-            if (type === 'video' || type === 'voice') {
+            let folderName = 'vietalk/others';
+            
+            if (type === 'video') {
                 resourceType = 'video';
+                folderName = 'vietalk/video';
+            } else if (type === 'voice') {
+                resourceType = 'video';
+                folderName = 'vietalk/audio';
             } else if (type === 'image') {
                 resourceType = 'image';
+                folderName = 'vietalk/image';
             }
 
             const uploadStream = cloudinary.uploader.upload_stream(
                 {
                     resource_type: resourceType,
-                    folder: 'vietalk',
+                    folder: folderName,
                 },
                 (error, result) => {
                     if (error) {

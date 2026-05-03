@@ -1,8 +1,3 @@
-/**
- * MediaMessage.tsx
- * Component hiển thị tin nhắn multimedia thông minh theo type
- */
-
 import { memo, useEffect, useRef, useState, useCallback } from 'react';
 import type { IMessage } from '@/database/index.database';
 import { formatDuration, formatFileSize } from '@/helpers/media.utils';
@@ -32,8 +27,6 @@ const UploadProgressBar = ({ progress }: { progress: number }) => (
     </div>
   </div>
 );
-
-// ─── Image Message ─────────────────────────────────────────────────────────────
 
 const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   const [src, setSrc] = useState<string | null>(null);
@@ -68,18 +61,18 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   return (
     <>
       <div
-        className={`relative rounded-xl overflow-hidden cursor-pointer group max-w-[280px] ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        className={`relative rounded-xl overflow-hidden cursor-pointer group max-w-280 ${isMe ? 'ml-auto' : 'mr-auto'}`}
         onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
       >
         {src ? (
           <img
             src={src}
             alt={message.fileName ?? 'Ảnh'}
-            className="w-full h-auto object-cover max-h-[300px] rounded-xl transition-transform duration-200 group-hover:scale-[1.02]"
+            className="w-full h-auto object-cover max-h-300 rounded-xl transition-transform duration-200 group-hover:scale-[1.02]"
             loading="lazy"
           />
         ) : (
-          <div className="w-[200px] h-[150px] bg-gray-200 rounded-xl flex items-center justify-center animate-pulse">
+          <div className="w-200 h-150 bg-gray-200 rounded-xl flex items-center justify-center animate-pulse">
             <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
@@ -102,10 +95,9 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
         )}
       </div>
 
-      {/* Lightbox */}
       {lightboxOpen && src && (
         <div
-          className="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-9999 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setLightboxOpen(false)}
         >
           <button
@@ -130,8 +122,6 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
     </>
   );
 };
-
-// ─── Video Message ─────────────────────────────────────────────────────────────
 
 const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -174,17 +164,17 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   const isUploading = message.status === 'uploading';
 
   return (
-    <div className={`relative rounded-xl overflow-hidden max-w-[280px] ${isMe ? 'ml-auto' : 'mr-auto'}`}>
+    <div className={`relative rounded-xl overflow-hidden max-w-280 ${isMe ? 'ml-auto' : 'mr-auto'}`}>
       {src ? (
         <video
           ref={videoRef}
           src={src}
-          className="w-full h-auto max-h-[300px] rounded-xl"
+          className="w-full h-auto max-h-300 rounded-xl"
           onEnded={() => setPlaying(false)}
           playsInline
         />
       ) : (
-        <div className="w-[200px] h-[150px] bg-gray-800 rounded-xl flex items-center justify-center animate-pulse">
+        <div className="w-200 h-150 bg-gray-800 rounded-xl flex items-center justify-center animate-pulse">
           <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
@@ -242,8 +232,6 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   );
 };
 
-// ─── Voice Message ─────────────────────────────────────────────────────────────
-
 const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const blobUrlRef = useRef<string | null>(null);
@@ -297,7 +285,7 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
   });
 
   return (
-    <div className={`flex items-center gap-3 min-w-[200px] max-w-[280px] w-full ${isMe ? 'ml-auto' : 'mr-auto'}`}>
+    <div className={`flex items-center gap-3 min-w-200 max-w-280 w-full ${isMe ? 'ml-auto' : 'mr-auto'}`}>
       {src && (
         <audio
           ref={audioRef}
@@ -311,9 +299,9 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
       <button
         onClick={togglePlay}
         disabled={!src || isCompressing || isUploading}
-        className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all ${
           isMe
-            ? 'bg-white/20 hover:bg-white/30 text-white'
+            ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-600'
             : 'bg-black/10 hover:bg-black/20 text-gray-800'
         } disabled:opacity-50`}
       >
@@ -333,7 +321,7 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
       {/* Waveform + Progress */}
       <div className="flex-1 flex flex-col gap-1">
         {/* Waveform bars */}
-        <div className="flex items-center gap-[2px] h-8">
+        <div className="flex items-center gap-2 h-8">
           {waveHeights.map((h, i) => {
             const isActive = (i / BARS) * 100 <= progress;
             return (
@@ -341,8 +329,8 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
                 key={i}
                 className={`flex-1 rounded-full transition-all duration-100 ${
                   isActive
-                    ? isMe ? 'bg-white' : 'bg-gray-800'
-                    : isMe ? 'bg-white/30' : 'bg-black/20'
+                    ? isMe ? 'bg-indigo-500' : 'bg-gray-800'
+                    : isMe ? 'bg-indigo-100' : 'bg-black/20'
                 }`}
                 style={{ height: `${Math.round(h * 100)}%` }}
               />
@@ -354,7 +342,7 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
         {isUploading && <UploadProgressBar progress={message.uploadProgress ?? 0} />}
 
         {/* Duration */}
-        <div className={`text-[10px] ${isMe ? 'text-white/70' : 'text-gray-500'}`}>
+        <div className={`text-[10px] ${isMe ? 'text-indigo-600' : 'text-gray-500'}`}>
           {isCompressing
             ? 'Đang tối ưu...'
             : isUploading

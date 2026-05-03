@@ -11,6 +11,7 @@ interface LastMessageInterface {
   _id: string;
   senderId: string;
   content: string;
+  type?: 'text' | 'image' | 'video' | 'voice';
   createdAt: Date;
 }
 

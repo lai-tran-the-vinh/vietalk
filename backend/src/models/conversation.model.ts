@@ -37,6 +37,7 @@ const lastMessageSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
         },
+        type: { type: String, default: 'text' },
         createdAt: { type: Date, default: null },
     },
     { _id: false }
