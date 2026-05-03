@@ -20,8 +20,7 @@ const ACCEPT_IMAGE = 'image/jpeg,image/png,image/gif,image/webp,image/bmp';
 const ACCEPT_VIDEO = 'video/mp4,video/webm,video/ogg,video/quicktime';
 
 const ChatContent = () => {
-  // Chiều cao đoạn tin nhắn trước khi tải thêm tin nhắn cũ
-  const prevScrollHeightRef = useRef<number>(0);
+  const bottomRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const hasMore = useChatStore((store) => store.hasMore);
   const messages = useChatStore((store) => store.messages);
@@ -47,18 +46,7 @@ const ChatContent = () => {
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => {
-    const container = chatContainerRef.current;
-    if (!container || messages.length === 0) return;
-    const scrollDiff = container.scrollHeight - prevScrollHeightRef.current;
-    const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 200;
-    if (scrollDiff > 0 && !isAtBottom) {
-      container.scrollTop += scrollDiff;
-    } else if (isAtBottom || prevScrollHeightRef.current === 0) {
-      container.scrollTo({ top: 1000000 });
-    }
-    prevScrollHeightRef.current = container.scrollHeight;
-  }, [messages]);
+
 
   // Config IntersectionObserver for lazy loading
   useEffect(() => {
@@ -86,7 +74,9 @@ const ChatContent = () => {
   }, [selectedConversation, user]);
 
   const scrollToBottom = useCallback(() => {
-    chatContainerRef.current?.scrollTo({ top: 1000000 });
+    setTimeout(() => {
+      bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    }, 10);
   }, []);
 
   const handleImageSelect = useCallback(
@@ -251,19 +241,11 @@ const ChatContent = () => {
           <div
             ref={chatContainerRef}
             id="conversation-body"
-            style={{
-              overflowAnchor: 'none',
-            }}
-            className="flex-1 overflow-y-scroll mt-52 bg-gray-100 p-10"
+            className="flex-1 overflow-y-scroll mt-52 bg-gray-100 p-10 flex flex-col-reverse"
           >
-            <div ref={cursorRef} className="w-full h-100 border-gray-100"></div>
-            {messagesLoading && messages.length === 0 && (
-              <div className="flex flex-col w-full h-full justify-center items-center">
-                <Spin size="large" />
-                <Typography.Text className="text-gray-500!">Đang tải tin nhắn</Typography.Text>
-              </div>
-            )}
-            {messages?.map((message, index) => {
+            <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
+            {messages?.slice().reverse().map((message, reversedIndex) => {
+              const index = messages.length - 1 - reversedIndex;
               const sender = selectedConversation?.participants.find(
                 (participant: ParticipantInterface) => participant._id === message.senderId,
               );
@@ -348,6 +330,13 @@ const ChatContent = () => {
                 </Flex>
               );
             })}
+            <div ref={cursorRef} className="w-full h-10 border-transparent shrink-0"></div>
+            {messagesLoading && messages.length === 0 && (
+              <div className="flex flex-col w-full h-full justify-center items-center mt-auto mb-auto">
+                <Spin size="large" />
+                <Typography.Text className="text-gray-500!">Đang tải tin nhắn</Typography.Text>
+              </div>
+            )}
           </div>
 
           <Modal
@@ -417,9 +406,7 @@ const ChatContent = () => {
                         selectedConversation._id,
                       );
 
-                      chatContainerRef.current?.scrollTo({
-                        top: 100000,
-                      });
+                      scrollToBottom();
                     }
                   }}
                 />

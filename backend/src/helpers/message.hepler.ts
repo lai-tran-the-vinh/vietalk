@@ -12,6 +12,7 @@ const updateConversationAfterSendMessage = (
         lastMessage: {
             _id: message._id,
             content: message.content,
+            type: message.type,
             senderId,
             createdAt: message.createdAt,
         },

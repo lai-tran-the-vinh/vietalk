@@ -133,11 +133,164 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   );
 };
 
+const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: () => void, fileName?: string }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const togglePlay = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      setCurrentTime(videoRef.current.currentTime);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (videoRef.current) {
+      setDuration(videoRef.current.duration);
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const time = Number(e.target.value);
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+      setCurrentTime(time);
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-999 bg-black/95 flex items-center justify-center p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <button
+        className="absolute top-4 right-4 text-white text-2xl w-10 h-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors z-20"
+        onClick={onClose}
+      >
+        ✕
+      </button>
+
+      <div 
+        className="relative w-full max-w-4xl max-h-[85vh] flex items-center justify-center group bg-black rounded-xl overflow-hidden shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <video
+          ref={videoRef}
+          src={src}
+          autoPlay
+          playsInline
+          className="w-full max-h-[85vh] outline-none cursor-pointer"
+          onClick={togglePlay}
+          onTimeUpdate={handleTimeUpdate}
+          onLoadedMetadata={handleLoadedMetadata}
+          onEnded={() => setIsPlaying(false)}
+        />
+
+        {/* Custom Controls Overlay */}
+        <div className="absolute bottom-0 left-0 right-0 pt-16 pb-4 px-6 bg-linear-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col gap-3">
+          
+          {/* Progress Bar */}
+          <div className="relative w-full h-1.5 bg-white/30 rounded-full cursor-pointer group/progress">
+            <input
+              type="range"
+              min={0}
+              max={duration || 100}
+              step={0.1}
+              value={currentTime}
+              onChange={handleSeek}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+            />
+            <div 
+              className="absolute top-0 left-0 h-full bg-indigo-500 rounded-full pointer-events-none group-hover/progress:bg-indigo-400 transition-colors"
+              style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+            >
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3.5 h-3.5 bg-white rounded-full shadow scale-0 group-hover/progress:scale-100 transition-transform" />
+            </div>
+          </div>
+
+          {/* Controls row */}
+          <div className="flex items-center justify-between mt-1">
+            <div className="flex items-center gap-4">
+              {/* Play/Pause Button */}
+              <button 
+                onClick={togglePlay}
+                className="text-white hover:text-indigo-400 transition-colors flex items-center justify-center w-8 h-8"
+              >
+                {isPlaying ? (
+                  <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                  </svg>
+                ) : (
+                  <svg className="w-8 h-8 ml-1" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                )}
+              </button>
+
+              {/* Time display */}
+              <div className="text-white/90 text-sm font-medium tabular-nums tracking-wide">
+                {formatDuration(Math.floor(currentTime))} <span className="text-white/50 mx-1">/</span> {formatDuration(Math.floor(duration))}
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              {fileName && (
+                <div className="text-white/70 text-sm truncate max-w-200 hidden sm:block">
+                  {fileName}
+                </div>
+              )}
+              {/* Fullscreen button */}
+              <button 
+                onClick={() => {
+                  const el = videoRef.current;
+                  if (!el) return;
+                  if (!document.fullscreenElement) {
+                    el.requestFullscreen().catch(() => {});
+                  } else {
+                    document.exitFullscreen().catch(() => {});
+                  }
+                }}
+                className="text-white/80 hover:text-white transition-colors"
+                title="Toàn màn hình"
+              >
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const blobUrlRef = useRef<string | null>(null);
   const [src, setSrc] = useState<string | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     let url: string | null = null;
@@ -158,99 +311,80 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
     };
   }, [message.fileBlob, message.fileUrl]);
 
-  const togglePlay = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (playing) {
-      video.pause();
-      setPlaying(false);
-    } else {
-      video.play();
-      setPlaying(true);
-    }
-  }, [playing]);
-
   const isCompressing = message.status === 'compressing';
   const isUploading = message.status === 'uploading';
 
   return (
-    <div
-      className={`relative rounded-xl overflow-hidden max-w-280 ${isMe ? 'ml-auto' : 'mr-auto'}`}
-    >
-      {src ? (
-        <video
-          ref={videoRef}
-          src={src}
-          className="w-full h-auto max-h-300 rounded-xl"
-          onEnded={() => setPlaying(false)}
-          playsInline
-        />
-      ) : (
-        <div className="w-200 h-150 bg-gray-800 rounded-xl flex items-center justify-center animate-pulse">
-          <svg
-            className="w-8 h-8 text-gray-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+    <>
+      <div
+        className={`relative rounded-xl overflow-hidden max-w-320 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
+      >
+        {src ? (
+          <>
+            <video
+              ref={videoRef}
+              src={src}
+              className="w-full h-auto max-h-300 rounded-xl outline-none"
+              playsInline
             />
-          </svg>
-        </div>
-      )}
-
-      {/* Play button overlay */}
-      {src && !playing && !isCompressing && !isUploading && (
-        <button
-          className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors"
-          onClick={togglePlay}
-        >
-          <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
-            <svg className="w-6 h-6 text-gray-800 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z" />
+            {/* Play button overlay */}
+            <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+              <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-110">
+                <svg className="w-6 h-6 text-gray-800 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </div>
+            </div>
+            {/* Duration badge */}
+            {message.duration && (
+              <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full z-10">
+                {formatDuration(message.duration)}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="w-200 h-150 bg-gray-800 rounded-xl flex items-center justify-center animate-pulse">
+            <svg
+              className="w-8 h-8 text-gray-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+              />
             </svg>
           </div>
-        </button>
-      )}
+        )}
 
-      {/* Pause button */}
-      {src && playing && (
-        <button
-          className="absolute bottom-2 left-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center"
-          onClick={togglePlay}
-        >
-          <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-          </svg>
-        </button>
-      )}
+        {/* Compressing overlay */}
+        {isCompressing && (
+          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl z-10 pointer-events-none">
+            <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
+            <span className="text-white text-xs">Đang tối ưu...</span>
+          </div>
+        )}
 
-      {/* Duration badge */}
-      {message.duration && !playing && (
-        <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
-          {formatDuration(message.duration)}
-        </div>
-      )}
+        {/* Upload progress */}
+        {isUploading && (
+          <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 rounded-b-xl z-10 pointer-events-none">
+            <UploadProgressBar progress={message.uploadProgress ?? 0} />
+          </div>
+        )}
+      </div>
 
-      {/* Compressing overlay */}
-      {isCompressing && (
-        <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl">
-          <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
-          <span className="text-white text-xs">Đang tối ưu...</span>
-        </div>
+      {lightboxOpen && src && (
+        <CustomVideoPlayer 
+          src={src} 
+          onClose={() => setLightboxOpen(false)} 
+          fileName={message.fileName} 
+        />
       )}
-
-      {/* Upload progress */}
-      {isUploading && (
-        <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 rounded-b-xl">
-          <UploadProgressBar progress={message.uploadProgress ?? 0} />
-        </div>
-      )}
-    </div>
+    </>
   );
 };
 
