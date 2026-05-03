@@ -33,6 +33,7 @@ const UploadProgressBar = ({ progress }: { progress: number }) => (
 const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   const [src, setSrc] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
   const blobUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -63,32 +64,24 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   return (
     <>
       <div
-        className={`relative rounded-xl overflow-hidden cursor-pointer group max-w-280 ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        className={`relative rounded-xl overflow-hidden cursor-pointer group max-w-280 min-w-150 min-h-150 bg-gray-100 ${isMe ? 'ml-auto' : 'mr-auto'}`}
         onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
       >
         {src ? (
-          <img
-            src={src}
-            alt={message.fileName ?? 'Ảnh'}
-            className="w-full h-auto object-cover max-h-300 rounded-xl transition-transform duration-200 group-hover:scale-[1.02]"
-            loading="lazy"
-          />
+          <>
+            {!isLoaded && (
+              <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />
+            )}
+            <img
+              src={src || undefined}
+              alt={message.fileName ?? 'Ảnh'}
+              onLoad={() => setIsLoaded(true)}
+              className={`w-full h-auto object-cover max-h-300 rounded-xl transition-all duration-200 group-hover:scale-[1.02] relative z-10 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+              loading="lazy"
+            />
+          </>
         ) : (
-          <div className="w-200 h-150 bg-gray-200 rounded-xl flex items-center justify-center animate-pulse">
-            <svg
-              className="w-8 h-8 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-          </div>
+          <div className="w-200 h-150 bg-gray-200 rounded-xl animate-pulse" />
         )}
 
         {/* Overlay khi compressing */}
@@ -314,6 +307,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   const blobUrlRef = useRef<string | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     let url: string | null = null;
@@ -340,19 +334,23 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   return (
     <>
       <div
-        className={`relative rounded-xl overflow-hidden max-w-320 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        className={`relative rounded-xl overflow-hidden max-w-320 min-w-150 min-h-150 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
         onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
       >
         {src ? (
           <>
+            {!isLoaded && (
+              <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />
+            )}
             <video
               ref={videoRef}
-              src={src}
-              className="w-full h-auto max-h-300 rounded-xl outline-none"
+              src={src || undefined}
+              onLoadedData={() => setIsLoaded(true)}
+              className={`w-full h-auto max-h-300 rounded-xl outline-none relative z-10 transition-opacity duration-200 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
               playsInline
             />
             {/* Play button overlay */}
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+            <div className={`absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-all z-20 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
               <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-110">
                 <svg className="w-6 h-6 text-gray-800 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M8 5v14l11-7z" />
@@ -360,28 +358,14 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
               </div>
             </div>
             {/* Duration badge */}
-            {message.duration && (
-              <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full z-10">
+            {message.duration && isLoaded && (
+              <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full z-20">
                 {formatDuration(message.duration)}
               </div>
             )}
           </>
         ) : (
-          <div className="w-200 h-150 bg-gray-800 rounded-xl flex items-center justify-center animate-pulse">
-            <svg
-              className="w-8 h-8 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-              />
-            </svg>
-          </div>
+          <div className="w-200 h-150 bg-gray-200 rounded-xl animate-pulse" />
         )}
 
         {/* Compressing overlay */}
