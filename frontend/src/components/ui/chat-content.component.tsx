@@ -1,20 +1,13 @@
-const { Content } = Layout;
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { useEffect, useRef, memo, useState, useMemo, useCallback } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { FileVideoCamera, Image as LucideImage, Mic, SendHorizontal } from 'lucide-react'
-import {
-  ArrowLeftOutlined,
-} from '@ant-design/icons';
+import { ArrowLeftOutlined } from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
-import { Layout, Input, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
+import { Layout, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
-
-const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL ?? '/api/upload';
-const ACCEPT_IMAGE = 'image/jpeg,image/png,image/gif,image/webp,image/bmp';
-const ACCEPT_VIDEO = 'video/mp4,video/webm,video/ogg,video/quicktime';
+import ChatInput from './chat-input.component';
 
 const ChatContent = () => {
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -23,25 +16,12 @@ const ChatContent = () => {
   const messages = useChatStore((store) => store.messages);
   const user = useAuthenticationStore((store) => store.user);
   const nextCursor = useChatStore((store) => store.nextCursor);
-  const newMessage = useChatStore((store) => store.newMessage);
-  const setNewMessage = useChatStore((store) => store.setNewMessage);
   const messagesLoading = useChatStore((store) => store.messagesLoading);
   const [viewMessageDetail, setViewMessageDetail] = useState<boolean>(false);
   const selectedConversation = useChatStore((store) => store.selectedConversation);
   const getConversationMessages = useChatStore((store) => store.getConversationMessages);
   const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
-  const handleSendDirectMessage = useChatStore((store) => store.handleSendDirectMessage);
-  const handleSendMedia = useChatStore((store) => store.handleSendMedia);
   const chatContainerRef = useRef<HTMLDivElement>(null);
-
-  // Voice recording state
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Config IntersectionObserver for lazy loading
   useEffect(() => {
@@ -74,130 +54,10 @@ const ChatContent = () => {
     }, 10);
   }, []);
 
-  const handleImageSelect = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      e.target.value = '';
-
-      const recipientId = selectedConversation?.participants.find(
-        (p: any) => p._id !== user?._id,
-      )?._id;
-
-      if (!recipientId) return;
-
-      await handleSendMedia({
-        file,
-        type: 'image',
-        uploadUrl: UPLOAD_URL,
-        conversationId: selectedConversation._id,
-        recipientId,
-      });
-      scrollToBottom();
-    },
-    [selectedConversation, user, handleSendMedia, scrollToBottom],
-  );
-
-  const handleVideoSelect = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      e.target.value = '';
-
-      const recipientId = selectedConversation?.participants.find(
-        (p: any) => p._id !== user?._id,
-      )?._id;
-
-      if (!recipientId) return;
-
-      await handleSendMedia({
-        file,
-        type: 'video',
-        uploadUrl: UPLOAD_URL,
-        conversationId: selectedConversation._id,
-        recipientId,
-      });
-      scrollToBottom();
-    },
-    [selectedConversation, user, handleSendMedia, scrollToBottom],
-  );
-
-  const startRecording = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-      audioChunksRef.current = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) audioChunksRef.current.push(e.data);
-      };
-
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const file = new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' });
-
-        const recipientId = selectedConversation?.participants.find(
-          (p: any) => p._id !== user?._id,
-        )?._id;
-
-        if (!recipientId) return;
-
-        await handleSendMedia({
-          file,
-          type: 'voice',
-          uploadUrl: UPLOAD_URL,
-          conversationId: selectedConversation._id,
-          recipientId,
-        });
-        scrollToBottom();
-      };
-
-      recorder.start(100);
-      mediaRecorderRef.current = recorder;
-      setIsRecording(true);
-      setRecordingSeconds(0);
-
-      recordingTimerRef.current = setInterval(() => {
-        setRecordingSeconds((s) => s + 1);
-      }, 1000);
-    } catch (err) {
-      console.error('Không thể bật microphone:', err);
-    }
-  }, [selectedConversation, user, handleSendMedia, scrollToBottom]);
-
-  const stopRecording = useCallback(() => {
-    mediaRecorderRef.current?.stop();
-    if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
-    setIsRecording(false);
-    setRecordingSeconds(0);
-  }, []);
-
-  const formatRecordingTime = (s: number) => {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    return `${m}:${sec.toString().padStart(2, '0')}`;
-  };
-
   return (
-    <Content
+    <Layout.Content
       className={`h-svh! bg-white! flex-1! ${!selectedConversation ? 'hidden! md:block!' : 'block!'}`}
     >
-      <input
-        ref={imageInputRef}
-        type="file"
-        accept={ACCEPT_IMAGE}
-        className="hidden"
-        onChange={handleImageSelect}
-      />
-      <input
-        ref={videoInputRef}
-        type="file"
-        accept={ACCEPT_VIDEO}
-        className="hidden"
-        onChange={handleVideoSelect}
-      />
-
       {!selectedConversation && (
         <div className="flex flex-col w-full h-full justify-center items-center">
           <Image src="/chat.svg" preview={false} alt="No conversation" width={200} height={200} />
@@ -368,104 +228,13 @@ const ChatContent = () => {
             Alo
           </Modal>
 
-          {/* 2. Vùng nhập liệu (Cố định ở đáy) */}
-          {/* 2. Vùng nhập liệu (Cố định ở đáy) */}
-          <Flex
-            vertical
-            id="conversation-footer"
-            className="border-t! border-gray-200! bg-white!"
-          >
-            {/* Top Row: Media Buttons */}
-            {!isRecording && (
-              <Flex align="center" gap="medium" className="p-4! border-b! border-gray-200!">
-                <Button
-                  type="text"
-                  onClick={() => imageInputRef.current?.click()}
-                  className="border-none! shadow-none! px-2!"
-                >
-                  <LucideImage strokeWidth={1.75} className='text-gray-700!' />
-                </Button>
-                <Button
-                  type="text"
-                  onClick={() => videoInputRef.current?.click()}
-                  className="border-none! shadow-none! px-2!"
-                >
-                  <FileVideoCamera strokeWidth={1.75} className='text-gray-700!' />
-                </Button>
-                <Button
-                  type="text"
-                  onClick={startRecording}
-                  className="border-none! shadow-none! px-2!"
-                >
-                  <Mic strokeWidth={1.75} className='text-gray-700!' />
-                </Button>
-              </Flex>
-            )}
-
-            {/* Bottom Row: Text Input & Send Button */}
-            <Flex align="end" className="w-full! border-t! border-gray-100!">
-              {isRecording ? (
-                <div className="flex-1 px-4 py-2 flex items-center justify-between bg-red-50 mx-2 my-2 rounded-lg">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
-                    <span className="text-red-600 font-medium">
-                      {formatRecordingTime(recordingSeconds)}
-                    </span>
-                  </div>
-                  <Button type="text" onClick={stopRecording} className="text-indigo-600! font-medium!">
-                    Gửi
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <Input
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder={`Nhập tin nhắn tới ${friend?.displayName || 'Người dùng'}`}
-                    className="border-none! focus:ring-0! bg-transparent! text-[15px]! font-normal! flex-1! h-46! px-8! flex! items-center!"
-                    onPressEnter={(e) => {
-                      if (!e.shiftKey) {
-                        e.preventDefault();
-                        if (!newMessage.trim()) return;
-                        const friendParticipant = selectedConversation.participants.find(
-                          (participant: any) => participant._id !== user?._id,
-                        );
-                        handleSendDirectMessage(
-                          friendParticipant?._id,
-                          newMessage,
-                          selectedConversation._id,
-                        );
-                        scrollToBottom();
-                      }
-                    }}
-                  />
-
-                  <Button
-                    type="text"
-                    disabled={newMessage.trim() === ''}
-                    icon={<SendHorizontal strokeWidth={1.75} fill='var(--color-primary)' className='text-primary!' />}
-                    className={`shrink-0 h-full! px-4! font-bold! text-[14px]!`}
-                    onClick={() => {
-                      if (!newMessage.trim()) return;
-                      const friendParticipant = selectedConversation.participants.find(
-                        (participant: any) => participant._id !== user?._id,
-                      );
-                      handleSendDirectMessage(
-                        friendParticipant?._id,
-                        newMessage,
-                        selectedConversation._id,
-                      );
-                      scrollToBottom();
-                    }}
-                  >
-                  </Button>
-                </>
-              )}
-            </Flex>
-          </Flex>
+          <ChatInput 
+            selectedConversation={selectedConversation} 
+            scrollToBottom={scrollToBottom} 
+          />
         </Flex>
       ) : null}
-    </Content>
+    </Layout.Content>
   );
 };
 
