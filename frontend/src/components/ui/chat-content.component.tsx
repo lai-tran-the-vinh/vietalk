@@ -8,6 +8,7 @@ import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
+import { Ellipsis, Phone, Search, Video } from 'lucide-react';
 
 const ChatContent = () => {
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -74,6 +75,7 @@ const ChatContent = () => {
         <Flex id="conversation-container" vertical className="h-svh relative!">
           <Flex
             align="center"
+            justify='space-between'
             id="conversation-header"
             className="absolute px-10! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-52 z-10!"
           >
@@ -92,6 +94,23 @@ const ChatContent = () => {
                   ? 'Đang hoạt động'
                   : `Truy cập ${TimeHelper.formatMongoDateToVNTime(friend?.lastOnlineAt)}`}
               </Typography.Text>
+            </Flex>
+            <Flex gap={2}>
+              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
+                <Phone strokeWidth='1.75' />
+              </div>
+
+              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
+                <Video strokeWidth='1.75' />
+              </div>
+
+              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
+                <Search strokeWidth='1.75' />
+              </div>
+
+              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
+                <Ellipsis strokeWidth='1.75' />
+              </div>
             </Flex>
           </Flex>
           <div
@@ -245,9 +264,9 @@ const ChatContent = () => {
             Alo
           </Modal>
 
-          <ChatInput 
-            selectedConversation={selectedConversation} 
-            scrollToBottom={scrollToBottom} 
+          <ChatInput
+            selectedConversation={selectedConversation}
+            scrollToBottom={scrollToBottom}
           />
         </Flex>
       ) : null}
