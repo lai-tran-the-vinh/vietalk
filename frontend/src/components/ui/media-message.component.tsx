@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import type { IMessage } from '@/database/index.database';
 import { formatDuration, formatFileSize } from '@/helpers/media.utils';
 import { Modal } from 'antd';
-import { FullscreenOutlined } from '@ant-design/icons';
+import { CloseOutlined, FullscreenOutlined } from '@ant-design/icons';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -77,6 +77,9 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
               alt={message.fileName ?? 'Ảnh'}
               onLoad={() => setIsLoaded(true)}
               className={`w-full h-auto object-cover max-h-300 rounded-xl transition-all duration-200 group-hover:scale-[1.02] relative z-10 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+              loading="lazy"
+              decoding="async"
+              fetchPriority="high"
             />
           </>
         ) : (
@@ -105,13 +108,12 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
         footer={null}
         centered
         width="auto"
-        destroyOnClose
         className="media-lightbox-modal"
-        styles={{ 
+        styles={{
           body: { padding: 0 },
           mask: { backgroundColor: 'rgba(0, 0, 0, 0.9)' }
         }}
-        closeIcon={<div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/30 text-xl transition-colors">✕</div>}
+        closeIcon={<CloseOutlined />}
       >
         <div id={`img-wrapper-${message._id}`} className="relative group bg-transparent flex items-center justify-center max-w-[95vw]">
           <img
@@ -119,14 +121,14 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
             alt={message.fileName ?? 'Ảnh'}
             className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
           />
-          <button 
+          <button
             onClick={() => {
               const el = document.getElementById(`img-wrapper-${message._id}`);
               if (!el) return;
               if (!document.fullscreenElement) {
-                el.requestFullscreen().catch(() => {});
+                el.requestFullscreen().catch(() => { });
               } else {
-                document.exitFullscreen().catch(() => {});
+                document.exitFullscreen().catch(() => { });
               }
             }}
             className="absolute top-4 left-4 w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
@@ -200,13 +202,13 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
       width="auto"
       destroyOnClose
       className="media-lightbox-modal"
-      styles={{ 
+      styles={{
         body: { padding: 0 },
         mask: { backgroundColor: 'rgba(0, 0, 0, 0.95)', backdropFilter: 'blur(4px)' }
       }}
       closeIcon={<div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/30 text-xl transition-colors">✕</div>}
     >
-      <div 
+      <div
         className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center group bg-black rounded-xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -225,7 +227,7 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
 
         {/* Custom Controls Overlay */}
         <div className="absolute bottom-0 left-0 right-0 pt-16 pb-4 px-6 bg-linear-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col gap-3">
-          
+
           {/* Progress Bar */}
           <div className="relative w-full h-1.5 bg-white/30 rounded-full cursor-pointer group/progress">
             <input
@@ -237,7 +239,7 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
               onChange={handleSeek}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />
-            <div 
+            <div
               className="absolute top-0 left-0 h-full bg-indigo-500 rounded-full pointer-events-none group-hover/progress:bg-indigo-400 transition-colors"
               style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
             >
@@ -249,7 +251,7 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
           <div className="flex items-center justify-between mt-1">
             <div className="flex items-center gap-4">
               {/* Play/Pause Button */}
-              <button 
+              <button
                 onClick={togglePlay}
                 className="text-white hover:text-indigo-400 transition-colors flex items-center justify-center w-8 h-8"
               >
@@ -269,7 +271,7 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
                 {formatDuration(Math.floor(currentTime))} <span className="text-white/50 mx-1">/</span> {formatDuration(Math.floor(duration))}
               </div>
             </div>
-            
+
             <div className="flex items-center gap-4">
               {fileName && (
                 <div className="text-white/70 text-sm truncate max-w-200 hidden sm:block">
@@ -277,14 +279,14 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
                 </div>
               )}
               {/* Fullscreen button */}
-              <button 
+              <button
                 onClick={() => {
                   const el = videoRef.current;
                   if (!el) return;
                   if (!document.fullscreenElement) {
-                    el.requestFullscreen().catch(() => {});
+                    el.requestFullscreen().catch(() => { });
                   } else {
-                    document.exitFullscreen().catch(() => {});
+                    document.exitFullscreen().catch(() => { });
                   }
                 }}
                 className="text-white/80 hover:text-white transition-colors"
@@ -347,7 +349,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
             {!isLoaded && (
               <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />
             )}
-            
+
             {posterUrl && (
               <img src={posterUrl} className="hidden" onLoad={() => setIsLoaded(true)} alt="poster-preload" />
             )}
@@ -397,10 +399,10 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
       </div>
 
       {lightboxOpen && src && (
-        <CustomVideoPlayer 
-          src={src} 
-          onClose={() => setLightboxOpen(false)} 
-          fileName={message.fileName} 
+        <CustomVideoPlayer
+          src={src}
+          onClose={() => setLightboxOpen(false)}
+          fileName={message.fileName}
         />
       )}
     </>
@@ -479,11 +481,10 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
       <button
         onClick={togglePlay}
         disabled={!src || isCompressing || isUploading}
-        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all ${
-          isMe
-            ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-600'
-            : 'bg-black/10 hover:bg-black/20 text-gray-800'
-        } disabled:opacity-50`}
+        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all ${isMe
+          ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-600'
+          : 'bg-black/10 hover:bg-black/20 text-gray-800'
+          } disabled:opacity-50`}
       >
         {isCompressing || isUploading ? (
           <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -507,15 +508,14 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
             return (
               <div
                 key={i}
-                className={`flex-1 rounded-full transition-all duration-100 ${
-                  isActive
-                    ? isMe
-                      ? 'bg-indigo-500'
-                      : 'bg-gray-800'
-                    : isMe
-                      ? 'bg-indigo-100'
-                      : 'bg-black/20'
-                }`}
+                className={`flex-1 rounded-full transition-all duration-100 ${isActive
+                  ? isMe
+                    ? 'bg-indigo-500'
+                    : 'bg-gray-800'
+                  : isMe
+                    ? 'bg-indigo-100'
+                    : 'bg-black/20'
+                  }`}
                 style={{ height: `${Math.round(h * 100)}%` }}
               />
             );

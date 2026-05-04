@@ -12,10 +12,6 @@
   --color-primary: #007e6e;
 }
 
-body {
-  font-family: 'SF Pro Display', sans-serif;
-}
-
 /* Custom auto-hide scrollbar (Zalo style) */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
