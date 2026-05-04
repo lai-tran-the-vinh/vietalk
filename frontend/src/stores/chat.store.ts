@@ -207,9 +207,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const currentUser = useAuthenticationStore.getState().user;
     const tempId = crypto.randomUUID();
     const socket = getSocket();
-    if (!get().newMessage.trim() || !get().selectedConversation?._id) return;
-
-    set({ newMessage: '' });
+    if (!content.trim() || !conversationId) return;
 
     const tempMessage: IMessage = {
       _id: tempId,

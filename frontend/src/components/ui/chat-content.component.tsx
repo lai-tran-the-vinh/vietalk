@@ -140,14 +140,14 @@ const ChatContent = () => {
 
                     <Flex
                       vertical
-                      className={`my-6! max-w-[70%]! rounded-xl! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/12!'} `}
+                      className={`my-6! max-w-[70%]! rounded-xl! ${isMe ? 'self-end!' : 'self-start!'} `}
                     >
                       <Flex
                         vertical
-                        className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-xl! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-white!' : ''} ${isMedia ? 'p-0!' : 'p-10!'}`}
+                        className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-xl! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-primary! text-white! border-none!' : 'bg-white!'} ${isMedia ? 'p-0!' : 'p-10!'}`}
                       >
                         {messageType === 'text' ? (
-                          <Typography.Text className={isMe ? 'text-white' : ''}>
+                          <Typography.Text className={isMe ? 'text-white!' : ''}>
                             {message.content}
                           </Typography.Text>
                         ) : (
@@ -155,13 +155,13 @@ const ChatContent = () => {
                         )}
 
                         {messageType !== 'text' && message.content && (
-                          <Typography.Text className={`${isMe ? 'text-white' : ''} ${isMedia ? 'px-10! pt-2!' : 'mt-2!'}`}>
+                          <Typography.Text className={`${isMe ? 'text-white!' : ''} ${isMedia ? 'px-10! pt-2!' : 'mt-2!'}`}>
                             {message.content}
                           </Typography.Text>
                         )}
 
                         {!isMediaNoText && (
-                          <Typography.Text className={`text-xs! text-gray-500! mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}>
+                          <Typography.Text className={`text-xs! ${isMe ? 'text-white/70!' : 'text-gray-500!'} mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}>
                             {time}
                           </Typography.Text>
                         )}
