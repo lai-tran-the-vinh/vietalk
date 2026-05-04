@@ -1,17 +1,13 @@
-import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { Image, Modal } from 'antd';
+import { formatDuration } from '@/helpers/media.utils';
 import type { IMessage } from '@/database/index.database';
-import { formatDuration, formatFileSize } from '@/helpers/media.utils';
-import { Modal } from 'antd';
-import { CloseOutlined, FullscreenOutlined } from '@ant-design/icons';
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { CloseOutlined } from '@ant-design/icons';
 
 interface MediaMessageProps {
   message: IMessage;
-  isMe: boolean;
+  isMe?: boolean;
 }
-
-// ─── Upload Progress Bar ──────────────────────────────────────────────────────
 
 const UploadProgressBar = ({ progress }: { progress: number }) => (
   <div className="w-full mt-2">
@@ -30,9 +26,8 @@ const UploadProgressBar = ({ progress }: { progress: number }) => (
   </div>
 );
 
-const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
+const ImageMessage = ({ message }: MediaMessageProps) => {
   const [src, setSrc] = useState<string | null>(null);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const blobUrlRef = useRef<string | null>(null);
 
@@ -63,91 +58,55 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
 
   return (
     <>
-      <div
+      {/* <div
         className={`relative rounded-xl overflow-hidden cursor-pointer group max-w-280 min-w-150 min-h-150 bg-gray-100 ${isMe ? 'ml-auto' : 'mr-auto'}`}
-        onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
-      >
-        {src ? (
-          <>
-            {!isLoaded && (
-              <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />
-            )}
-            <img
-              src={src || undefined}
-              alt={message.fileName ?? 'Ảnh'}
-              onLoad={() => setIsLoaded(true)}
-              className={`w-full h-auto object-cover max-h-300 rounded-xl transition-all duration-200 group-hover:scale-[1.02] relative z-10 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
-              loading="lazy"
-              decoding="async"
-              fetchPriority="high"
-            />
-          </>
-        ) : (
-          <div className="w-200 h-150 bg-gray-200 rounded-xl animate-pulse" />
-        )}
-
-        {/* Overlay khi compressing */}
-        {isCompressing && (
-          <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center rounded-xl">
-            <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
-            <span className="text-white text-xs">Đang tối ưu...</span>
-          </div>
-        )}
-
-        {/* Progress overlay khi uploading */}
-        {isUploading && src && (
-          <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 rounded-b-xl">
-            <UploadProgressBar progress={message.uploadProgress ?? 0} />
-          </div>
-        )}
-      </div>
-
-      <Modal
-        open={lightboxOpen}
-        onCancel={() => setLightboxOpen(false)}
-        footer={null}
-        centered
-        width="auto"
-        className="media-lightbox-modal"
-        styles={{
-          body: { padding: 0 },
-          mask: { backgroundColor: 'rgba(0, 0, 0, 0.9)' }
-        }}
-        closeIcon={<CloseOutlined />}
-      >
-        <div id={`img-wrapper-${message._id}`} className="relative group bg-transparent flex items-center justify-center max-w-[95vw]">
-          <img
+        onClick={() => !isCompressing && !isUploading}
+      > */}
+      {src ? (
+        <>
+          {!isLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />}
+          <Image
             src={src || undefined}
             alt={message.fileName ?? 'Ảnh'}
-            className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl"
+            onLoad={() => setIsLoaded(true)}
+            className={`w-full! cursor-pointer! object-cover! max-h-300! transition-opacity! duration-200! relative! z-10! ${isLoaded ? 'opacity-100!' : 'opacity-0!'}`}
+            loading="lazy"
+            decoding="async"
+            fetchPriority="high"
           />
-          <button
-            onClick={() => {
-              const el = document.getElementById(`img-wrapper-${message._id}`);
-              if (!el) return;
-              if (!document.fullscreenElement) {
-                el.requestFullscreen().catch(() => { });
-              } else {
-                document.exitFullscreen().catch(() => { });
-              }
-            }}
-            className="absolute top-4 left-4 w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
-            title="Toàn màn hình"
-          >
-            <FullscreenOutlined className="text-xl" />
-          </button>
-          {message.fileName && (
-            <div className="absolute bottom-0 left-0 right-0 text-center text-white/90 text-sm bg-linear-to-t from-black/80 to-transparent pt-6 pb-4 rounded-b-xl">
-              {message.fileName} {message.fileSize ? `· ${formatFileSize(message.fileSize)}` : ''}
-            </div>
-          )}
+        </>
+      ) : (
+        <div className="w-200 h-150 bg-gray-200 rounded-xl animate-pulse" />
+      )}
+
+      {/* Overlay khi compressing */}
+      {isCompressing && (
+        <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center">
+          <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
+          <span className="text-white text-xs">Đang tối ưu...</span>
         </div>
-      </Modal>
+      )}
+
+      {/* Progress overlay khi uploading */}
+      {isUploading && src && (
+        <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2">
+          <UploadProgressBar progress={message.uploadProgress ?? 0} />
+        </div>
+      )}
+      {/* </div> */}
     </>
   );
 };
 
-const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: () => void, fileName?: string }) => {
+const CustomVideoPlayer = ({
+  src,
+  onClose,
+  fileName,
+}: {
+  src: string;
+  onClose: () => void;
+  fileName?: string;
+}) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
@@ -200,16 +159,15 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
       footer={null}
       centered
       width="auto"
-      destroyOnClose
       className="media-lightbox-modal"
       styles={{
         body: { padding: 0 },
-        mask: { backgroundColor: 'rgba(0, 0, 0, 0.95)', backdropFilter: 'blur(4px)' }
+        mask: { backgroundColor: 'rgba(0, 0, 0, 0.95)', backdropFilter: 'blur(4px)' },
       }}
-      closeIcon={<div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/30 text-xl transition-colors">✕</div>}
+      closeIcon={<CloseOutlined />}
     >
       <div
-        className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center group bg-black rounded-xl overflow-hidden shadow-2xl"
+        className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center group bg-black rounded-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <video
@@ -227,7 +185,6 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
 
         {/* Custom Controls Overlay */}
         <div className="absolute bottom-0 left-0 right-0 pt-16 pb-4 px-6 bg-linear-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col gap-3">
-
           {/* Progress Bar */}
           <div className="relative w-full h-1.5 bg-white/30 rounded-full cursor-pointer group/progress">
             <input
@@ -268,7 +225,8 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
 
               {/* Time display */}
               <div className="text-white/90 text-sm font-medium tabular-nums tracking-wide">
-                {formatDuration(Math.floor(currentTime))} <span className="text-white/50 mx-1">/</span> {formatDuration(Math.floor(duration))}
+                {formatDuration(Math.floor(currentTime))}{' '}
+                <span className="text-white/50 mx-1">/</span> {formatDuration(Math.floor(duration))}
               </div>
             </div>
 
@@ -293,7 +251,12 @@ const CustomVideoPlayer = ({ src, onClose, fileName }: { src: string, onClose: (
                 title="Toàn màn hình"
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
+                  />
                 </svg>
               </button>
             </div>
@@ -335,7 +298,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
 
   const posterUrl = useMemo(() => {
     if (message.fileBlob) return undefined;
-    return message.fileUrl ? message.fileUrl.replace(/\.[^/.]+$/, ".jpg") : undefined;
+    return message.fileUrl ? message.fileUrl.replace(/\.[^/.]+$/, '.jpg') : undefined;
   }, [message.fileBlob, message.fileUrl]);
 
   return (
@@ -346,12 +309,15 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
       >
         {src ? (
           <>
-            {!isLoaded && (
-              <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />
-            )}
+            {!isLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />}
 
             {posterUrl && (
-              <img src={posterUrl} className="hidden" onLoad={() => setIsLoaded(true)} alt="poster-preload" />
+              <img
+                src={posterUrl}
+                className="hidden"
+                onLoad={() => setIsLoaded(true)}
+                alt="poster-preload"
+              />
             )}
 
             <video
@@ -360,13 +326,19 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
               poster={posterUrl}
               onLoadedData={() => !posterUrl && setIsLoaded(true)}
               preload="metadata"
-              className={`w-full h-auto max-h-300 rounded-xl outline-none relative z-10 transition-opacity duration-200 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+              className={`w-full h-auto max-h-300 outline-none relative z-10 transition-opacity duration-200 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
               playsInline
             />
             {/* Play button overlay */}
-            <div className={`absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-all z-20 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+            <div
+              className={`absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-all z-20 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+            >
               <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-110">
-                <svg className="w-6 h-6 text-gray-800 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                <svg
+                  className="w-6 h-6 text-gray-800 ml-0.5"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <path d="M8 5v14l11-7z" />
                 </svg>
               </div>
@@ -384,7 +356,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
 
         {/* Compressing overlay */}
         {isCompressing && (
-          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-xl z-10 pointer-events-none">
+          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center z-10 pointer-events-none">
             <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
             <span className="text-white text-xs">Đang tối ưu...</span>
           </div>
@@ -392,7 +364,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
 
         {/* Upload progress */}
         {isUploading && (
-          <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 rounded-b-xl z-10 pointer-events-none">
+          <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 z-10 pointer-events-none">
             <UploadProgressBar progress={message.uploadProgress ?? 0} />
           </div>
         )}
@@ -539,8 +511,6 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
     </div>
   );
 };
-
-// ─── Main Component ────────────────────────────────────────────────────────────
 
 /**
  * MediaMessage – tự phân loại và render đúng UI theo message.type

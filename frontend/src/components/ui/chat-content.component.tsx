@@ -46,8 +46,6 @@ const ChatContent = () => {
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-
-
   // Config IntersectionObserver for lazy loading
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -245,97 +243,104 @@ const ChatContent = () => {
             className="flex-1 overflow-y-scroll custom-scrollbar mt-52 bg-gray-100 p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
-            {messages?.slice().reverse().map((message, reversedIndex) => {
-              const index = messages.length - 1 - reversedIndex;
-              const sender = selectedConversation?.participants.find(
-                (participant: ParticipantInterface) => participant._id === message.senderId,
-              );
-              const isMe = message.senderId === user?._id;
-              const previousMessage = messages?.[index - 1];
-              const showAvatar =
-                !isMe && (!previousMessage || previousMessage.senderId !== message.senderId);
-              const time = TimeHelper.formatMongoDateToTime(message.createdAt);
+            {messages
+              ?.slice()
+              .reverse()
+              .map((message, reversedIndex) => {
+                const index = messages.length - 1 - reversedIndex;
+                const sender = selectedConversation?.participants.find(
+                  (participant: ParticipantInterface) => participant._id === message.senderId,
+                );
+                const isMe = message.senderId === user?._id;
+                const previousMessage = messages?.[index - 1];
+                const showAvatar =
+                  !isMe && (!previousMessage || previousMessage.senderId !== message.senderId);
+                const time = TimeHelper.formatMongoDateToTime(message.createdAt);
 
-              const messageType = message.type || 'text';
+                const messageType = message.type || 'text';
 
-              return (
-                <Flex
-                  key={message._id}
-                  className={`w-full! ${isMe ? 'justify-end' : 'justify-start'}`}
-                  align="flex-start"
-                >
-                  {!isMe && showAvatar ? (
-                    <Avatar
-                      name={sender?.displayName}
-                      size="50"
-                      className="w-40! h-40! rounded-full! mr-6!"
-                      round={true}
-                      maxInitials={2}
-                      src={sender?.avatarUrl}
-                    />
-                  ) : !isMe ? (
-                    <div className="w-40! h-40! mr-6!" />
-                  ) : null}
+                const isMedia = messageType === 'image' || messageType === 'video';
 
+                return (
                   <Flex
-                    vertical
-                    className={`my-6! max-w-[70%]! rounded-xl! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/12!'} `}
+                    key={message._id}
+                    className={`w-full! ${isMe ? 'justify-end' : 'justify-start'}`}
+                    align="flex-start"
                   >
+                    {!isMe && showAvatar ? (
+                      <Avatar
+                        name={sender?.displayName}
+                        size="50"
+                        className="w-40! h-40! rounded-full! mr-6!"
+                        round={true}
+                        maxInitials={2}
+                        src={sender?.avatarUrl}
+                      />
+                    ) : !isMe ? (
+                      <div className="w-40! h-40! mr-6!" />
+                    ) : null}
+
                     <Flex
                       vertical
-                      className={`p-10! border! border-gray-200! rounded-xl! ${isMe ? 'bg-white!' : ''}`}
+                      className={`my-6! max-w-[70%]! rounded-xl! ${isMe ? 'self-end!  text-white!' : 'self-start! bg-primary/12!'} `}
                     >
-                      {messageType === 'text' ? (
-                        <Typography.Text className={isMe ? 'text-white' : ''}>
-                          {message.content}
-                        </Typography.Text>
-                      ) : (
-                        <MediaMessage message={message} isMe={isMe} />
-                      )}
+                      <Flex
+                        vertical
+                        className={`border! border-gray-200! relative! rounded-xl! overflow-hidden! ${isMe ? 'bg-white!' : ''} ${isMedia ? 'p-0!' : 'p-10!'}`}
+                      >
+                        {messageType === 'text' ? (
+                          <Typography.Text className={isMe ? 'text-white' : ''}>
+                            {message.content}
+                          </Typography.Text>
+                        ) : (
+                          <MediaMessage message={message} isMe={isMe} />
+                        )}
 
-                      {messageType !== 'text' && message.content && (
-                        <Typography.Text className={isMe ? 'text-white mt-2!' : 'mt-2!'}>
-                          {message.content}
-                        </Typography.Text>
-                      )}
+                        {messageType !== 'text' && message.content && (
+                          <Typography.Text className={`${isMe ? 'text-white' : ''} ${isMedia ? 'px-10! pt-2!' : 'mt-2!'}`}>
+                            {message.content}
+                          </Typography.Text>
+                        )}
 
-                      <Typography.Text className="text-xs! text-gray-500! mt-2! mr-auto!">
-                        {time}
-                      </Typography.Text>
+                        <Typography.Text className={`text-xs! text-gray-500! mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}>
+                          {time}
+                        </Typography.Text>
+                      </Flex>
+                      {isMe &&
+                        message == messages[messages.length - 1] &&
+                        message.status !== 'seen' && (
+                          <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
+                            {message.status === 'compressing' && 'Đang tối ưu'}
+                            {message.status === 'uploading' &&
+                              `Đang tải lên ${message.uploadProgress ?? 0}%`}
+                            {message.status === 'sending' && 'Đang gửi'}
+                            {message.status === 'sent' && 'Đã gửi'}
+                            {message.status === 'failed' && 'Gửi thất bại'}
+                          </Typography.Text>
+                        )}
+                      {isMe &&
+                        message == messages[messages.length - 1] &&
+                        message.status === 'seen' && (
+                          <Avatar
+                            name={sender?.displayName}
+                            size="20"
+                            className="rounded-full! ml-auto! mr-2! mt-2!"
+                            round={true}
+                            maxInitials={2}
+                            src={friend?.avatarUrl || friend?.avatar}
+                          />
+                        )}
                     </Flex>
-                    {isMe &&
-                      message == messages[messages.length - 1] &&
-                      message.status !== 'seen' && (
-                        <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
-                          {message.status === 'compressing' && 'Đang tối ưu'}
-                          {message.status === 'uploading' &&
-                            `Đang tải lên ${message.uploadProgress ?? 0}%`}
-                          {message.status === 'sending' && 'Đang gửi'}
-                          {message.status === 'sent' && 'Đã gửi'}
-                          {message.status === 'failed' && 'Gửi thất bại'}
-                        </Typography.Text>
-                      )}
-                    {isMe &&
-                      message == messages[messages.length - 1] &&
-                      message.status === 'seen' && (
-                        <Avatar
-                          name={sender?.displayName}
-                          size="20"
-                          className="rounded-full! ml-auto! mr-2! mt-2!"
-                          round={true}
-                          maxInitials={2}
-                          src={friend?.avatarUrl || friend?.avatar}
-                        />
-                      )}
                   </Flex>
-                </Flex>
-              );
-            })}
+                );
+              })}
             <div ref={cursorRef} className="w-full h-10 border-transparent shrink-0"></div>
             {messagesLoading && messages.length === 0 && (
               <div className="absolute inset-0 flex flex-col w-full h-full justify-center items-center bg-gray-100 z-10">
                 <Spin size="large" />
-                <Typography.Text className="text-gray-500! mt-2!">Đang tải tin nhắn</Typography.Text>
+                <Typography.Text className="text-gray-500! mt-2!">
+                  Đang tải tin nhắn
+                </Typography.Text>
               </div>
             )}
           </div>
