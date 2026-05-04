@@ -17,6 +17,7 @@ const ChatContent = () => {
   const user = useAuthenticationStore((store) => store.user);
   const nextCursor = useChatStore((store) => store.nextCursor);
   const messagesLoading = useChatStore((store) => store.messagesLoading);
+  const syncing = useChatStore((store) => store.syncing);
   const [viewMessageDetail, setViewMessageDetail] = useState<boolean>(false);
   const selectedConversation = useChatStore((store) => store.selectedConversation);
   const getConversationMessages = useChatStore((store) => store.getConversationMessages);
@@ -100,6 +101,14 @@ const ChatContent = () => {
             className="flex-1 overflow-y-scroll custom-scrollbar mt-52 bg-gray-100 p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
+            {syncing && (
+              <Flex align="center" justify="center" gap={8} className="py-10! w-full!">
+                <Spin size="small" />
+                <Typography.Text className="text-gray-500! text-xs!">
+                  Đang đồng bộ tin nhắn mới nhất...
+                </Typography.Text>
+              </Flex>
+            )}
             {messages
               ?.slice()
               .reverse()

@@ -20,6 +20,7 @@ export interface ChatStoreInterface {
   messagesLoading: boolean;
   nextCursor: string | null;
   selectedConversation: any | null;
+  syncing: boolean;
 
   clearState: () => void;
   setMessages: (messages: any[]) => void;

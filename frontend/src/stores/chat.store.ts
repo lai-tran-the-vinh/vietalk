@@ -37,6 +37,7 @@ export interface ChatStoreInterface {
   nextCursor: string | null;
   selectedConversation: any | null;
   isInitialized: boolean;
+  syncing: boolean;
 
   setMessages: (messages: any[]) => void;
   setNewMessage: (newMessage: string) => void;
@@ -76,6 +77,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   nextCursor: null,
   selectedConversation: null,
   isInitialized: false,
+  syncing: false,
 
   setSelectedConversation: (conversation: any) => {
     set({ selectedConversation: conversation });
@@ -167,7 +169,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
         if (localMessages.length > 0) {
           // Fallback: đảm bảo type luôn có giá trị khi hiển thị
-          set({ messages: localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })) });
+          set({ 
+            messages: localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
+            syncing: true 
+          });
         } else {
           set({ messagesLoading: true });
         }
@@ -198,7 +203,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     } catch (error) {
       console.error('Có lỗi xảy ra khi lấy tin nhắn:', error);
     } finally {
-      set({ messagesLoading: false });
+      set({ messagesLoading: false, syncing: false });
     }
   },
 
