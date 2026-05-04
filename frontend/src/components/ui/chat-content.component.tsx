@@ -260,6 +260,7 @@ const ChatContent = () => {
                 const messageType = message.type || 'text';
 
                 const isMedia = messageType === 'image' || messageType === 'video';
+                const isMediaNoText = isMedia && !message.content;
 
                 return (
                   <Flex
@@ -286,7 +287,7 @@ const ChatContent = () => {
                     >
                       <Flex
                         vertical
-                        className={`border! border-gray-200! relative! rounded-xl! overflow-hidden! ${isMe ? 'bg-white!' : ''} ${isMedia ? 'p-0!' : 'p-10!'}`}
+                        className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-xl! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-white!' : ''} ${isMedia ? 'p-0!' : 'p-10!'}`}
                       >
                         {messageType === 'text' ? (
                           <Typography.Text className={isMe ? 'text-white' : ''}>
@@ -302,9 +303,22 @@ const ChatContent = () => {
                           </Typography.Text>
                         )}
 
-                        <Typography.Text className={`text-xs! text-gray-500! mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}>
-                          {time}
-                        </Typography.Text>
+                        {!isMediaNoText && (
+                          <Typography.Text className={`text-xs! text-gray-500! mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}>
+                            {time}
+                          </Typography.Text>
+                        )}
+
+                        {isMediaNoText && (
+                          <>
+                            <div className="absolute top-4 left-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[11px] rounded-lg z-20 pointer-events-none backdrop-blur-sm">
+                              {messageType === 'image' ? 'Hình ảnh' : 'Video'}
+                            </div>
+                            <div className="absolute bottom-4 right-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[10px] rounded-md z-20 pointer-events-none backdrop-blur-sm">
+                              {time}
+                            </div>
+                          </>
+                        )}
                       </Flex>
                       {isMe &&
                         message == messages[messages.length - 1] &&

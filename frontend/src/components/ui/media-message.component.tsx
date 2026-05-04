@@ -58,10 +58,6 @@ const ImageMessage = ({ message }: MediaMessageProps) => {
 
   return (
     <>
-      {/* <div
-        className={`relative rounded-xl overflow-hidden cursor-pointer group max-w-280 min-w-150 min-h-150 bg-gray-100 ${isMe ? 'ml-auto' : 'mr-auto'}`}
-        onClick={() => !isCompressing && !isUploading}
-      > */}
       {src ? (
         <>
           {!isLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />}
@@ -93,7 +89,6 @@ const ImageMessage = ({ message }: MediaMessageProps) => {
           <UploadProgressBar progress={message.uploadProgress ?? 0} />
         </div>
       )}
-      {/* </div> */}
     </>
   );
 };
@@ -167,7 +162,7 @@ const CustomVideoPlayer = ({
       closeIcon={<CloseOutlined />}
     >
       <div
-        className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center group bg-black rounded-xl overflow-hidden"
+        className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center group bg-black overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <video
@@ -304,7 +299,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   return (
     <>
       <div
-        className={`relative rounded-xl overflow-hidden max-w-320 min-w-150 min-h-150 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        className={`relative overflow-hidden max-w-320 min-w-150 min-h-150 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
         onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
       >
         {src ? (

@@ -1,9 +1,9 @@
 import { Flex, Typography, Dropdown, type MenuProps } from 'antd';
 import { Outlet, useNavigate, useMatch } from 'react-router';
-import { MessageOutlined, UserOutlined, LogoutOutlined } from '@ant-design/icons';
 import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
+import { BookUser, MessageCircle, SquareArrowRightEnter, User } from 'lucide-react';
 
 const AppLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -17,14 +17,14 @@ const AppLayout: React.FC = () => {
   const navItems = [
     {
       key: 'chat',
-      icon: <MessageOutlined />,
+      icon: <MessageCircle strokeWidth={1.75} fill={isChat ? 'currentColor' : 'none'} />,
       label: 'Đoạn chat',
       active: isChat,
       path: '/chat',
     },
     {
       key: 'friends',
-      icon: <UserOutlined />,
+      icon: <BookUser strokeWidth={1.75} />,
       label: 'Bạn bè',
       active: isFriends,
       path: '/friends',
@@ -50,7 +50,7 @@ const AppLayout: React.FC = () => {
     {
       key: 'profile',
       label: 'Xem trang cá nhân',
-      icon: <UserOutlined />,
+      icon: <User strokeWidth={1.75} />,
       onClick: () => navigate('/profile'),
     },
     {
@@ -59,7 +59,7 @@ const AppLayout: React.FC = () => {
     {
       key: 'logout',
       label: 'Đăng xuất',
-      icon: <LogoutOutlined />,
+      icon: <SquareArrowRightEnter strokeWidth={1.75} />,
       danger: true,
       onClick: signout,
     },
@@ -83,21 +83,19 @@ const AppLayout: React.FC = () => {
 
         <div className="flex flex-col gap-8 items-center">
           <div
-            className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${
-              isChat ? 'bg-primary/15' : 'hover:bg-gray-100'
-            }`}
+            className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${isChat ? 'bg-primary/15' : 'hover:bg-gray-100'
+              }`}
             onClick={() => navigate('/chat')}
           >
-            <MessageOutlined />
+            <MessageCircle size={25} strokeWidth={1.75} fill={isChat ? 'currentColor' : 'none'} />
           </div>
 
           <div
-            className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${
-              isFriends ? 'bg-primary/15' : 'hover:bg-gray-100'
-            }`}
+            className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${isFriends ? 'bg-primary/15' : 'hover:bg-gray-100'
+              }`}
             onClick={() => navigate('/friends')}
           >
-            <UserOutlined />
+            <BookUser size={25} strokeWidth={1.75} />
           </div>
         </div>
       </div>
@@ -114,16 +112,14 @@ const AppLayout: React.FC = () => {
             {navItems.map((item) => (
               <div
                 key={item.key}
-                className={`flex flex-col items-center justify-center gap-1 w-full h-full cursor-pointer transition-colors ${
-                  item.active ? 'text-primary' : 'text-gray-400'
-                }`}
+                className={`flex flex-col items-center justify-center gap-1 w-full h-full cursor-pointer transition-colors ${item.active ? 'text-primary' : 'text-gray-400'
+                  }`}
                 onClick={() => navigate(item.path)}
               >
                 <div className="text-xl flex items-center justify-center h-28">{item.icon}</div>
                 <Typography.Text
-                  className={`text-[11px] transition-colors ${
-                    item.active ? 'text-primary!' : 'text-gray-400!'
-                  }`}
+                  className={`text-[11px] transition-colors ${item.active ? 'text-primary!' : 'text-gray-400!'
+                    }`}
                 >
                   {item.label}
                 </Typography.Text>

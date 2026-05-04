@@ -1,8 +1,9 @@
 import React from 'react';
 import { Button, Flex, Typography, List } from 'antd';
-import { UserOutlined, RightOutlined, SettingOutlined } from '@ant-design/icons';
+import { RightOutlined } from '@ant-design/icons';
 import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
+import { Settings, User } from 'lucide-react';
 
 const ProfilePage: React.FC = () => {
   const user = useAuthenticationStore((store: any) => store.user);
@@ -22,9 +23,6 @@ const ProfilePage: React.FC = () => {
           <Typography.Text className="mb-0! text-xl! p-0!">
             {user?.displayName || user?.username}
           </Typography.Text>
-          {/* <Typography.Text className="text-gray-500! p-0!">
-                        @{user?.username}
-                    </Typography.Text> */}
         </Flex>
       </div>
 
@@ -32,11 +30,11 @@ const ProfilePage: React.FC = () => {
         <List
           dataSource={[
             {
-              icon: <UserOutlined className="text-blue-500" />,
+              icon: <User strokeWidth={1.75} />,
               label: 'Thông tin cá nhân',
             },
             {
-              icon: <SettingOutlined className="text-gray-500" />,
+              icon: <Settings strokeWidth={1.75} />,
               label: 'Cài đặt',
             },
           ]}
