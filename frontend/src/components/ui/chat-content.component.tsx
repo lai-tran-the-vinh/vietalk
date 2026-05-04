@@ -214,6 +214,14 @@ const ChatContent = () => {
                   </Flex>
                 );
               })}
+            {messagesLoading && messages.length > 0 && (
+              <Flex align="center" justify="center" gap={8} className="py-10! w-full!">
+                <Spin size="small" />
+                <Typography.Text className="text-gray-500! text-xs!">
+                  Đang tải tin nhắn cũ...
+                </Typography.Text>
+              </Flex>
+            )}
             <div ref={cursorRef} className="w-full h-10 border-transparent shrink-0"></div>
             {messagesLoading && messages.length === 0 && (
               <div className="absolute inset-0 flex flex-col w-full h-full justify-center items-center bg-gray-100 z-10">
