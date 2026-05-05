@@ -323,13 +323,21 @@ const CallOverlay: React.FC = () => {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [status]);
 
-  useEffect(() => { if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream; }, [localStream]);
+  useEffect(() => { 
+    if (localVideoRef.current && localStream && status === 'connected') {
+      localVideoRef.current.srcObject = localStream;
+    } 
+  }, [localStream, status]);
+
   useEffect(() => {
-    if (remoteStream) {
-        if (callType === 'video' && remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStream;
-        else if (callType === 'voice' && remoteAudioRef.current) remoteAudioRef.current.srcObject = remoteStream;
+    if (remoteStream && status === 'connected') {
+        if (callType === 'video' && remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = remoteStream;
+        } else if (callType === 'voice' && remoteAudioRef.current) {
+          remoteAudioRef.current.srcObject = remoteStream;
+        }
     }
-  }, [remoteStream, callType]);
+  }, [remoteStream, callType, status]);
 
   if (status === 'idle') return null;
 
