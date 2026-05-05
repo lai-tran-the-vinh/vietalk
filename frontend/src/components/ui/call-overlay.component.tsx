@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useCallStore } from '../../stores/call.store';
 import { getSocket } from '../../socket';
-import { PhoneOff, Video, VideoOff, Mic, MicOff, Check, X, Loader2 } from 'lucide-react';
+import { PhoneOff, Video, VideoOff, Mic, MicOff, Check, X, Loader2, RefreshCw } from 'lucide-react';
 import Avatar from 'react-avatar';
 import useAuthenticationStore from '../../stores/authentication.store';
 
@@ -323,90 +323,125 @@ const CallOverlay: React.FC = () => {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [status]);
 
-  useEffect(() => { 
-    if (localVideoRef.current && localStream && status === 'connected') {
-      localVideoRef.current.srcObject = localStream;
-    } 
-  }, [localStream, status]);
+  const [isSwapped, setIsSwapped] = useState(false);
 
-  useEffect(() => {
-    if (remoteStream && status === 'connected') {
-        if (callType === 'video' && remoteVideoRef.current) {
-          remoteVideoRef.current.srcObject = remoteStream;
-        } else if (callType === 'voice' && remoteAudioRef.current) {
-          remoteAudioRef.current.srcObject = remoteStream;
-        }
+  useEffect(() => { 
+    if (status === 'connected') {
+      if (isSwapped) {
+        if (remoteVideoRef.current && remoteStream) remoteVideoRef.current.srcObject = remoteStream;
+        if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
+      } else {
+        if (remoteVideoRef.current && remoteStream) remoteVideoRef.current.srcObject = remoteStream;
+        if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
+      }
     }
-  }, [remoteStream, callType, status]);
+  }, [localStream, remoteStream, status, isSwapped, callType]);
 
   if (status === 'idle') return null;
 
+  const isFullScreen = status === 'connected' && callType === 'video';
+
   return (
-    <div className="fixed! inset-0! z-9999! flex! items-center! justify-center! bg-black/60! backdrop-blur-sm! p-4! animate-in! fade-in! duration-300!">
-      <div className="relative! w-full! max-w-360! bg-white! rounded-[32px]! shadow-2xl! overflow-hidden! flex! flex-col! items-center! p-30! transition-all!">
-        <div className="flex! flex-col! items-center! gap-4! mb-30! w-full!">
-          <div className="relative!">
-            <Avatar src={caller?.avatarUrl} name={caller?.displayName} size="100" round={true} className="shadow-lg! border-4! border-white!" />
-            {status === 'connected' && callType === 'video' && (
-              <div className="absolute! -bottom-2! -right-2! w-100! h-140! bg-gray-900! rounded-xl! overflow-hidden! border-2! border-white! shadow-md!">
-                <video ref={localVideoRef} autoPlay playsInline muted className="w-full! h-full! object-cover! mirror!" />
-              </div>
-            )}
-          </div>
-          <div className="text-center!">
-            <h2 className="text-2xl! font-bold! text-gray-800! mb-2!">{caller?.displayName || 'Người dùng'}</h2>
-            <div className="flex! items-center! justify-center! gap-2!">
-              {(status === 'calling' || isConnecting) && status !== 'connected' && <Loader2 className="w-5! h-5! animate-spin! text-primary!" />}
-              <p className={`${mediaError ? 'text-red-500!' : 'text-primary!'} font-semibold! text-base!`}>
-                {mediaError || (
-                  <>
-                    {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
-                    {status === 'calling' && 'Đang đổ chuông...'}
-                    {isConnecting && status !== 'connected' && 'Đang kết nối...'}
-                    {status === 'connected' && `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
-                  </>
-                )}
+    <div className="fixed! inset-0! z-9999! flex! items-center! justify-center! bg-black/80! backdrop-blur-md! animate-in! fade-in! duration-300!">
+      <div className={`relative! transition-all! duration-500! ${isFullScreen ? 'w-full! h-full!' : 'w-full! max-w-360! bg-white! rounded-[32px]! shadow-2xl! p-30! flex! flex-col! items-center!'} overflow-hidden!`}>
+        
+        {/* Nội dung khi đang kết nối Video */}
+        {isFullScreen ? (
+          <div className="absolute! inset-0! bg-gray-900!">
+            {/* Video chính (Lớn) */}
+            <video 
+              ref={isSwapped ? localVideoRef : remoteVideoRef} 
+              autoPlay 
+              playsInline 
+              muted={isSwapped}
+              className={`w-full! h-full! object-cover! ${isSwapped ? 'mirror!' : ''}`} 
+            />
+
+            {/* Video phụ (Nhỏ - PiP) */}
+            <div 
+              onClick={() => setIsSwapped(!isSwapped)}
+              className="absolute! top-20! right-20! w-100! h-150! md:w-150! md:h-220! bg-black! rounded-2xl! overflow-hidden! border-2! border-white/30! shadow-2xl! cursor-pointer! hover:scale-105! transition-transform! z-20!"
+            >
+              <video 
+                ref={isSwapped ? remoteVideoRef : localVideoRef} 
+                autoPlay 
+                playsInline 
+                muted={!isSwapped}
+                className={`w-full! h-full! object-cover! ${!isSwapped ? 'mirror!' : ''}`} 
+              />
+            </div>
+
+            {/* Thông tin người gọi (Floating Header) */}
+            <div className="absolute! top-40! left-0! right-0! flex! flex-col! items-center! pointer-events-none! z-10!">
+              <h2 className="text-white! text-xl! font-bold! drop-shadow-md! mb-1!">{caller?.displayName || 'Người dùng'}</h2>
+              <p className="text-white/80! text-sm! font-medium! drop-shadow-md!">
+                {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
               </p>
             </div>
           </div>
-        </div>
-
-        {status === 'connected' && callType === 'video' && (
-          <div className="w-full! aspect-3/4! bg-gray-900! rounded-2xl! mb-30! overflow-hidden! relative! group!">
-            <video ref={remoteVideoRef} autoPlay playsInline className="w-full! h-full! object-cover!" />
+        ) : (
+          /* Giao diện Card (Cho Voice Call hoặc lúc đang chờ) */
+          <div className="flex! flex-col! items-center! w-full!">
+            <div className="flex! flex-col! items-center! gap-4! mb-30! w-full!">
+              <div className="relative!">
+                <Avatar src={caller?.avatarUrl} name={caller?.displayName} size="100" round={true} className="shadow-lg! border-4! border-white!" />
+              </div>
+              <div className="text-center!">
+                <h2 className="text-2xl! font-bold! text-gray-800! mb-2!">{caller?.displayName || 'Người dùng'}</h2>
+                <div className="flex! items-center! justify-center! gap-2!">
+                  {(status === 'calling' || isConnecting) && status !== 'connected' && <Loader2 className="w-5! h-5! animate-spin! text-primary!" />}
+                  <p className={`${mediaError ? 'text-red-500!' : 'text-primary!'} font-semibold! text-base!`}>
+                    {mediaError || (
+                      <>
+                        {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
+                        {status === 'calling' && 'Đang đổ chuông...'}
+                        {isConnecting && status !== 'connected' && 'Đang kết nối...'}
+                        {status === 'connected' && `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
         <audio ref={remoteAudioRef} autoPlay playsInline />
 
-        <div className="flex! items-center! justify-center! gap-20! w-full!">
+        {/* Bảng điều khiển (Control Bar) */}
+        <div className={`${isFullScreen ? 'absolute! bottom-40! left-0! right-0! z-30!' : 'w-full! mt-10!'} flex! items-center! justify-center! gap-20!`}>
           {status === 'incoming' && !isConnecting ? (
             <>
-              <button onClick={rejectCall} className="w-60! h-60! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-lg! shadow-red-200!">
+              <button onClick={rejectCall} className="w-60! h-60! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-lg!">
                 <X size={30} strokeWidth={2.5} />
               </button>
-              <button onClick={acceptCall} className="w-60! h-60! rounded-full! bg-primary! flex! items-center! justify-center! text-white! hover:bg-primary/90! transition-all! active:scale-90! cursor-pointer! shadow-lg! shadow-teal-200!">
+              <button onClick={acceptCall} className="w-60! h-60! rounded-full! bg-primary! flex! items-center! justify-center! text-white! hover:bg-primary/90! transition-all! active:scale-90! cursor-pointer! shadow-lg!">
                 <Check size={30} strokeWidth={2.5} />
               </button>
             </>
           ) : (
-            <>
-              {(status === 'connected' || status === 'calling' || isConnecting) && (
+            <div className={`flex! items-center! justify-center! gap-16! ${isFullScreen ? 'bg-black/20! backdrop-blur-md! p-16! rounded-full! border! border-white/20!' : ''}`}>
+              <button onClick={toggleMic} className={`w-50! h-50! rounded-full! flex! items-center! justify-center! transition-colors! cursor-pointer! ${isMicMuted ? 'bg-red-500! text-white!' : isFullScreen ? 'bg-white/20! text-white! hover:bg-white/30!' : 'bg-gray-100! text-gray-600! hover:bg-gray-200!'}`}>
+                {isMicMuted ? <MicOff size={22} /> : <Mic size={22} />}
+              </button>
+              
+              {callType === 'video' && (
                 <>
-                  <button onClick={toggleMic} className={`w-50! h-50! rounded-full! flex! items-center! justify-center! transition-colors! cursor-pointer! ${isMicMuted ? 'bg-red-100! text-red-500!' : 'bg-gray-100! text-gray-600! hover:bg-gray-200!'}`}>
-                    {isMicMuted ? <MicOff size={22} /> : <Mic size={22} />}
+                  <button onClick={toggleCam} className={`w-50! h-50! rounded-full! flex! items-center! justify-center! transition-colors! cursor-pointer! ${isCamOff ? 'bg-red-500! text-white!' : isFullScreen ? 'bg-white/20! text-white! hover:bg-white/30!' : 'bg-gray-100! text-gray-600! hover:bg-gray-200!'}`}>
+                    {isCamOff ? <VideoOff size={22} /> : <Video size={22} />}
                   </button>
-                  {callType === 'video' && (
-                    <button onClick={toggleCam} className={`w-50! h-50! rounded-full! flex! items-center! justify-center! transition-colors! cursor-pointer! ${isCamOff ? 'bg-red-100! text-red-500!' : 'bg-gray-100! text-gray-600! hover:bg-gray-200!'}`}>
-                      {isCamOff ? <VideoOff size={22} /> : <Video size={22} />}
+                  {isFullScreen && (
+                    <button onClick={() => setIsSwapped(!isSwapped)} className="w-50! h-50! rounded-full! bg-white/20! text-white! flex! items-center! justify-center! hover:bg-white/30! transition-colors! cursor-pointer!">
+                      <RefreshCw size={22} />
                     </button>
                   )}
                 </>
               )}
-              <button onClick={endCall} className="w-60! h-60! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-lg! shadow-red-200!">
+
+              <button onClick={endCall} className="w-60! h-60! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-lg!">
                 <PhoneOff size={30} strokeWidth={2.5} />
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>

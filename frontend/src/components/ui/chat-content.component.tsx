@@ -29,13 +29,13 @@ const ChatContent = () => {
 
   const handleVoiceCall = () => {
     if (selectedConversation && friend) {
-      startCall(friend._id, 'voice', selectedConversation._id);
+      startCall(friend._id, 'voice', selectedConversation._id, friend);
     }
   };
 
   const handleVideoCall = () => {
     if (selectedConversation && friend) {
-      startCall(friend._id, 'video', selectedConversation._id);
+      startCall(friend._id, 'video', selectedConversation._id, friend);
     }
   };
 

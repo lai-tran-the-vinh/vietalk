@@ -17,7 +17,7 @@ interface CallState {
   
   // Actions
   setIncomingCall: (caller: IUser, type: CallType, conversationId: string) => void;
-  startCall: (recipientId: string, type: CallType, conversationId: string) => void;
+  startCall: (recipientId: string, type: CallType, conversationId: string, recipientInfo: IUser) => void;
   setConnected: (remoteStream: MediaStream) => void;
   setLocalStream: (stream: MediaStream | null) => void;
   toggleMic: () => void;
@@ -43,12 +43,12 @@ export const useCallStore = create<CallState>((set) => ({
     conversationId
   }),
 
-  startCall: (recipientId, type, conversationId) => set({ 
+  startCall: (recipientId, type, conversationId, recipientInfo) => set({ 
     status: 'calling', 
     recipientId, 
     callType: type,
     conversationId,
-    caller: null // Đảm bảo caller là null khi mình là người gọi
+    caller: recipientInfo // Lưu thông tin người mình đang gọi để hiển thị tên/avatar
   }),
 
   setConnected: (remoteStream) => set({ 
