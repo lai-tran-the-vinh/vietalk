@@ -8,7 +8,15 @@ import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
-import { Ellipsis, Phone, Search, Video, PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
+import {
+  Ellipsis,
+  Phone,
+  Search,
+  Video,
+  PhoneIncoming,
+  PhoneOutgoing,
+  Video as VideoIcon,
+} from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
 
 const ChatContent = () => {
@@ -27,15 +35,17 @@ const ChatContent = () => {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const startCall = useCallStore((state) => state.startCall);
 
+  const currentUser = useAuthenticationStore((state) => state.user);
+
   const handleVoiceCall = () => {
-    if (selectedConversation && friend) {
-      startCall(friend._id, 'voice', selectedConversation._id, friend);
+    if (selectedConversation && friend && currentUser) {
+      startCall(friend._id, 'voice', selectedConversation._id, friend, currentUser);
     }
   };
 
   const handleVideoCall = () => {
-    if (selectedConversation && friend) {
-      startCall(friend._id, 'video', selectedConversation._id, friend);
+    if (selectedConversation && friend && currentUser) {
+      startCall(friend._id, 'video', selectedConversation._id, friend, currentUser);
     }
   };
 
@@ -89,7 +99,7 @@ const ChatContent = () => {
         <Flex id="conversation-container" vertical className="h-svh relative!">
           <Flex
             align="center"
-            justify='space-between'
+            justify="space-between"
             id="conversation-header"
             className="absolute px-10! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-52 z-10!"
           >
@@ -110,20 +120,26 @@ const ChatContent = () => {
               </Typography.Text>
             </Flex>
             <Flex gap={2}>
-              <div onClick={handleVoiceCall} className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
-                <Phone strokeWidth='1.75' />
+              <div
+                onClick={handleVoiceCall}
+                className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+              >
+                <Phone strokeWidth="1.75" />
               </div>
 
-              <div onClick={handleVideoCall} className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
-                <Video strokeWidth='1.75' />
+              <div
+                onClick={handleVideoCall}
+                className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+              >
+                <Video strokeWidth="1.75" />
               </div>
 
-              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
-                <Search strokeWidth='1.75' />
+              <div className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!">
+                <Search strokeWidth="1.75" />
               </div>
 
-              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
-                <Ellipsis strokeWidth='1.75' />
+              <div className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!">
+                <Ellipsis strokeWidth="1.75" />
               </div>
             </Flex>
           </Flex>
@@ -194,18 +210,29 @@ const ChatContent = () => {
                           </Typography.Text>
                         ) : messageType === 'call' ? (
                           <Flex align="center" gap={8} className="py-2!">
-                            <div className={`p-8! rounded-full! ${isMe ? 'bg-white/20!' : 'bg-gray-100!'}`}>
+                            <div
+                              className={`p-8! rounded-full! ${isMe ? 'bg-white/20!' : 'bg-gray-100!'}`}
+                            >
                               {message.content?.includes('video') ? (
-                                <VideoIcon size={18} className={isMe ? 'text-white!' : 'text-primary!'} />
+                                <VideoIcon
+                                  size={18}
+                                  className={isMe ? 'text-white!' : 'text-primary!'}
+                                />
+                              ) : isMe ? (
+                                <PhoneOutgoing size={18} className="text-white!" />
                               ) : (
-                                isMe ? <PhoneOutgoing size={18} className="text-white!" /> : <PhoneIncoming size={18} className="text-primary!" />
+                                <PhoneIncoming size={18} className="text-primary!" />
                               )}
                             </div>
                             <Flex vertical>
-                              <Typography.Text className={`font-medium! ${isMe ? 'text-white!' : 'text-gray-800!'}`}>
+                              <Typography.Text
+                                className={`font-medium! ${isMe ? 'text-white!' : 'text-gray-800!'}`}
+                              >
                                 {message.content}
                               </Typography.Text>
-                              <Typography.Text className={`text-[11px]! ${isMe ? 'text-white/70!' : 'text-gray-500!'}`}>
+                              <Typography.Text
+                                className={`text-[11px]! ${isMe ? 'text-white/70!' : 'text-gray-500!'}`}
+                              >
                                 {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
                               </Typography.Text>
                             </Flex>
@@ -215,13 +242,17 @@ const ChatContent = () => {
                         )}
 
                         {messageType !== 'text' && messageType !== 'call' && message.content && (
-                          <Typography.Text className={`${isMe ? 'text-white!' : ''} ${isMedia ? 'px-10! pt-2!' : 'mt-2!'}`}>
+                          <Typography.Text
+                            className={`${isMe ? 'text-white!' : ''} ${isMedia ? 'px-10! pt-2!' : 'mt-2!'}`}
+                          >
                             {message.content}
                           </Typography.Text>
                         )}
 
                         {!isMediaNoText && (
-                          <Typography.Text className={`text-xs! ${isMe ? 'text-white/70!' : 'text-gray-500!'} mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}>
+                          <Typography.Text
+                            className={`text-xs! ${isMe ? 'text-white/70!' : 'text-gray-500!'} mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}
+                          >
                             {time}
                           </Typography.Text>
                         )}
@@ -296,10 +327,7 @@ const ChatContent = () => {
             Alo
           </Modal>
 
-          <ChatInput
-            selectedConversation={selectedConversation}
-            scrollToBottom={scrollToBottom}
-          />
+          <ChatInput selectedConversation={selectedConversation} scrollToBottom={scrollToBottom} />
         </Flex>
       ) : null}
     </Layout.Content>

@@ -1,40 +1,19 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCallStore } from '../../stores/call.store';
-import { getSocket } from '../../socket';
-import { PhoneOff, Video, VideoOff, Mic, MicOff, Check, X, Loader2, RefreshCw } from 'lucide-react';
+import { Video, VideoOff, Mic, MicOff, Check, X, RefreshCw, Phone } from 'lucide-react';
 import Avatar from 'react-avatar';
-import useAuthenticationStore from '../../stores/authentication.store';
 
 const CallOverlay = () => {
   const { 
-    status, 
-    callType, 
-    caller, 
-    recipientId, 
-    conversationId,
-    localStream, 
-    remoteStream, 
-    isMicMuted, 
-    isCamOff,
-    setIncomingCall,
-    setConnected,
-    setLocalStream,
-    toggleMic,
-    toggleCam,
-    resetCall
+    status, callType, caller, localStream, remoteStream, 
+    isMicMuted, isCamOff, callDuration, isConnecting, mediaError,
+    acceptCall, rejectCall, endCall, toggleMic, toggleCam 
   } = useCallStore();
 
-  const currentUser = useAuthenticationStore((state) => state.user);
-  const pc = useRef<RTCPeerConnection | null>(null);
+  const [isSwapped, setIsSwapped] = useState(false);
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
-  const pendingOfferRef = useRef<RTCSessionDescriptionInit | null>(null);
-  const iceCandidatesQueue = useRef<RTCIceCandidateInit[]>([]);
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [callDuration, setCallDuration] = useState(0);
-  const timerRef = useRef<any>(null);
-
   const dialingSound = useRef<HTMLAudioElement | null>(null);
   const ringtoneSound = useRef<HTMLAudioElement | null>(null);
 
@@ -43,147 +22,7 @@ const CallOverlay = () => {
     dialingSound.current.loop = true;
     ringtoneSound.current = new Audio('/sounds/ringtone.mp3');
     ringtoneSound.current.loop = true;
-    return () => {
-      dialingSound.current?.pause();
-      ringtoneSound.current?.pause();
-    };
   }, []);
-
-  const sendCallLog = useCallback((result: 'success' | 'missed' | 'rejected', duration?: number) => {
-    const targetId = caller?._id || recipientId;
-    if (!targetId || !conversationId) return;
-
-    let content = '';
-    if (result === 'success') {
-      const minutes = Math.floor((duration || 0) / 60);
-      const seconds = (duration || 0) % 60;
-      content = `Cuộc gọi ${callType === 'video' ? 'video' : 'thoại'} (${minutes}:${seconds.toString().padStart(2, '0')})`;
-    } else if (result === 'missed') {
-      content = `Cuộc gọi ${callType === 'video' ? 'video' : 'thoại'} nhỡ`;
-    } else {
-      content = `Cuộc gọi ${callType === 'video' ? 'video' : 'thoại'} bị từ chối`;
-    }
-
-    getSocket()?.emit('send_message', {
-      conversationId,
-      receiverId: targetId,
-      content,
-      type: 'call'
-    });
-  }, [caller?._id, recipientId, conversationId, callType]);
-
-  const cleanupCall = useCallback(() => {
-    resetCall();
-    setIsConnecting(false);
-    if (pc.current) {
-      pc.current.close();
-      pc.current = null;
-    }
-    pendingOfferRef.current = null;
-    iceCandidatesQueue.current = [];
-  }, [resetCall]);
-
-  const endCall = useCallback(() => {
-    const targetId = caller?._id || recipientId;
-    if (targetId) {
-      getSocket()?.emit('call:signal', { to: targetId, signal: { type: 'hangup' } });
-    }
-
-    if (status === 'connected' && !!recipientId) {
-      sendCallLog('success', callDuration);
-    } else if (status === 'calling') {
-      sendCallLog('missed');
-    }
-    
-    setTimeout(() => {
-      cleanupCall();
-    }, 300);
-  }, [status, caller?._id, recipientId, cleanupCall, callDuration, sendCallLog]);
-
-  const processQueuedCandidates = useCallback(() => {
-    if (pc.current && pc.current.remoteDescription) {
-      iceCandidatesQueue.current.forEach((candidate) => {
-        pc.current?.addIceCandidate(new RTCIceCandidate(candidate)).catch(e => console.error(e));
-      });
-      iceCandidatesQueue.current = [];
-    }
-  }, []);
-
-  const createPeerConnection = useCallback((targetId: string, stream: MediaStream) => {
-    const peer = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-    });
-    stream.getTracks().forEach((track) => peer.addTrack(track, stream));
-    peer.ontrack = (event) => {
-      if (event.streams && event.streams[0]) {
-        setIsConnecting(false);
-        setConnected(event.streams[0]);
-      }
-    };
-    peer.onicecandidate = (event) => {
-      if (event.candidate) getSocket()?.emit('call:signal', { to: targetId, signal: event.candidate });
-    };
-    peer.oniceconnectionstatechange = () => {
-        if (peer.iceConnectionState === 'connected' || peer.iceConnectionState === 'completed') setIsConnecting(false);
-    };
-    pc.current = peer;
-    return peer;
-  }, [setConnected]);
-
-  const [mediaError, setMediaError] = useState<string | null>(null);
-
-  const setupMedia = async (type: 'voice' | 'video') => {
-    try {
-      setMediaError(null);
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
-      setLocalStream(stream);
-      return stream;
-    } catch (err: any) { 
-      console.error('[CallOverlay] setupMedia error:', err);
-      if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-        setMediaError('Camera hoặc Micro đang bị ứng dụng khác sử dụng.');
-      } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        setMediaError('Bạn đã chặn quyền truy cập Camera/Micro.');
-      } else {
-        setMediaError('Không thể truy cập Camera/Micro.');
-      }
-      return null; 
-    }
-  };
-
-  const acceptCall = async () => {
-    if (!caller) return;
-    setIsConnecting(true);
-    try {
-      const stream = await setupMedia(callType);
-      if (!stream) { 
-        console.error('[CallOverlay] Failed to get media stream during acceptance');
-        setIsConnecting(false);
-        return; 
-      }
-      const peer = createPeerConnection(caller._id, stream);
-      const initialOffer = pendingOfferRef.current;
-      if (initialOffer) {
-        await peer.setRemoteDescription(new RTCSessionDescription(initialOffer));
-        const answer = await peer.createAnswer();
-        await peer.setLocalDescription(answer);
-        getSocket()?.emit('call:response', { to: caller._id, response: 'accepted', answer: answer });
-        processQueuedCandidates();
-      }
-    } catch (err) { 
-      console.error('[CallOverlay] acceptCall error:', err);
-      cleanupCall(); 
-    }
-  };
-
-  const rejectCall = () => {
-    if (caller) {
-      getSocket()?.emit('call:response', { to: caller._id, response: 'rejected' });
-    }
-    setTimeout(() => {
-      cleanupCall();
-    }, 300);
-  };
 
   useEffect(() => {
     if (status === 'calling') dialingSound.current?.play().catch(() => {});
@@ -192,188 +31,89 @@ const CallOverlay = () => {
   }, [status, isConnecting]);
 
   useEffect(() => {
-    if (status === 'calling' && recipientId && !pc.current) {
-      const initCall = async () => {
-        const stream = await setupMedia(callType);
-        if (!stream) { cleanupCall(); return; }
-        const peer = createPeerConnection(recipientId, stream);
-        const offer = await peer.createOffer();
-        await peer.setLocalDescription(offer);
-        getSocket()?.emit('call:request', { to: recipientId, caller: currentUser, type: callType, conversationId: conversationId, signal: offer });
-      };
-      initCall();
-    }
-  }, [status, recipientId, callType, currentUser, conversationId, createPeerConnection, cleanupCall]);
-
-  useEffect(() => {
-    const socket = getSocket();
-    if (!socket) return;
-    const handleCallRequest = (data: any) => {
-      console.log('[CallOverlay] Received call:request from:', data.from);
-      if (status !== 'idle') { 
-        console.log('[CallOverlay] Busy, rejecting call');
-        socket.emit('call:response', { to: data.from, response: 'busy' }); 
-        return; 
-      }
-      setIncomingCall(data.caller, data.type, data.conversationId);
-      if (data.signal) {
-        console.log('[CallOverlay] Received initial offer in request');
-        pendingOfferRef.current = data.signal;
-      }
-    };
-
-    const handleCallResponse = async (data: any) => {
-      console.log('[CallOverlay] Received call:response:', data.response);
-      if (data.response === 'accepted') {
-        setIsConnecting(true);
-        if (pc.current && data.answer) {
-          try {
-            console.log('[CallOverlay] Setting remote description (answer)');
-            await pc.current.setRemoteDescription(new RTCSessionDescription(data.answer));
-            processQueuedCandidates();
-          } catch (e) {
-            console.error('[CallOverlay] Error setting remote description:', e);
-          }
-        }
-      } else {
-        console.log('[CallOverlay] Call not accepted, reason:', data.response);
-        if (data.response === 'rejected' && !!recipientId) {
-          sendCallLog('rejected');
-        }
-        setTimeout(() => {
-          cleanupCall();
-        }, 300);
-      }
-    };
-
-    const handleCallSignal = async (data: any) => {
-      if (data.signal?.type === 'hangup') {
-        console.log('[CallOverlay] Received hangup signal');
-        if (status === 'connected' && !!recipientId) sendCallLog('success', callDuration);
-        setTimeout(() => {
-          cleanupCall();
-        }, 300);
-        return;
-      }
-      if (data.signal.candidate) {
-        if (pc.current && pc.current.remoteDescription) {
-          try { 
-            await pc.current.addIceCandidate(new RTCIceCandidate(data.signal)); 
-          } catch (e) { console.error('[CallOverlay] Error adding candidate:', e); }
-        } else { 
-          iceCandidatesQueue.current.push(data.signal); 
-        }
-      } else if (data.signal.sdp) {
-         console.log('[CallOverlay] Received SDP signal:', data.signal.type);
-         if (pc.current) {
-            try {
-              await pc.current.setRemoteDescription(new RTCSessionDescription(data.signal));
-              if (data.signal.type === 'offer') {
-                const answer = await pc.current.createAnswer();
-                await pc.current.setLocalDescription(answer);
-                console.log('[CallOverlay] Sending answer back to:', data.from);
-                socket.emit('call:signal', { to: data.from, signal: answer });
-              }
-              processQueuedCandidates();
-            } catch (e) {
-              console.error('[CallOverlay] Error handling SDP signal:', e);
-            }
-         }
-      }
-    };
-    socket.on('call:request', handleCallRequest);
-    socket.on('call:response', handleCallResponse);
-    socket.on('call:signal', handleCallSignal);
-    return () => {
-      socket.off('call:request', handleCallRequest);
-      socket.off('call:response', handleCallResponse);
-      socket.off('call:signal', handleCallSignal);
-    };
-  }, [status, setIncomingCall, cleanupCall, sendCallLog, callDuration, processQueuedCandidates, recipientId, currentUser, conversationId]);
-
-  useEffect(() => {
-    if (status === 'connected') timerRef.current = setInterval(() => setCallDuration((prev) => prev + 1), 1000);
-    else { if (timerRef.current) clearInterval(timerRef.current); if (status === 'idle') setCallDuration(0); }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [status]);
-
-  const [isSwapped, setIsSwapped] = useState(false);
-
-  useEffect(() => { 
     if (status === 'connected') {
-      if (isSwapped) {
-        if (remoteVideoRef.current && remoteStream) remoteVideoRef.current.srcObject = remoteStream;
-        if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
+      if (callType === 'video') {
+        const bigVideo = isSwapped ? localVideoRef : remoteVideoRef;
+        const smallVideo = isSwapped ? remoteVideoRef : localVideoRef;
+        if (bigVideo.current) bigVideo.current.srcObject = isSwapped ? localStream : remoteStream;
+        if (smallVideo.current) smallVideo.current.srcObject = isSwapped ? remoteStream : localStream;
       } else {
-        if (remoteVideoRef.current && remoteStream) remoteVideoRef.current.srcObject = remoteStream;
-        if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
+        if (remoteAudioRef.current) remoteAudioRef.current.srcObject = remoteStream;
       }
     }
-  }, [localStream, remoteStream, status, isSwapped, callType]);
+  }, [status, callType, isSwapped, localStream, remoteStream]);
 
   if (status === 'idle') return null;
 
+  const isFullScreenVideo = status === 'connected' && callType === 'video';
+
   return (
-    <div className="fixed! inset-0! z-9999! flex! flex-col! items-center! justify-between! bg-gray-900! overflow-hidden! animate-in! fade-in! duration-500!">
-      {/* Background mờ (Ảnh avatar phóng lớn) */}
-      <div className="absolute! inset-0! z-0!">
-        {caller?.avatarUrl ? (
-          <img src={caller.avatarUrl} className="w-full! h-full! object-cover! blur-3xl! opacity-40! scale-125!" alt="bg" />
-        ) : (
-          <div className="w-full! h-full! bg-linear-to-b! from-primary/30! to-gray-900!" />
+    <div className="fixed! inset-0! z-9999! flex! flex-col! items-center! justify-between! bg-primary! overflow-hidden! animate-in! fade-in! duration-500!">
+      {/* Background "Zalo Signature" - Sạch sẽ & Sang trọng */}
+      <div className="absolute! inset-0! z-0! overflow-hidden!">
+        {/* Lớp Gradient mịn màng chuẩn Zalo */}
+        <div className="absolute! inset-0! bg-linear-to-b! from-white/10! via-transparent! to-black/20!" />
+        
+        {/* Hiệu ứng Blobs mờ tạo độ sâu không gian */}
+        <div className="absolute! -top-[10%]! -right-[10%]! w-[70%]! h-[50%]! bg-white/15! rounded-full! blur-[120px]!" />
+        <div className="absolute! bottom-[10%]! -left-[10%]! w-[60%]! h-[50%]! bg-black/10! rounded-full! blur-[100px]!" />
+
+        {caller?.avatarUrl && (
+          <div className="absolute! inset-0! opacity-10! blur-3xl! scale-150!">
+             <img src={caller.avatarUrl} className="w-full! h-full! object-cover!" alt="bg-zalo-clean" />
+          </div>
         )}
-        <div className="absolute! inset-0! bg-black/40!" />
       </div>
 
-      {/* Nội dung Video (Nếu có) */}
-      {status === 'connected' && callType === 'video' && (
+      {/* Nội dung Video */}
+      {isFullScreenVideo && (
         <div className="absolute! inset-0! z-10! bg-black!">
           <video 
             ref={isSwapped ? localVideoRef : remoteVideoRef} 
-            autoPlay 
-            playsInline 
-            muted={isSwapped}
+            autoPlay playsInline muted={isSwapped}
             className={`w-full! h-full! object-cover! ${isSwapped ? 'mirror!' : ''}`} 
           />
           <div 
             onClick={() => setIsSwapped(!isSwapped)}
-            className="absolute! top-20! right-20! w-100! h-150! md:w-160! md:h-240! bg-black! rounded-2xl! overflow-hidden! border-2! border-white/20! shadow-2xl! cursor-pointer! hover:scale-105! transition-transform! z-30!"
+            className="absolute! top-20! right-20! w-100! h-140! md:w-160! md:h-240! bg-gray-950! rounded-2xl! overflow-hidden! border! border-white/20! cursor-pointer! hover:scale-105! transition-transform! z-30!"
           >
             <video 
               ref={isSwapped ? remoteVideoRef : localVideoRef} 
-              autoPlay 
-              playsInline 
-              muted={!isSwapped}
+              autoPlay playsInline muted={!isSwapped}
               className={`w-full! h-full! object-cover! ${!isSwapped ? 'mirror!' : ''}`} 
             />
           </div>
         </div>
       )}
 
-      {/* Thông tin người gọi / Thông báo lỗi */}
-      <div className="relative! z-20! pt-80! md:pt-120! flex! flex-col! items-center! w-full! px-20!">
-        <div className="relative! mb-40!">
-          {/* Hiệu ứng Pulse khi đang chờ */}
-          {(status === 'calling' || status === 'incoming' || isConnecting) && status !== 'connected' && (
-            <div className="absolute! inset-0! rounded-full! animate-ping! bg-primary/40! scale-150!" />
+      {/* Thông tin người dùng (Avatar & Sóng Rung Chuẩn Zalo) */}
+      <div className="relative! z-20! pt-100! md:pt-140! flex! flex-col! items-center! w-full! px-20!">
+        <div className="relative! mb-32!">
+          {/* Hiệu ứng Sóng rung đa tầng tỏa ra từ sau Avatar */}
+          {(status === 'calling' || status === 'incoming' || status === 'connected') && (
+            <>
+              <div className="absolute! inset-0! rounded-full! bg-white/20! animate-ping-slow!" />
+              <div className="absolute! inset-0! rounded-full! bg-white/15! animate-ping-slower!" />
+            </>
           )}
           <Avatar 
             src={caller?.avatarUrl} 
             name={caller?.displayName} 
-            size={status === 'connected' && callType === 'video' ? "80" : "160"} 
+            size={isFullScreenVideo ? "80" : "130"} 
             round={true} 
-            className="shadow-2xl! border-4! border-white/20! relative! z-10!" 
+            className="relative! z-10!" 
           />
         </div>
 
         <div className="text-center! space-y-2!">
-          <h2 className="text-3xl! md:text-4xl! font-bold! text-white! drop-shadow-lg!">{caller?.displayName || 'Người dùng'}</h2>
-          <div className="flex! items-center! justify-center! gap-2!">
-            {(status === 'calling' || isConnecting) && status !== 'connected' && <Loader2 className="w-5! h-5! animate-spin! text-primary!" />}
-            <p className={`${mediaError ? 'text-red-400!' : 'text-white/80!'} font-medium! text-lg! drop-shadow-md!`}>
+          <span className="text-3xl! md:text-3xl! text-white!">
+            {caller?.displayName || 'Người dùng'}
+          </span>
+          <div className="flex! items-center! justify-center! h-30!">
+            <p className={`${mediaError ? 'text-red-200!' : 'text-white!'} text-base! md:text-lg! font-inter!`}>
               {mediaError || (
                 <>
-                  {status === 'incoming' && !isConnecting && 'Cuộc gọi đến...'}
+                  {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
                   {status === 'calling' && 'Đang đổ chuông...'}
                   {isConnecting && status !== 'connected' && 'Đang kết nối...'}
                   {status === 'connected' && `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
@@ -386,45 +126,45 @@ const CallOverlay = () => {
 
       <audio ref={remoteAudioRef} autoPlay playsInline />
 
-      {/* Bảng điều khiển (Control Bar) */}
-      <div className="relative! z-30! pb-60! md:pb-100! w-full! flex! flex-col! items-center! gap-40!">
-        <div className="flex! items-center! justify-center! gap-30! md:gap-40!">
+      {/* Điều khiển (Sạch sẽ & Phẳng) */}
+      <div className="relative! z-30! pb-80! md:pb-120! w-full! flex! flex-col! items-center!">
+        <div className="flex! items-center! justify-center! gap-32! md:gap-40!">
           {status === 'incoming' && !isConnecting ? (
             <>
-              <div className="flex! flex-col! items-center! gap-3!">
-                <button onClick={rejectCall} className="w-72! h-72! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-xl!">
-                  <X size={36} strokeWidth={2.5} />
+              <div className="flex! flex-col! items-center! gap-4!">
+                <button onClick={rejectCall} className="w-64! h-64! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! border! border-white/10!">
+                  <X size={28} strokeWidth={2.5} />
                 </button>
-                <span className="text-white! text-sm! font-medium!">Từ chối</span>
+                <span className="text-white/70! text-sm! font-normal!">Từ chối</span>
               </div>
-              <div className="flex! flex-col! items-center! gap-3!">
-                <button onClick={acceptCall} className="w-72! h-72! rounded-full! bg-primary! flex! items-center! justify-center! text-white! hover:bg-primary/90! transition-all! active:scale-90! cursor-pointer! shadow-xl!">
-                  <Check size={36} strokeWidth={2.5} />
+              <div className="flex! flex-col! items-center! gap-4!">
+                <button onClick={acceptCall} className="w-64! h-64! rounded-full! bg-white! flex! items-center! justify-center! text-primary! hover:bg-white/90! transition-all! active:scale-90! cursor-pointer!">
+                  <Check size={28} strokeWidth={2.5} />
                 </button>
-                <span className="text-white! text-sm! font-medium!">Chấp nhận</span>
+                <span className="text-white/70! text-sm! font-normal!">Chấp nhận</span>
               </div>
             </>
           ) : (
-            <div className="bg-white/10! backdrop-blur-xl! p-20! md:p-24! rounded-[40px]! border! border-white/20! flex! items-center! gap-24! md:gap-32! shadow-2xl!">
-              <button onClick={toggleMic} className={`w-56! h-56! rounded-full! flex! items-center! justify-center! transition-all! cursor-pointer! ${isMicMuted ? 'bg-red-500! text-white!' : 'bg-white/15! text-white! hover:bg-white/25!'}`}>
+            <div className={`p-16! rounded-full! flex! items-center! gap-20! md:gap-24! border! border-white/20! ${isFullScreenVideo ? 'bg-black/30! backdrop-blur-xl!' : 'bg-white/10! backdrop-blur-lg!'}`}>
+              <button onClick={toggleMic} className={`w-60! h-60! rounded-full! flex! items-center! justify-center! transition-all! cursor-pointer! border! ${isMicMuted ? 'bg-red-500! border-red-500! text-white!' : 'bg-white/10! border-white/30! text-white! hover:bg-white/20!'}`}>
                 {isMicMuted ? <MicOff size={24} /> : <Mic size={24} />}
               </button>
               
               {callType === 'video' && (
                 <>
-                  <button onClick={toggleCam} className={`w-56! h-56! rounded-full! flex! items-center! justify-center! transition-all! cursor-pointer! ${isCamOff ? 'bg-red-500! text-white!' : 'bg-white/15! text-white! hover:bg-white/25!'}`}>
+                  <button onClick={toggleCam} className={`w-60! h-60! rounded-full! flex! items-center! justify-center! transition-all! cursor-pointer! border! ${isCamOff ? 'bg-red-500! border-red-500! text-white!' : 'bg-white/10! border-white/30! text-white! hover:bg-white/20!'}`}>
                     {isCamOff ? <VideoOff size={24} /> : <Video size={24} />}
                   </button>
                   {status === 'connected' && (
-                    <button onClick={() => setIsSwapped(!isSwapped)} className="w-56! h-56! rounded-full! bg-white/15! text-white! flex! items-center! justify-center! hover:bg-white/25! transition-all! cursor-pointer!">
+                    <button onClick={() => setIsSwapped(!isSwapped)} className="w-60! h-60! rounded-full! flex! items-center! justify-center! transition-all! cursor-pointer! border! bg-white/10! border-white/30! text-white! hover:bg-white/20!">
                       <RefreshCw size={24} />
                     </button>
                   )}
                 </>
               )}
 
-              <button onClick={endCall} className="w-64! h-64! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-xl!">
-                <PhoneOff size={32} strokeWidth={2.5} />
+              <button onClick={endCall} className="w-60! h-60! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! border! border-white/10!">
+                <Phone size={28} fill="#fff" strokeWidth={0} />
               </button>
             </div>
           )}
@@ -433,9 +173,19 @@ const CallOverlay = () => {
 
       <style dangerouslySetInnerHTML={{ __html: `
         .mirror { transform: scaleX(-1); }
-        @keyframes pulse-custom {
-          0% { transform: scale(1); opacity: 0.5; }
+        @keyframes ping-slow {
+          0% { transform: scale(1); opacity: 0.8; }
           100% { transform: scale(2); opacity: 0; }
+        }
+        @keyframes ping-slower {
+          0% { transform: scale(1); opacity: 0.6; }
+          100% { transform: scale(2.8); opacity: 0; }
+        }
+        .animate-ping-slow {
+          animation: ping-slow 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        .animate-ping-slower {
+          animation: ping-slower 4s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
       ` }} />
     </div>

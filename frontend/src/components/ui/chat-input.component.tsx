@@ -28,9 +28,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const friend = selectedConversation?.participants.find(
-    (p: any) => p._id !== user?._id
-  );
+  const friend = selectedConversation?.participants.find((p: any) => p._id !== user?._id);
 
   const formatRecordingTime = (s: number) => {
     const m = Math.floor(s / 60);
@@ -38,39 +36,45 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
     return `${m}:${sec.toString().padStart(2, '0')}`;
   };
 
-  const handleImageSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !selectedConversation || !user) return;
-    e.target.value = '';
-    const recipientId = friend?._id;
-    if (!recipientId) return;
+  const handleImageSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file || !selectedConversation || !user) return;
+      e.target.value = '';
+      const recipientId = friend?._id;
+      if (!recipientId) return;
 
-    await handleSendMedia({
-      file,
-      type: 'image',
-      uploadUrl: UPLOAD_URL,
-      conversationId: selectedConversation._id,
-      recipientId,
-    });
-    scrollToBottom();
-  }, [selectedConversation, user, friend, handleSendMedia, scrollToBottom]);
+      await handleSendMedia({
+        file,
+        type: 'image',
+        uploadUrl: UPLOAD_URL,
+        conversationId: selectedConversation._id,
+        recipientId,
+      });
+      scrollToBottom();
+    },
+    [selectedConversation, user, friend, handleSendMedia, scrollToBottom],
+  );
 
-  const handleVideoSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !selectedConversation || !user) return;
-    e.target.value = '';
-    const recipientId = friend?._id;
-    if (!recipientId) return;
+  const handleVideoSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file || !selectedConversation || !user) return;
+      e.target.value = '';
+      const recipientId = friend?._id;
+      if (!recipientId) return;
 
-    await handleSendMedia({
-      file,
-      type: 'video',
-      uploadUrl: UPLOAD_URL,
-      conversationId: selectedConversation._id,
-      recipientId,
-    });
-    scrollToBottom();
-  }, [selectedConversation, user, friend, handleSendMedia, scrollToBottom]);
+      await handleSendMedia({
+        file,
+        type: 'video',
+        uploadUrl: UPLOAD_URL,
+        conversationId: selectedConversation._id,
+        recipientId,
+      });
+      scrollToBottom();
+    },
+    [selectedConversation, user, friend, handleSendMedia, scrollToBottom],
+  );
 
   const startRecording = useCallback(async () => {
     try {
@@ -122,30 +126,50 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
 
   const onSend = useCallback(() => {
     if (!newMessage.trim() || !selectedConversation || !friend) return;
-    handleSendDirectMessage(
-      friend._id,
-      newMessage,
-      selectedConversation._id,
-    );
+    handleSendDirectMessage(friend._id, newMessage, selectedConversation._id);
     setNewMessage('');
     scrollToBottom();
   }, [newMessage, selectedConversation, friend, handleSendDirectMessage, scrollToBottom]);
 
   return (
     <Flex vertical id="conversation-footer" className="border-t! border-gray-200! bg-white!">
-      <input ref={imageInputRef} type="file" accept={ACCEPT_IMAGE} className="hidden" onChange={handleImageSelect} />
-      <input ref={videoInputRef} type="file" accept={ACCEPT_VIDEO} className="hidden" onChange={handleVideoSelect} />
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept={ACCEPT_IMAGE}
+        className="hidden"
+        onChange={handleImageSelect}
+      />
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept={ACCEPT_VIDEO}
+        className="hidden"
+        onChange={handleVideoSelect}
+      />
 
       {!isRecording && (
         <Flex align="center" gap="medium" className="py-4! px-10! border-b! border-gray-200!">
-          <Button type="text" onClick={() => imageInputRef.current?.click()} className="border-none! hover:bg-gray-200! shadow-none! px-4!">
-            <LucideImage strokeWidth={1.75} className='text-gray-700!' />
+          <Button
+            type="text"
+            onClick={() => imageInputRef.current?.click()}
+            className="border-none! hover:bg-gray-200! shadow-none! px-4!"
+          >
+            <LucideImage strokeWidth={1.75} className="text-gray-700!" />
           </Button>
-          <Button type="text" onClick={() => videoInputRef.current?.click()} className="border-none! hover:bg-gray-200! shadow-none! px-4!">
-            <FileVideoCamera strokeWidth={1.75} className='text-gray-700!' />
+          <Button
+            type="text"
+            onClick={() => videoInputRef.current?.click()}
+            className="border-none! hover:bg-gray-200! shadow-none! px-4!"
+          >
+            <FileVideoCamera strokeWidth={1.75} className="text-gray-700!" />
           </Button>
-          <Button type="text" onClick={startRecording} className="border-none! hover:bg-gray-200! shadow-none! px-4!">
-            <Mic strokeWidth={1.75} className='text-gray-700!' />
+          <Button
+            type="text"
+            onClick={startRecording}
+            className="border-none! hover:bg-gray-200! shadow-none! px-4!"
+          >
+            <Mic strokeWidth={1.75} className="text-gray-700!" />
           </Button>
         </Flex>
       )}
@@ -155,9 +179,13 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
           <div className="flex-1 px-4 py-2 flex items-center justify-between bg-red-50 mx-2 my-2 rounded-lg">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
-              <span className="text-red-600 font-medium">{formatRecordingTime(recordingSeconds)}</span>
+              <span className="text-red-600 font-medium">
+                {formatRecordingTime(recordingSeconds)}
+              </span>
             </div>
-            <Button type="text" onClick={stopRecording} className="text-indigo-600! font-medium!">Gửi</Button>
+            <Button type="text" onClick={stopRecording} className="text-indigo-600! font-medium!">
+              Gửi
+            </Button>
           </div>
         ) : (
           <>
@@ -176,7 +204,13 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
             <Button
               type="text"
               disabled={!newMessage.trim()}
-              icon={<SendHorizontal strokeWidth={1.75} fill='var(--color-primary)' className='text-primary!' />}
+              icon={
+                <SendHorizontal
+                  strokeWidth={1.75}
+                  fill="var(--color-primary)"
+                  className="text-primary!"
+                />
+              }
               className="shrink-0 h-full! px-4! font-bold! text-[14px]!"
               onClick={onSend}
             />

@@ -169,9 +169,9 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
         if (localMessages.length > 0) {
           // Fallback: đảm bảo type luôn có giá trị khi hiển thị
-          set({ 
+          set({
             messages: localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
-            syncing: true 
+            syncing: true,
           });
         } else {
           set({ messagesLoading: true });

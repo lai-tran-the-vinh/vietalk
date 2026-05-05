@@ -237,9 +237,9 @@ const CustomVideoPlayer = ({
                   const el = videoRef.current;
                   if (!el) return;
                   if (!document.fullscreenElement) {
-                    el.requestFullscreen().catch(() => { });
+                    el.requestFullscreen().catch(() => {});
                   } else {
-                    document.exitFullscreen().catch(() => { });
+                    document.exitFullscreen().catch(() => {});
                   }
                 }}
                 className="text-white/80 hover:text-white transition-colors"
@@ -448,10 +448,11 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
       <button
         onClick={togglePlay}
         disabled={!src || isCompressing || isUploading}
-        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all ${isMe
-          ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-600'
-          : 'bg-black/10 hover:bg-black/20 text-gray-800'
-          } disabled:opacity-50`}
+        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+          isMe
+            ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-600'
+            : 'bg-black/10 hover:bg-black/20 text-gray-800'
+        } disabled:opacity-50`}
       >
         {isCompressing || isUploading ? (
           <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -475,14 +476,15 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
             return (
               <div
                 key={i}
-                className={`flex-1 rounded-full transition-all duration-100 ${isActive
-                  ? isMe
-                    ? 'bg-indigo-500'
-                    : 'bg-gray-800'
-                  : isMe
-                    ? 'bg-indigo-100'
-                    : 'bg-black/20'
-                  }`}
+                className={`flex-1 rounded-full transition-all duration-100 ${
+                  isActive
+                    ? isMe
+                      ? 'bg-indigo-500'
+                      : 'bg-gray-800'
+                    : isMe
+                      ? 'bg-indigo-100'
+                      : 'bg-black/20'
+                }`}
                 style={{ height: `${Math.round(h * 100)}%` }}
               />
             );
