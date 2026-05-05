@@ -155,12 +155,25 @@ const CallOverlay: React.FC = () => {
     return peer;
   }, [setConnected]);
 
+  const [mediaError, setMediaError] = useState<string | null>(null);
+
   const setupMedia = async (type: 'voice' | 'video') => {
     try {
+      setMediaError(null);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
       setLocalStream(stream);
       return stream;
-    } catch (err) { return null; }
+    } catch (err: any) { 
+      console.error('[CallOverlay] setupMedia error:', err);
+      if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        setMediaError('Camera hoặc Micro đang bị ứng dụng khác sử dụng.');
+      } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setMediaError('Bạn đã chặn quyền truy cập Camera/Micro.');
+      } else {
+        setMediaError('Không thể truy cập Camera/Micro.');
+      }
+      return null; 
+    }
   };
 
   const acceptCall = async () => {
@@ -168,7 +181,12 @@ const CallOverlay: React.FC = () => {
     setIsConnecting(true);
     try {
       const stream = await setupMedia(callType);
-      if (!stream) { cleanupCall(); return; }
+      if (!stream) { 
+        console.error('[CallOverlay] Failed to get media stream during acceptance');
+        setIsConnecting(false);
+        // Không cleanup ngay để người dùng thấy lỗi
+        return; 
+      }
       const peer = createPeerConnection(caller._id, stream);
       const initialOffer = pendingOfferRef.current;
       if (initialOffer) {
@@ -178,7 +196,10 @@ const CallOverlay: React.FC = () => {
         getSocket()?.emit('call:response', { to: caller._id, response: 'accepted', answer: answer });
         processQueuedCandidates();
       }
-    } catch (err) { cleanupCall(); }
+    } catch (err) { 
+      console.error('[CallOverlay] acceptCall error:', err);
+      cleanupCall(); 
+    }
   };
 
   const rejectCall = () => {
@@ -214,20 +235,34 @@ const CallOverlay: React.FC = () => {
     const socket = getSocket();
     if (!socket) return;
     const handleCallRequest = (data: any) => {
-      if (status !== 'idle') { socket.emit('call:response', { to: data.from, response: 'busy' }); return; }
+      console.log('[CallOverlay] Received call:request from:', data.from);
+      if (status !== 'idle') { 
+        console.log('[CallOverlay] Busy, rejecting call');
+        socket.emit('call:response', { to: data.from, response: 'busy' }); 
+        return; 
+      }
       setIncomingCall(data.caller, data.type, data.conversationId);
-      if (data.signal) pendingOfferRef.current = data.signal;
+      if (data.signal) {
+        console.log('[CallOverlay] Received initial offer in request');
+        pendingOfferRef.current = data.signal;
+      }
     };
+
     const handleCallResponse = async (data: any) => {
+      console.log('[CallOverlay] Received call:response:', data.response);
       if (data.response === 'accepted') {
         setIsConnecting(true);
         if (pc.current && data.answer) {
           try {
+            console.log('[CallOverlay] Setting remote description (answer)');
             await pc.current.setRemoteDescription(new RTCSessionDescription(data.answer));
             processQueuedCandidates();
-          } catch (e) {}
+          } catch (e) {
+            console.error('[CallOverlay] Error setting remote description:', e);
+          }
         }
       } else {
+        console.log('[CallOverlay] Call not accepted, reason:', data.response);
         if (data.response === 'rejected' && !!recipientId) {
           sendCallLog('rejected');
         }
@@ -236,8 +271,10 @@ const CallOverlay: React.FC = () => {
         }, 300);
       }
     };
+
     const handleCallSignal = async (data: any) => {
       if (data.signal?.type === 'hangup') {
+        console.log('[CallOverlay] Received hangup signal');
         if (status === 'connected' && !!recipientId) sendCallLog('success', callDuration);
         setTimeout(() => {
           cleanupCall();
@@ -246,19 +283,27 @@ const CallOverlay: React.FC = () => {
       }
       if (data.signal.candidate) {
         if (pc.current && pc.current.remoteDescription) {
-          try { await pc.current.addIceCandidate(new RTCIceCandidate(data.signal)); } catch (e) {}
-        } else { iceCandidatesQueue.current.push(data.signal); }
+          try { 
+            await pc.current.addIceCandidate(new RTCIceCandidate(data.signal)); 
+          } catch (e) { console.error('[CallOverlay] Error adding candidate:', e); }
+        } else { 
+          iceCandidatesQueue.current.push(data.signal); 
+        }
       } else if (data.signal.sdp) {
+         console.log('[CallOverlay] Received SDP signal:', data.signal.type);
          if (pc.current) {
             try {
               await pc.current.setRemoteDescription(new RTCSessionDescription(data.signal));
               if (data.signal.type === 'offer') {
                 const answer = await pc.current.createAnswer();
                 await pc.current.setLocalDescription(answer);
+                console.log('[CallOverlay] Sending answer back to:', data.from);
                 socket.emit('call:signal', { to: data.from, signal: answer });
               }
               processQueuedCandidates();
-            } catch (e) {}
+            } catch (e) {
+              console.error('[CallOverlay] Error handling SDP signal:', e);
+            }
          }
       }
     };
@@ -289,8 +334,8 @@ const CallOverlay: React.FC = () => {
   if (status === 'idle') return null;
 
   return (
-    <div className="fixed! inset-0! z-[9999]! flex! items-center! justify-center! bg-black/60! backdrop-blur-sm! p-4! animate-in! fade-in! duration-300!">
-      <div className="relative! w-full! max-w-[360px]! bg-white! rounded-[32px]! shadow-2xl! overflow-hidden! flex! flex-col! items-center! p-30! transition-all!">
+    <div className="fixed! inset-0! z-9999! flex! items-center! justify-center! bg-black/60! backdrop-blur-sm! p-4! animate-in! fade-in! duration-300!">
+      <div className="relative! w-full! max-w-360! bg-white! rounded-[32px]! shadow-2xl! overflow-hidden! flex! flex-col! items-center! p-30! transition-all!">
         <div className="flex! flex-col! items-center! gap-4! mb-30! w-full!">
           <div className="relative!">
             <Avatar src={caller?.avatarUrl} name={caller?.displayName} size="100" round={true} className="shadow-lg! border-4! border-white!" />
@@ -304,18 +349,22 @@ const CallOverlay: React.FC = () => {
             <h2 className="text-2xl! font-bold! text-gray-800! mb-2!">{caller?.displayName || 'Người dùng'}</h2>
             <div className="flex! items-center! justify-center! gap-2!">
               {(status === 'calling' || isConnecting) && status !== 'connected' && <Loader2 className="w-5! h-5! animate-spin! text-primary!" />}
-              <p className="text-primary! font-semibold! text-base!">
-                {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
-                {status === 'calling' && 'Đang đổ chuông...'}
-                {isConnecting && status !== 'connected' && 'Đang kết nối...'}
-                {status === 'connected' && `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
+              <p className={`${mediaError ? 'text-red-500!' : 'text-primary!'} font-semibold! text-base!`}>
+                {mediaError || (
+                  <>
+                    {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
+                    {status === 'calling' && 'Đang đổ chuông...'}
+                    {isConnecting && status !== 'connected' && 'Đang kết nối...'}
+                    {status === 'connected' && `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
+                  </>
+                )}
               </p>
             </div>
           </div>
         </div>
 
         {status === 'connected' && callType === 'video' && (
-          <div className="w-full! aspect-[3/4]! bg-gray-900! rounded-2xl! mb-30! overflow-hidden! relative! group!">
+          <div className="w-full! aspect-3/4! bg-gray-900! rounded-2xl! mb-30! overflow-hidden! relative! group!">
             <video ref={remoteVideoRef} autoPlay playsInline className="w-full! h-full! object-cover!" />
           </div>
         )}
