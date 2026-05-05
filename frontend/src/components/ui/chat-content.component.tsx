@@ -8,7 +8,8 @@ import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
-import { Ellipsis, Phone, Search, Video } from 'lucide-react';
+import { Ellipsis, Phone, Search, Video, PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
+import { useCallStore } from '@/stores/call.store';
 
 const ChatContent = () => {
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -24,6 +25,19 @@ const ChatContent = () => {
   const getConversationMessages = useChatStore((store) => store.getConversationMessages);
   const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const startCall = useCallStore((state) => state.startCall);
+
+  const handleVoiceCall = () => {
+    if (selectedConversation && friend) {
+      startCall(friend._id, 'voice', selectedConversation._id);
+    }
+  };
+
+  const handleVideoCall = () => {
+    if (selectedConversation && friend) {
+      startCall(friend._id, 'video', selectedConversation._id);
+    }
+  };
 
   // Config IntersectionObserver for lazy loading
   useEffect(() => {
@@ -96,11 +110,11 @@ const ChatContent = () => {
               </Typography.Text>
             </Flex>
             <Flex gap={2}>
-              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
+              <div onClick={handleVoiceCall} className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
                 <Phone strokeWidth='1.75' />
               </div>
 
-              <div className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
+              <div onClick={handleVideoCall} className='text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!'>
                 <Video strokeWidth='1.75' />
               </div>
 
@@ -178,11 +192,29 @@ const ChatContent = () => {
                           <Typography.Text className={isMe ? 'text-white!' : ''}>
                             {message.content}
                           </Typography.Text>
+                        ) : messageType === 'call' ? (
+                          <Flex align="center" gap={8} className="py-2!">
+                            <div className={`p-8! rounded-full! ${isMe ? 'bg-white/20!' : 'bg-gray-100!'}`}>
+                              {message.content?.includes('video') ? (
+                                <VideoIcon size={18} className={isMe ? 'text-white!' : 'text-primary!'} />
+                              ) : (
+                                isMe ? <PhoneOutgoing size={18} className="text-white!" /> : <PhoneIncoming size={18} className="text-primary!" />
+                              )}
+                            </div>
+                            <Flex vertical>
+                              <Typography.Text className={`font-medium! ${isMe ? 'text-white!' : 'text-gray-800!'}`}>
+                                {message.content}
+                              </Typography.Text>
+                              <Typography.Text className={`text-[11px]! ${isMe ? 'text-white/70!' : 'text-gray-500!'}`}>
+                                {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
+                              </Typography.Text>
+                            </Flex>
+                          </Flex>
                         ) : (
                           <MediaMessage message={message} isMe={isMe} />
                         )}
 
-                        {messageType !== 'text' && message.content && (
+                        {messageType !== 'text' && messageType !== 'call' && message.content && (
                           <Typography.Text className={`${isMe ? 'text-white!' : ''} ${isMedia ? 'px-10! pt-2!' : 'mt-2!'}`}>
                             {message.content}
                           </Typography.Text>

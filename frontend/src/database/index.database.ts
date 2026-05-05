@@ -13,7 +13,7 @@ export interface IUser {
   phone?: string;
 }
 
-export type MessageType = 'text' | 'image' | 'video' | 'voice';
+export type MessageType = 'text' | 'image' | 'video' | 'voice' | 'call';
 
 export interface IMessage {
   _id: string;

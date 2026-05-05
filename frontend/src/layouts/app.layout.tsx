@@ -4,6 +4,7 @@ import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
 import { BookUser, MessageCircle, SquareArrowRightEnter, User } from 'lucide-react';
+import CallOverlay from '@/components/ui/call-overlay.component';
 
 const AppLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -104,6 +105,7 @@ const AppLayout: React.FC = () => {
       <div className="flex-1 min-w-0 h-full overflow-hidden relative">
         <Outlet />
       </div>
+      <CallOverlay />
 
       {/* Bottom Navigation cho Mobile */}
       {!selectedConversation && (

@@ -93,7 +93,8 @@ const runSocket = (server: any) => {
                     recipientId,
                     content ?? '',
                     conversationId,
-                    media
+                    media,
+                    type
                 );
 
                 // Gửi về room (bao gồm người gửi & nhận)
@@ -187,6 +188,33 @@ const runSocket = (server: any) => {
                     error
                 );
             }
+        });
+
+        /**
+         * CALL SIGNALING
+         */
+        socket.on('call:request', (data) => {
+            const { to, ...rest } = data;
+            io.to(`user_${to}`).emit('call:request', {
+                from: (socket as any).userId,
+                ...rest,
+            });
+        });
+
+        socket.on('call:response', (data) => {
+            const { to, ...rest } = data;
+            io.to(`user_${to}`).emit('call:response', {
+                from: (socket as any).userId,
+                ...rest,
+            });
+        });
+
+        socket.on('call:signal', (data) => {
+            const { to, ...rest } = data;
+            io.to(`user_${to}`).emit('call:signal', {
+                from: (socket as any).userId,
+                ...rest,
+            });
         });
 
         socket.on('disconnect', async () => {

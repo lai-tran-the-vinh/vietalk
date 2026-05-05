@@ -18,7 +18,8 @@ class MessageService {
         recipientId: string,
         content: string,
         conversationId: string,
-        media?: MediaPayload
+        media?: MediaPayload,
+        type?: MessageType
     ) => {
         let conversation;
 
@@ -42,7 +43,7 @@ class MessageService {
         const messageData: any = {
             conversationId: conversation._id,
             senderId,
-            type: media?.type ?? 'text',
+            type: type ?? (media?.type ?? 'text'),
             content,
             status: 'sent',
         };

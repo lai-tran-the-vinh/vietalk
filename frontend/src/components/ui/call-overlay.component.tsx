@@ -1,0 +1,361 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useCallStore } from '../../stores/call.store';
+import { getSocket } from '../../socket';
+import { PhoneOff, Video, VideoOff, Mic, MicOff, Check, X, Loader2 } from 'lucide-react';
+import Avatar from 'react-avatar';
+import useAuthenticationStore from '../../stores/authentication.store';
+
+const ICE_SERVERS = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun3.l.google.com:19302' },
+    { urls: 'stun:stun4.l.google.com:19302' },
+  ],
+};
+
+const CallOverlay: React.FC = () => {
+  const {
+    status,
+    callType,
+    caller,
+    recipientId,
+    conversationId,
+    localStream,
+    remoteStream,
+    isMicMuted,
+    isCamOff,
+    setIncomingCall,
+    setConnected,
+    setLocalStream,
+    toggleMic,
+    toggleCam,
+    resetCall,
+  } = useCallStore();
+
+  const currentUser = useAuthenticationStore((state: any) => state.user);
+  const pc = useRef<RTCPeerConnection | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement>(null);
+  
+  const dialingSound = useRef<HTMLAudioElement | null>(null);
+  const ringtoneSound = useRef<HTMLAudioElement | null>(null);
+
+  const [callDuration, setCallDuration] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pendingOfferRef = useRef<RTCSessionDescriptionInit | null>(null);
+  const iceCandidatesQueue = useRef<RTCIceCandidateInit[]>([]);
+  const [isConnecting, setIsConnecting] = useState(false);
+
+  // Initialize sounds
+  useEffect(() => {
+    dialingSound.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3');
+    dialingSound.current.loop = true;
+    ringtoneSound.current = new Audio('https://assets.mixkit.co/active_storage/sfx/1359/1359-preview.mp3');
+    ringtoneSound.current.loop = true;
+    return () => {
+      dialingSound.current?.pause();
+      ringtoneSound.current?.pause();
+    };
+  }, []);
+
+  const cleanupCall = useCallback(() => {
+    console.log('[CallOverlay] Cleaning up call');
+    dialingSound.current?.pause();
+    ringtoneSound.current?.pause();
+    if (pc.current) {
+      pc.current.close();
+      pc.current = null;
+    }
+    iceCandidatesQueue.current = [];
+    pendingOfferRef.current = null;
+    setIsConnecting(false);
+    resetCall();
+  }, [resetCall]);
+
+  const sendCallLog = useCallback((type: 'success' | 'missed' | 'rejected', duration?: number) => {
+    const targetConversationId = conversationId;
+    const targetRecipientId = caller?._id || recipientId; // Lấy bất cứ ID nào khả dụng
+
+    if (!targetConversationId || !targetRecipientId) {
+      console.warn('[CallOverlay] Missing conversationId or recipientId for log');
+      return;
+    }
+
+    let content = '';
+    const typeStr = callType === 'video' ? 'video' : 'thoại';
+
+    if (type === 'success' && duration !== undefined) {
+      const mins = Math.floor(duration / 60);
+      const secs = duration % 60;
+      content = `Cuộc gọi ${typeStr} (${mins}:${secs.toString().padStart(2, '0')})`;
+    } else if (type === 'missed') {
+      content = `Cuộc gọi ${typeStr} nhỡ`;
+    } else if (type === 'rejected') {
+      content = `Cuộc gọi ${typeStr} bị từ chối`;
+    }
+
+    console.log('[CallOverlay] Sending call log:', content);
+    getSocket()?.emit('send_message', {
+      recipientId: targetRecipientId,
+      conversationId: targetConversationId,
+      content: content,
+      type: 'call',
+      tempId: `call_${Date.now()}`
+    });
+  }, [conversationId, caller?._id, recipientId, callType]);
+
+  const endCall = useCallback(() => {
+    const targetId = caller?._id || recipientId;
+    if (targetId) {
+      getSocket()?.emit('call:signal', { to: targetId, signal: { type: 'hangup' } });
+    }
+
+    if (status === 'connected' && !!recipientId) {
+      sendCallLog('success', callDuration);
+    } else if (status === 'calling') {
+      sendCallLog('missed');
+    }
+
+    // Delay một chút để đảm bảo socket kịp gửi tin nhắn trước khi component bị unmount
+    setTimeout(() => {
+      cleanupCall();
+    }, 300);
+  }, [status, caller?._id, recipientId, callDuration, sendCallLog, cleanupCall]);
+
+  const processQueuedCandidates = useCallback(async () => {
+    if (!pc.current || !pc.current.remoteDescription) return;
+    while (iceCandidatesQueue.current.length > 0) {
+      const candidate = iceCandidatesQueue.current.shift();
+      if (candidate) {
+        try { await pc.current.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {}
+      }
+    }
+  }, []);
+
+  const createPeerConnection = useCallback((targetId: string, stream: MediaStream) => {
+    if (pc.current) pc.current.close();
+    const peer = new RTCPeerConnection(ICE_SERVERS);
+    stream.getTracks().forEach((track) => peer.addTrack(track, stream));
+    peer.ontrack = (event) => {
+      if (event.streams && event.streams[0]) {
+        setIsConnecting(false);
+        setConnected(event.streams[0]);
+      }
+    };
+    peer.onicecandidate = (event) => {
+      if (event.candidate) getSocket()?.emit('call:signal', { to: targetId, signal: event.candidate });
+    };
+    peer.oniceconnectionstatechange = () => {
+        if (peer.iceConnectionState === 'connected' || peer.iceConnectionState === 'completed') setIsConnecting(false);
+    };
+    pc.current = peer;
+    return peer;
+  }, [setConnected]);
+
+  const setupMedia = async (type: 'voice' | 'video') => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
+      setLocalStream(stream);
+      return stream;
+    } catch (err) { return null; }
+  };
+
+  const acceptCall = async () => {
+    if (!caller) return;
+    setIsConnecting(true);
+    try {
+      const stream = await setupMedia(callType);
+      if (!stream) { cleanupCall(); return; }
+      const peer = createPeerConnection(caller._id, stream);
+      const initialOffer = pendingOfferRef.current;
+      if (initialOffer) {
+        await peer.setRemoteDescription(new RTCSessionDescription(initialOffer));
+        const answer = await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+        getSocket()?.emit('call:response', { to: caller._id, response: 'accepted', answer: answer });
+        processQueuedCandidates();
+      }
+    } catch (err) { cleanupCall(); }
+  };
+
+  const rejectCall = () => {
+    if (caller) {
+      getSocket()?.emit('call:response', { to: caller._id, response: 'rejected' });
+    }
+    setTimeout(() => {
+      cleanupCall();
+    }, 300);
+  };
+
+  useEffect(() => {
+    if (status === 'calling') dialingSound.current?.play().catch(() => {});
+    else if (status === 'incoming' && !isConnecting) ringtoneSound.current?.play().catch(() => {});
+    else { dialingSound.current?.pause(); ringtoneSound.current?.pause(); }
+  }, [status, isConnecting]);
+
+  useEffect(() => {
+    if (status === 'calling' && recipientId && !pc.current) {
+      const initCall = async () => {
+        const stream = await setupMedia(callType);
+        if (!stream) { cleanupCall(); return; }
+        const peer = createPeerConnection(recipientId, stream);
+        const offer = await peer.createOffer();
+        await peer.setLocalDescription(offer);
+        getSocket()?.emit('call:request', { to: recipientId, caller: currentUser, type: callType, conversationId: conversationId, signal: offer });
+      };
+      initCall();
+    }
+  }, [status, recipientId, callType, currentUser, conversationId, createPeerConnection, cleanupCall]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    const handleCallRequest = (data: any) => {
+      if (status !== 'idle') { socket.emit('call:response', { to: data.from, response: 'busy' }); return; }
+      setIncomingCall(data.caller, data.type, data.conversationId);
+      if (data.signal) pendingOfferRef.current = data.signal;
+    };
+    const handleCallResponse = async (data: any) => {
+      if (data.response === 'accepted') {
+        setIsConnecting(true);
+        if (pc.current && data.answer) {
+          try {
+            await pc.current.setRemoteDescription(new RTCSessionDescription(data.answer));
+            processQueuedCandidates();
+          } catch (e) {}
+        }
+      } else {
+        if (data.response === 'rejected' && !!recipientId) {
+          sendCallLog('rejected');
+        }
+        setTimeout(() => {
+          cleanupCall();
+        }, 300);
+      }
+    };
+    const handleCallSignal = async (data: any) => {
+      if (data.signal?.type === 'hangup') {
+        if (status === 'connected' && !!recipientId) sendCallLog('success', callDuration);
+        setTimeout(() => {
+          cleanupCall();
+        }, 300);
+        return;
+      }
+      if (data.signal.candidate) {
+        if (pc.current && pc.current.remoteDescription) {
+          try { await pc.current.addIceCandidate(new RTCIceCandidate(data.signal)); } catch (e) {}
+        } else { iceCandidatesQueue.current.push(data.signal); }
+      } else if (data.signal.sdp) {
+         if (pc.current) {
+            try {
+              await pc.current.setRemoteDescription(new RTCSessionDescription(data.signal));
+              if (data.signal.type === 'offer') {
+                const answer = await pc.current.createAnswer();
+                await pc.current.setLocalDescription(answer);
+                socket.emit('call:signal', { to: data.from, signal: answer });
+              }
+              processQueuedCandidates();
+            } catch (e) {}
+         }
+      }
+    };
+    socket.on('call:request', handleCallRequest);
+    socket.on('call:response', handleCallResponse);
+    socket.on('call:signal', handleCallSignal);
+    return () => {
+      socket.off('call:request', handleCallRequest);
+      socket.off('call:response', handleCallResponse);
+      socket.off('call:signal', handleCallSignal);
+    };
+  }, [status, setIncomingCall, cleanupCall, sendCallLog, callDuration, processQueuedCandidates]);
+
+  useEffect(() => {
+    if (status === 'connected') timerRef.current = setInterval(() => setCallDuration((prev) => prev + 1), 1000);
+    else { if (timerRef.current) clearInterval(timerRef.current); if (status === 'idle') setCallDuration(0); }
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [status]);
+
+  useEffect(() => { if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream; }, [localStream]);
+  useEffect(() => {
+    if (remoteStream) {
+        if (callType === 'video' && remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStream;
+        else if (callType === 'voice' && remoteAudioRef.current) remoteAudioRef.current.srcObject = remoteStream;
+    }
+  }, [remoteStream, callType]);
+
+  if (status === 'idle') return null;
+
+  return (
+    <div className="fixed! inset-0! z-[9999]! flex! items-center! justify-center! bg-black/60! backdrop-blur-sm! p-4! animate-in! fade-in! duration-300!">
+      <div className="relative! w-full! max-w-[360px]! bg-white! rounded-[32px]! shadow-2xl! overflow-hidden! flex! flex-col! items-center! p-30! transition-all!">
+        <div className="flex! flex-col! items-center! gap-4! mb-30! w-full!">
+          <div className="relative!">
+            <Avatar src={caller?.avatarUrl} name={caller?.displayName} size="100" round={true} className="shadow-lg! border-4! border-white!" />
+            {status === 'connected' && callType === 'video' && (
+              <div className="absolute! -bottom-2! -right-2! w-100! h-140! bg-gray-900! rounded-xl! overflow-hidden! border-2! border-white! shadow-md!">
+                <video ref={localVideoRef} autoPlay playsInline muted className="w-full! h-full! object-cover! mirror!" />
+              </div>
+            )}
+          </div>
+          <div className="text-center!">
+            <h2 className="text-2xl! font-bold! text-gray-800! mb-2!">{caller?.displayName || 'Người dùng'}</h2>
+            <div className="flex! items-center! justify-center! gap-2!">
+              {(status === 'calling' || isConnecting) && status !== 'connected' && <Loader2 className="w-5! h-5! animate-spin! text-primary!" />}
+              <p className="text-primary! font-semibold! text-base!">
+                {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
+                {status === 'calling' && 'Đang đổ chuông...'}
+                {isConnecting && status !== 'connected' && 'Đang kết nối...'}
+                {status === 'connected' && `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {status === 'connected' && callType === 'video' && (
+          <div className="w-full! aspect-[3/4]! bg-gray-900! rounded-2xl! mb-30! overflow-hidden! relative! group!">
+            <video ref={remoteVideoRef} autoPlay playsInline className="w-full! h-full! object-cover!" />
+          </div>
+        )}
+
+        <audio ref={remoteAudioRef} autoPlay playsInline />
+
+        <div className="flex! items-center! justify-center! gap-20! w-full!">
+          {status === 'incoming' && !isConnecting ? (
+            <>
+              <button onClick={rejectCall} className="w-60! h-60! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-lg! shadow-red-200!">
+                <X size={30} strokeWidth={2.5} />
+              </button>
+              <button onClick={acceptCall} className="w-60! h-60! rounded-full! bg-primary! flex! items-center! justify-center! text-white! hover:bg-primary/90! transition-all! active:scale-90! cursor-pointer! shadow-lg! shadow-teal-200!">
+                <Check size={30} strokeWidth={2.5} />
+              </button>
+            </>
+          ) : (
+            <>
+              {(status === 'connected' || status === 'calling' || isConnecting) && (
+                <>
+                  <button onClick={toggleMic} className={`w-50! h-50! rounded-full! flex! items-center! justify-center! transition-colors! cursor-pointer! ${isMicMuted ? 'bg-red-100! text-red-500!' : 'bg-gray-100! text-gray-600! hover:bg-gray-200!'}`}>
+                    {isMicMuted ? <MicOff size={22} /> : <Mic size={22} />}
+                  </button>
+                  {callType === 'video' && (
+                    <button onClick={toggleCam} className={`w-50! h-50! rounded-full! flex! items-center! justify-center! transition-colors! cursor-pointer! ${isCamOff ? 'bg-red-100! text-red-500!' : 'bg-gray-100! text-gray-600! hover:bg-gray-200!'}`}>
+                      {isCamOff ? <VideoOff size={22} /> : <Video size={22} />}
+                    </button>
+                  )}
+                </>
+              )}
+              <button onClick={endCall} className="w-60! h-60! rounded-full! bg-red-500! flex! items-center! justify-center! text-white! hover:bg-red-600! transition-all! active:scale-90! cursor-pointer! shadow-lg! shadow-red-200!">
+                <PhoneOff size={30} strokeWidth={2.5} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      <style dangerouslySetInnerHTML={{ __html: `.mirror { transform: scaleX(-1); }` }} />
+    </div>
+  );
+};
+
+export default CallOverlay;
