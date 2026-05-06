@@ -28,11 +28,9 @@ const messageSchema = new mongoose.Schema<MessageInterface>(
             type: String,
             trim: true,
         },
-        // Legacy field – kept so old messages with imageUrl still render
         imageUrl: {
             type: String,
         },
-        // Multimedia fields
         fileUrl: {
             type: String,
         },
@@ -46,7 +44,7 @@ const messageSchema = new mongoose.Schema<MessageInterface>(
             type: String,
         },
         duration: {
-            type: Number, // seconds
+            type: Number,
         },
     },
     { timestamps: true }

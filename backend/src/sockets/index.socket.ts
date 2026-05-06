@@ -12,7 +12,6 @@ const runSocket = (server: any) => {
             origin: process.env.CLIENT_URL || 'http://localhost:5173',
             credentials: true,
         },
-        // Tăng maxHttpBufferSize để hỗ trợ payload media nhỏ (metadata)
         maxHttpBufferSize: 1e6, // 1MB
     });
 
@@ -49,17 +48,6 @@ const runSocket = (server: any) => {
             socket.join(conversationId);
         });
 
-        /**
-         * send_message – hỗ trợ cả text và multimedia
-         *
-         * data = {
-         *   recipientId, conversationId, tempId,
-         *   content?,           // text content
-         *   type?,              // 'text' | 'image' | 'video' | 'voice'
-         *   fileUrl?,           // Cloud URL sau khi upload
-         *   fileName?, fileSize?, mimeType?, duration?
-         * }
-         */
         socket.on('send_message', async (data) => {
             try {
                 const {
@@ -67,7 +55,6 @@ const runSocket = (server: any) => {
                     content,
                     conversationId,
                     tempId,
-                    // multimedia
                     type,
                     fileUrl,
                     fileName,

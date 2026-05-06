@@ -43,7 +43,7 @@ class MessageService {
         const messageData: any = {
             conversationId: conversation._id,
             senderId,
-            type: type ?? (media?.type ?? 'text'),
+            type: type ?? media?.type ?? 'text',
             content,
             status: 'sent',
         };
