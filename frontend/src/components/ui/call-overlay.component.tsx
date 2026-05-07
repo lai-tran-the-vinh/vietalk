@@ -90,9 +90,9 @@ const CallOverlay = () => {
         </div>
       )}
 
-      {/* Thời gian cuộc gọi (Góc trên bên trái khi đã kết nối) */}
+      {/* Thời gian cuộc gọi (Giữa phía trên khi đã kết nối) */}
       {status === 'connected' && (
-        <div className="absolute! top-40! left-40! z-40! bg-black/20! backdrop-blur-md! px-12! py-6! rounded-full! border! border-white/10!">
+        <div className="absolute! top-40! left-1/2! -translate-x-1/2! z-40! bg-black/20! backdrop-blur-md! px-16! py-6! rounded-full! border! border-white/10!">
           <p className="text-white! text-sm! font-medium! tabular-nums!">
             {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
           </p>
@@ -161,7 +161,7 @@ const CallOverlay = () => {
             </>
           ) : (
             <div
-              className={`p-16! rounded-3xl! flex! items-center! gap-20! md:gap-24! ${isFullScreenVideo ? 'bg-black/30! backdrop-blur-xl! border! border-gray-300!' : 'bg-white! border! border-gray-300!'}`}
+              className={`p-16! rounded-3xl! flex! items-center! gap-20! md:gap-24! ${isFullScreenVideo ? 'bg-black/30! backdrop-blur-xl!' : 'bg-white! border! border-gray-300!'}`}
             >
               <button
                 onClick={toggleMic}
