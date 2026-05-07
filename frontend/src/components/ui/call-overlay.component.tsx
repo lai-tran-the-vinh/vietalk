@@ -136,7 +136,7 @@ const CallOverlay = () => {
       <audio ref={remoteAudioRef} autoPlay playsInline />
 
       {/* Điều khiển */}
-      <div className="relative! z-30! pb-80! md:pb-120! w-full! flex! flex-col! items-center!">
+      <div className={`relative! z-30! ${status === 'connected' ? 'pb-40! md:pb-60!' : 'pb-80! md:pb-120!'} w-full! flex! flex-col! items-center!`}>
         <div className="flex! items-center! justify-center! gap-32! md:gap-40!">
           {status === 'incoming' && !isConnecting ? (
             <>
