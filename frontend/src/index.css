@@ -5,11 +5,12 @@
 /* @config "../tailwind.config.ts"; */
 
 @theme {
-  /* --font-sf: 'SF Pro Display', sans-serif; */
+  --font-sf: 'SF Pro Display', sans-serif;
   --font-inter: 'Inter', sans-serif;
   /* --font-roboto: 'Roboto', sans-serif; */
   --spacing: 1px;
   --color-primary: #007e6e;
+  /* --color-primary: #005993; */
 }
 
 /* Custom auto-hide scrollbar (Zalo style) */
