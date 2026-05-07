@@ -136,7 +136,7 @@ const CallOverlay = () => {
       <audio ref={remoteAudioRef} autoPlay playsInline />
 
       {/* Điều khiển */}
-      <div className={`relative! z-30! ${status === 'connected' ? 'pb-40! md:pb-60!' : 'pb-80! md:pb-120!'} w-full! flex! flex-col! items-center!`}>
+      <div className={`absolute! bottom-0! left-0! right-0! z-30! ${status === 'connected' ? 'pb-40! md:pb-60!' : 'pb-80! md:pb-120!'} flex! flex-col! items-center!`}>
         <div className="flex! items-center! justify-center! gap-32! md:gap-40!">
           {status === 'incoming' && !isConnecting ? (
             <>
@@ -181,7 +181,7 @@ const CallOverlay = () => {
                   {status === 'connected' && (
                     <button
                       onClick={() => setIsSwapped(!isSwapped)}
-                      className={`w-60! h-60! rounded-full! flex! items-center! justify-center! transition-all! cursor-pointer! ${isFullScreenVideo ? 'bg-white/10! border! border-white/30! text-white! hover:bg-white/20!' : 'bg-slate-100! text-slate-700! hover:bg-slate-200!'}`}
+                      className={`w-60! h-60! rounded-xl! flex! items-center! justify-center! transition-all! cursor-pointer! ${isFullScreenVideo ? 'bg-white/10! border! border-white/30! text-white! hover:bg-white/20!' : 'bg-slate-100! text-slate-700! hover:bg-slate-200!'}`}
                     >
                       <RefreshCw size={24} />
                     </button>
