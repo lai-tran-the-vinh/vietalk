@@ -90,39 +90,48 @@ const CallOverlay = () => {
         </div>
       )}
 
-      {/* Thông tin người dùng (Avatar & Trạng thái) */}
-      <div className="relative! z-20! pt-100! md:pt-140! flex! flex-col! items-center! w-full! px-20!">
-        <div className="relative! mb-32!">
-          <Avatar
-            src={caller?.avatarUrl}
-            name={caller?.displayName}
-            size={isFullScreenVideo ? '80' : '100'}
-            round={true}
-            className="relative! z-10!"
-          />
+      {/* Thời gian cuộc gọi (Góc trên bên trái khi đã kết nối) */}
+      {status === 'connected' && (
+        <div className="absolute! top-40! left-40! z-40! bg-black/20! backdrop-blur-md! px-12! py-6! rounded-full! border! border-white/10!">
+          <p className="text-white! text-sm! font-medium! tabular-nums!">
+            {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
+          </p>
         </div>
+      )}
 
-        <div className="text-center! space-y-2!">
-          <span className="text-2xl! md:text-3xl! text-slate-900!">
-            {caller?.displayName || 'Người dùng'}
-          </span>
-          <div className="flex! items-center! justify-center! h-30!">
-            <p
-              className={`${mediaError ? 'text-red-500!' : 'text-slate-500!'} text-base! md:text-lg!`}
-            >
-              {mediaError || (
-                <>
-                  {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
-                  {status === 'calling' && 'Đang đổ chuông...'}
-                  {isConnecting && status !== 'connected' && 'Đang kết nối...'}
-                  {status === 'connected' &&
-                    `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
-                </>
-              )}
-            </p>
+      {/* Thông tin người dùng (Avatar & Trạng thái - Chỉ hiện khi chưa kết nối) */}
+      {status !== 'connected' && (
+        <div className="relative! z-20! pt-100! md:pt-140! flex! flex-col! items-center! w-full! px-20!">
+          <div className="relative! mb-32!">
+            <Avatar
+              src={caller?.avatarUrl}
+              name={caller?.displayName}
+              size="100"
+              round={true}
+              className="relative! z-10!"
+            />
+          </div>
+
+          <div className="text-center! space-y-2!">
+            <span className="text-2xl! md:text-3xl! text-slate-900!">
+              {caller?.displayName || 'Người dùng'}
+            </span>
+            <div className="flex! items-center! justify-center! h-30!">
+              <p
+                className={`${mediaError ? 'text-red-500!' : 'text-slate-500!'} text-base! md:text-lg!`}
+              >
+                {mediaError || (
+                  <>
+                    {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
+                    {status === 'calling' && 'Đang đổ chuông...'}
+                    {isConnecting && 'Đang kết nối...'}
+                  </>
+                )}
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <audio ref={remoteAudioRef} autoPlay playsInline />
 
