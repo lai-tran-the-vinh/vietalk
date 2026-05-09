@@ -13,6 +13,13 @@ class MessageService {
     );
     return response.data.message;
   };
+
+  static searchMessages = async (query: string) => {
+    const response = await api.get(`/message/search?q=${query}`, {
+      withCredentials: true,
+    });
+    return response.data;
+  };
 }
 
 export default MessageService;

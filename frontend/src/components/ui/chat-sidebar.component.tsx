@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { getSocket } from '@/socket';
 import FriendRequestModal from './friend-request-modal.component';
 import UserService, { type UserSearchItem } from '@/services/user.service';
+import MessageService from '@/services/message.service';
 import database from '@/database/index.database';
 import type { MessageInterface } from '@/interfaces/message.interface';
 const { Sider } = Layout;
@@ -116,16 +117,31 @@ const Sidebar = ({ className }: SidebarProps) => {
 
         // Local search messages
         const query = removeAccents(searchQuery).toLowerCase();
-        const messages = await database.messages
+        const localMessages = await database.messages
           .filter((msg) => removeAccents(msg.content || '').toLowerCase().includes(query))
           .toArray();
 
+        let finalMessages = localMessages;
+
+        // CHỈ gọi API nếu local không có kết quả nào
+        if (localMessages.length === 0) {
+          const apiResponse = await MessageService.searchMessages(searchQuery);
+          if (apiResponse.success) {
+            const apiMessages = apiResponse.data;
+            apiMessages.forEach((m: any) => {
+              // Lưu vào DB để lần sau tìm là có luôn trong local
+              database.messages.put({ ...m, type: m.type || 'text' });
+            });
+            finalMessages = apiMessages;
+          }
+        }
+
         // Sort by createdAt desc
-        messages.sort(
+        finalMessages.sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         );
 
-        setSearchMessages(messages);
+        setSearchMessages(finalMessages);
       } catch (error) {
         console.error('Lỗi tìm kiếm:', error);
       } finally {

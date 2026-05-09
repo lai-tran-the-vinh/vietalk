@@ -42,6 +42,7 @@ export interface ChatStoreInterface {
   syncing: boolean;
   targetMessageId: string | null;
   setTargetMessageId: (id: string | null) => void;
+  loadToMessage: (conversationId: string, messageId: string) => Promise<void>;
 
   setMessages: (messages: any[]) => void;
   setNewMessage: (newMessage: string) => void;
@@ -90,6 +91,32 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   targetMessageId: null,
   setTargetMessageId: (id: string | null) => {
     set({ targetMessageId: id });
+  },
+
+  loadToMessage: async (conversationId: string, messageId: string) => {
+    // 1. Nếu tin nhắn đã có sẵn trong state thì không làm gì
+    if (get().messages.some((m) => m._id === messageId)) return;
+
+    // 2. Kiểm tra xem tin nhắn có tồn tại trong Local DB không
+    const targetMsg = await database.messages.get(messageId);
+    if (!targetMsg) {
+      console.warn('Tin nhắn không tồn tại trong Local DB');
+      return;
+    }
+
+    // 3. Load thêm tin nhắn cũ cho đến khi tìm thấy tin nhắn mục tiêu
+    let currentNextCursor = get().nextCursor;
+    let found = false;
+    let attempts = 0;
+
+    // Tăng giới hạn lên 50 lần load (khoảng 1000 tin nhắn)
+    while (!found && currentNextCursor && attempts < 50) {
+      await get().getConversationMessages(conversationId, currentNextCursor);
+      const state = get();
+      found = state.messages.some((m) => m._id === messageId);
+      currentNextCursor = state.nextCursor;
+      attempts++;
+    }
   },
 
   setMessages: (messages: any[]) => {
@@ -168,30 +195,62 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     if (!conversationId || get().messagesLoading) return;
 
     try {
+      set({ messagesLoading: true });
+
+      // 1. Thử lấy từ Local Database trước
+      let localMessages: any[] = [];
       if (!cursor) {
-        const localMessages = await database.messages
+        // Load 20 tin mới nhất
+        localMessages = await database.messages
           .where('conversationId')
           .equals(conversationId)
           .reverse()
           .limit(20)
           .toArray();
-
-        if (localMessages.length > 0) {
-          // Fallback: đảm bảo type luôn có giá trị khi hiển thị
-          set({
-            messages: localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
-            syncing: true,
-          });
-        } else {
-          set({ messagesLoading: true });
-        }
       } else {
-        set({ messagesLoading: true });
+        // Load 20 tin cũ hơn cursor
+        const cursorMsg = await database.messages.get(cursor);
+        if (cursorMsg) {
+          localMessages = await database.messages
+            .where('conversationId')
+            .equals(conversationId)
+            .and((m) => new Date(m.createdAt) < new Date(cursorMsg.createdAt))
+            .reverse()
+            .limit(20)
+            .toArray();
+        }
       }
 
-      const data = await ConversationService.getConversationMessages(conversationId, cursor);
+      if (localMessages.length > 0) {
+        const normalizedLocal = localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' }));
+        const newMessages = cursor ? [...normalizedLocal, ...get().messages] : normalizedLocal;
+        
+        set({
+          messages: newMessages,
+          nextCursor: normalizedLocal[0]?._id || null,
+          hasMore: true, // Tạm thời để true để user có thể kéo tiếp
+          syncing: true,
+        });
 
-      // Normalize type cho messages từ API
+        // Nếu là load lần đầu (!cursor), vẫn nên sync với server một lần để lấy tin nhắn mới nhất
+        if (!cursor) {
+          const data = await ConversationService.getConversationMessages(conversationId, null);
+          const normalizedRemote = data.messages.map((m: any) => ({ ...m, type: m.type || 'text' }));
+          set({
+            messages: normalizedRemote,
+            nextCursor: data.nextCursor,
+            hasMore: !!data.nextCursor,
+            syncing: false,
+          });
+          await database.messages.bulkPut(normalizedRemote);
+        } else {
+          set({ syncing: false });
+        }
+        return;
+      }
+
+      // 2. Nếu local không có, mới gọi API
+      const data = await ConversationService.getConversationMessages(conversationId, cursor);
       const normalizedMessages = data.messages.map((m: any) => ({
         ...m,
         type: m.type || 'text',

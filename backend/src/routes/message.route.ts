@@ -18,4 +18,7 @@ router.post(
 // Media message via REST (fallback khi không dùng socket)
 router.post('/media', protectedRoute, MessageController.sendMediaMessage);
 
+// Search messages (global)
+router.get('/search', protectedRoute, MessageController.searchMessages);
+
 export default router;

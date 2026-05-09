@@ -84,19 +84,26 @@ const ChatContent = () => {
 
   // Jump to message logic
   useEffect(() => {
-    if (targetMessageId && messages.length > 0) {
-      const element = document.getElementById(`message-${targetMessageId}`);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        element.classList.add('highlight-message');
-        const timer = setTimeout(() => {
-          element.classList.remove('highlight-message');
-          setTargetMessageId(null);
-        }, 2000);
-        return () => clearTimeout(timer);
+    const handleJump = async () => {
+      if (targetMessageId && selectedConversation?._id) {
+        const element = document.getElementById(`message-${targetMessageId}`);
+        if (element) {
+          element.scrollIntoView({ block: 'center' });
+          element.classList.add('highlight-message');
+          setTimeout(() => {
+            element.classList.remove('highlight-message');
+            setTargetMessageId(null);
+          }, 2000);
+        } else {
+          // Nếu không thấy tin nhắn trong DOM, yêu cầu store load thêm
+          await useChatStore
+            .getState()
+            .loadToMessage(selectedConversation._id, targetMessageId);
+        }
       }
-    }
-  }, [targetMessageId, messages]);
+    };
+    handleJump();
+  }, [targetMessageId, messages, selectedConversation?._id]);
 
   return (
     <Layout.Content

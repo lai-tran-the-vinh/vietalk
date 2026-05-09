@@ -137,6 +137,25 @@ class MessageService {
         await conversation.save();
         return message;
     };
+
+    static searchMessages = async (userId: string, query: string) => {
+        // Tìm các cuộc hội thoại mà user tham gia
+        const conversations = await ConversationModel.find({
+            'participants.userId': userId,
+        }).select('_id');
+        const conversationIds = conversations.map((c) => c._id);
+
+        // Tìm tin nhắn trong các cuộc hội thoại đó có nội dung khớp query
+        // Sử dụng regex case-insensitive
+        const messages = await MessageModel.find({
+            conversationId: { $in: conversationIds },
+            content: { $regex: query, $options: 'i' },
+        })
+            .sort({ createdAt: -1 })
+            .limit(50);
+
+        return messages;
+    };
 }
 
 export default MessageService;

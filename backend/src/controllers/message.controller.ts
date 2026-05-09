@@ -155,6 +155,28 @@ class MessageController {
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
+
+    // [GET] /api/messages/search?q=...
+    static searchMessages = async (request: Request, response: Response) => {
+        try {
+            const query = request.query.q as string;
+            const userId = request.user?._id?.toString() || '';
+
+            if (!query) {
+                return response.status(400).json({ message: 'Thiếu từ khóa tìm kiếm.' });
+            }
+
+            const messages = await MessageService.searchMessages(userId, query);
+
+            return response.status(200).json({
+                success: true,
+                data: messages,
+            });
+        } catch (error) {
+            console.error('Lỗi khi tìm kiếm tin nhắn:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống.' });
+        }
+    };
 }
 
 export default MessageController;
