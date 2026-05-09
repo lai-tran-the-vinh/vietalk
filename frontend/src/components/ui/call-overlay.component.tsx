@@ -37,8 +37,8 @@ const CallOverlay = () => {
   }, []);
 
   useEffect(() => {
-    if (status === 'calling') dialingSound.current?.play().catch(() => { });
-    else if (status === 'incoming' && !isConnecting) ringtoneSound.current?.play().catch(() => { });
+    if (status === 'calling') dialingSound.current?.play().catch(() => {});
+    else if (status === 'incoming' && !isConnecting) ringtoneSound.current?.play().catch(() => {});
     else {
       dialingSound.current?.pause();
       ringtoneSound.current?.pause();
@@ -136,7 +136,9 @@ const CallOverlay = () => {
       <audio ref={remoteAudioRef} autoPlay playsInline />
 
       {/* Điều khiển */}
-      <div className={`absolute! bottom-0! left-0! right-0! z-30! ${status === 'connected' ? 'pb-40! md:pb-60!' : 'pb-80! md:pb-120!'} flex! flex-col! items-center!`}>
+      <div
+        className={`absolute! bottom-0! left-0! right-0! z-30! ${status === 'connected' ? 'pb-40! md:pb-60!' : 'pb-80! md:pb-120!'} flex! flex-col! items-center!`}
+      >
         <div className="flex! items-center! justify-center! gap-32! md:gap-40!">
           {status === 'incoming' && !isConnecting ? (
             <>

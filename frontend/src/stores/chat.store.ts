@@ -6,7 +6,9 @@ import type {
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
 import useAuthenticationStore from './authentication.store';
-import database, { type IMessage, type MessageType } from '@/database/index.database';
+import database from '@/database/index.database';
+import type { MessageInterface } from '@/interfaces/message.interface';
+import type { MessageType } from '@/types/message.type';
 import {
   compressImage,
   getVideoDuration,
@@ -214,7 +216,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const socket = getSocket();
     if (!content.trim() || !conversationId) return;
 
-    const tempMessage: IMessage = {
+    const tempMessage: MessageInterface = {
       _id: tempId,
       conversationId,
       content,
@@ -289,7 +291,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     let fileName = file.name;
     let duration: number | undefined;
 
-    const compressingMsg: IMessage = {
+    const compressingMsg: MessageInterface = {
       _id: tempId,
       conversationId,
       senderId: currentUser?._id as string,
@@ -338,7 +340,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
       // Cập nhật blob đã nén vào local
       // const localUrl = URL.createObjectURL(compressedBlob);
-      const updatedCompressing: Partial<IMessage> = {
+      const updatedCompressing: Partial<MessageInterface> = {
         status: 'uploading',
         fileBlob: compressedBlob,
         mimeType,
@@ -394,7 +396,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         });
       } catch (_uploadErr) {
         // Upload thất bại – đánh dấu failed nhưng vẫn giữ blob local
-        const failedMsg: Partial<IMessage> = { status: 'failed', uploadProgress: undefined };
+        const failedMsg: Partial<MessageInterface> = { status: 'failed', uploadProgress: undefined };
         await database.messages.update(tempId, failedMsg);
         set((state) => ({
           messages: state.messages.map((m) => (m._id === tempId ? { ...m, ...failedMsg } : m)),
@@ -417,7 +419,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       });
     } catch (error) {
       console.error('[handleSendMedia] Lỗi:', error);
-      const failedMsg: Partial<IMessage> = { status: 'failed' };
+      const failedMsg: Partial<MessageInterface> = { status: 'failed' };
       await database.messages.update(tempId, failedMsg);
       set((state) => ({
         messages: state.messages.map((m) => (m._id === tempId ? { ...m, status: 'failed' } : m)),

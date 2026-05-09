@@ -1,56 +1,14 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
-import type { IUser } from '../database/index.database';
 import { getSocket } from '../socket';
+import type {
+  CallRequestData,
+  CallResponseData,
+  CallSignalData,
+  CallStoreInterface,
+} from '../interfaces/call.interface';
 
-export type CallStatus = 'idle' | 'calling' | 'incoming' | 'connected';
-export type CallType = 'voice' | 'video';
-
-interface CallState {
-  status: CallStatus;
-  callType: CallType;
-  caller: IUser | null;
-  recipientId: string | null;
-  conversationId: string | null;
-  localStream: MediaStream | null;
-  remoteStream: MediaStream | null;
-  isMicMuted: boolean;
-  isCamOff: boolean;
-  callDuration: number;
-  isConnecting: boolean;
-  mediaError: string | null;
-
-  // WebRTC & Signaling internals (Stored in state but not for UI)
-  pc: RTCPeerConnection | null;
-  pendingOffer: RTCSessionDescriptionInit | null;
-  iceCandidatesQueue: RTCIceCandidateInit[];
-  timerId: any | null;
-
-  // Actions
-  setIncomingCall: (caller: IUser, type: CallType, conversationId: string, signal?: any) => void;
-  startCall: (
-    recipientId: string,
-    type: CallType,
-    conversationId: string,
-    recipientInfo: IUser,
-    currentUser: IUser,
-  ) => Promise<void>;
-  acceptCall: () => Promise<void>;
-  rejectCall: () => void;
-  endCall: () => void;
-  toggleMic: () => void;
-  toggleCam: () => void;
-  resetCall: () => void;
-
-  // Internal Helpers
-  setupMedia: (type: CallType) => Promise<MediaStream | null>;
-  createPeerConnection: (targetId: string, stream: MediaStream) => RTCPeerConnection;
-  processQueuedCandidates: () => void;
-  sendCallLog: (result: 'success' | 'missed' | 'rejected', duration?: number) => void;
-  initSocketListeners: () => () => void;
-}
-
-export const useCallStore = create<CallState>()(
+export const useCallStore = create<CallStoreInterface>()(
   subscribeWithSelector((set, get) => ({
     status: 'idle',
     callType: 'voice',
@@ -87,13 +45,15 @@ export const useCallStore = create<CallState>()(
         });
         set({ localStream: stream });
         return stream;
-      } catch (err: any) {
-        console.error('[CallStore] setupMedia error:', err);
+      } catch (err) {
+        console.error('Setup media error:', err);
         let errorMsg = 'Không thể truy cập Camera/Micro.';
-        if (err.name === 'NotReadableError' || err.name === 'TrackStartError')
-          errorMsg = 'Camera/Micro đang bị ứng dụng khác sử dụng.';
-        else if (err.name === 'NotAllowedError')
-          errorMsg = 'Bạn đã chặn quyền truy cập Camera/Micro.';
+        if (err instanceof Error) {
+          if (err.name === 'NotReadableError' || err.name === 'TrackStartError')
+            errorMsg = 'Camera/Micro đang bị ứng dụng khác sử dụng.';
+          else if (err.name === 'NotAllowedError')
+            errorMsg = 'Bạn đã chặn quyền truy cập Camera/Micro.';
+        }
         set({ mediaError: errorMsg, isConnecting: false });
         return null;
       }
@@ -271,7 +231,7 @@ export const useCallStore = create<CallState>()(
       const socket = getSocket();
       if (!socket) return () => {};
 
-      const onCallRequest = (data: any) => {
+      const onCallRequest = (data: CallRequestData) => {
         if (get().status !== 'idle') {
           socket.emit('call:response', { to: data.from, response: 'busy' });
           return;
@@ -279,7 +239,7 @@ export const useCallStore = create<CallState>()(
         get().setIncomingCall(data.caller, data.type, data.conversationId, data.signal);
       };
 
-      const onCallResponse = async (data: any) => {
+      const onCallResponse = async (data: CallResponseData) => {
         if (data.response === 'accepted') {
           set({ isConnecting: true });
           if (get().pc && data.answer) {
@@ -287,7 +247,7 @@ export const useCallStore = create<CallState>()(
               await get().pc!.setRemoteDescription(new RTCSessionDescription(data.answer));
               get().processQueuedCandidates();
             } catch (e) {
-              console.error(e);
+              console.error('[CallStore] onCallResponse error:', e);
             }
           }
         } else {
@@ -296,21 +256,29 @@ export const useCallStore = create<CallState>()(
         }
       };
 
-      const onCallSignal = async (data: any) => {
+      const onCallSignal = async (data: CallSignalData) => {
         if (data.signal?.type === 'hangup') {
           if (get().status === 'connected' && !!get().recipientId)
             get().sendCallLog('success', get().callDuration);
           setTimeout(() => get().resetCall(), 300);
           return;
         }
+
         if (data.signal.candidate) {
           if (get().pc?.remoteDescription)
-            get().pc!.addIceCandidate(new RTCIceCandidate(data.signal)).catch(console.error);
-          else set((state) => ({ iceCandidatesQueue: [...state.iceCandidatesQueue, data.signal] }));
+            get()
+              .pc!.addIceCandidate(new RTCIceCandidate(data.signal.candidate))
+              .catch(console.error);
+          else
+            set((state) => ({
+              iceCandidatesQueue: [...state.iceCandidatesQueue, data.signal.candidate!],
+            }));
         } else if (data.signal.sdp) {
           if (get().pc) {
             try {
-              await get().pc!.setRemoteDescription(new RTCSessionDescription(data.signal));
+              await get().pc!.setRemoteDescription(
+                new RTCSessionDescription(data.signal as RTCSessionDescriptionInit),
+              );
               if (data.signal.type === 'offer') {
                 const answer = await get().pc!.createAnswer();
                 await get().pc!.setLocalDescription(answer);
@@ -318,7 +286,7 @@ export const useCallStore = create<CallState>()(
               }
               get().processQueuedCandidates();
             } catch (e) {
-              console.error(e);
+              console.error('[CallStore] onCallSignal error:', e);
             }
           }
         }

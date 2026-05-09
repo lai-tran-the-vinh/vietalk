@@ -1,27 +1,35 @@
+import type { MessageType } from '../types/message.type';
+import type { ConversationType } from '../types/conversation.type';
+
 export interface ParticipantInterface {
   _id: string;
   userId: string;
-  joinedAt: Date;
-  avatarUrl?: string;
-  lastOnlineAt?: Date;
   displayName?: string;
+  avatarUrl?: string;
+  joinedAt: Date | string;
+  lastOnlineAt?: Date | string;
 }
 
-interface LastMessageInterface {
+export interface LastMessageInterface {
   _id: string;
+  content?: string;
+  type?: MessageType;
   senderId: string;
-  content: string;
-  type?: 'text' | 'image' | 'video' | 'voice';
-  createdAt: Date;
+  createdAt: Date | string | number;
 }
 
 export interface ConversationInterface {
   _id: string;
+  type: ConversationType;
   participants: ParticipantInterface[];
-  lastMessageAt: Date;
-  seenBy?: any[];
-  lastMessage: LastMessageInterface;
+  group?: {
+    name?: string;
+    createdBy?: string;
+  };
+  lastMessageAt: Date | string | number;
+  lastMessage?: LastMessageInterface;
   unreadCount: Record<string, number>;
-  createdAt: Date;
-  updatedAt: Date;
+  seenBy?: string[];
+  createdAt?: Date | string | number;
+  updatedAt?: Date | string | number;
 }

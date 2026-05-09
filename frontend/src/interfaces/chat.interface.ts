@@ -1,4 +1,4 @@
-import type { MessageType } from '@/database/index.database';
+import type { MessageType } from '../types/message.type';
 
 export interface SendMediaOptions {
   file: File;

@@ -1,11 +1,11 @@
 import { Image, Modal } from 'antd';
 import { formatDuration } from '@/helpers/media.utils';
-import type { IMessage } from '@/database/index.database';
+import type { MessageInterface } from '@/interfaces/message.interface';
 import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { CloseOutlined } from '@ant-design/icons';
 
 interface MediaMessageProps {
-  message: IMessage;
+  message: MessageInterface;
   isMe?: boolean;
 }
 
