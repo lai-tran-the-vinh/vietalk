@@ -8,7 +8,7 @@ import type {
   ConversationInterface,
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { getSocket } from '@/socket';
 import FriendRequestModal from './friend-request-modal.component';
 import UserService, { type UserSearchItem } from '@/services/user.service';
@@ -136,21 +136,6 @@ const Sidebar = ({ className }: SidebarProps) => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  const filteredConversations = useMemo(() => {
-    if (!searchQuery.trim()) return conversations;
-    const query = removeAccents(searchQuery).toLowerCase();
-    return conversations.filter((conversation: ConversationInterface) => {
-      // Match by friend name
-      const friend = conversation.participants.find(
-        (participant: ParticipantInterface) => participant._id !== user?._id,
-      );
-      const nameMatch = removeAccents(friend?.displayName || '')
-        .toLowerCase()
-        .includes(query);
-
-      return nameMatch;
-    });
-  }, [conversations, searchQuery, user?._id]);
 
   // Reset when user chanage conversation
   useEffect(() => {
