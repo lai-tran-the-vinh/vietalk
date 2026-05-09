@@ -40,6 +40,8 @@ export interface ChatStoreInterface {
   selectedConversation: any | null;
   isInitialized: boolean;
   syncing: boolean;
+  targetMessageId: string | null;
+  setTargetMessageId: (id: string | null) => void;
 
   setMessages: (messages: any[]) => void;
   setNewMessage: (newMessage: string) => void;
@@ -83,6 +85,11 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
   setSelectedConversation: (conversation: any) => {
     set({ selectedConversation: conversation });
+  },
+
+  targetMessageId: null,
+  setTargetMessageId: (id: string | null) => {
+    set({ targetMessageId: id });
   },
 
   setMessages: (messages: any[]) => {

@@ -34,6 +34,8 @@ const ChatContent = () => {
   const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const startCall = useCallStore((state) => state.startCall);
+  const targetMessageId = useChatStore((store) => store.targetMessageId);
+  const setTargetMessageId = useChatStore((store) => store.setTargetMessageId);
 
   const currentUser = useAuthenticationStore((state) => state.user);
 
@@ -79,6 +81,22 @@ const ChatContent = () => {
       bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
     }, 10);
   }, []);
+
+  // Jump to message logic
+  useEffect(() => {
+    if (targetMessageId && messages.length > 0) {
+      const element = document.getElementById(`message-${targetMessageId}`);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        element.classList.add('highlight-message');
+        const timer = setTimeout(() => {
+          element.classList.remove('highlight-message');
+          setTargetMessageId(null);
+        }, 2000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [targetMessageId, messages]);
 
   return (
     <Layout.Content
@@ -180,7 +198,8 @@ const ChatContent = () => {
                 return (
                   <Flex
                     key={message._id}
-                    className={`w-full! ${isMe ? 'justify-end' : 'justify-start'}`}
+                    id={`message-${message._id}`}
+                    className={`w-full! ${isMe ? 'justify-end' : 'justify-start'} transition-colors duration-500`}
                     align="flex-start"
                   >
                     {!isMe && showAvatar ? (

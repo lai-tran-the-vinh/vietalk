@@ -8,10 +8,62 @@ import type {
   ConversationInterface,
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { getSocket } from '@/socket';
 import FriendRequestModal from './friend-request-modal.component';
+import UserService, { type UserSearchItem } from '@/services/user.service';
+import database from '@/database/index.database';
+import type { MessageInterface } from '@/interfaces/message.interface';
 const { Sider } = Layout;
+
+const removeAccents = (str: string) => {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+};
+
+const HighlightText = ({ text, highlight }: { text: string; highlight: string }) => {
+  if (!highlight.trim()) return <span>{text}</span>;
+
+  const normalizedText = removeAccents(text).toLowerCase();
+  const normalizedHighlight = removeAccents(highlight).toLowerCase();
+
+  const parts: React.ReactNode[] = [];
+  let currentPos = 0;
+
+  while (currentPos < text.length) {
+    const remainingNormalized = normalizedText.substring(currentPos);
+    const subIndex = remainingNormalized.indexOf(normalizedHighlight);
+
+    if (subIndex === -1) {
+      parts.push(text.substring(currentPos));
+      break;
+    }
+
+    const matchStart = currentPos + subIndex;
+
+    // Calculate the actual length in the original string
+    let matchEnd = matchStart;
+    let currentNormalizedMatch = '';
+    while (matchEnd < text.length && currentNormalizedMatch.length < normalizedHighlight.length) {
+      currentNormalizedMatch += removeAccents(text[matchEnd]).toLowerCase();
+      matchEnd++;
+    }
+
+    parts.push(text.substring(currentPos, matchStart));
+    parts.push(
+      <span key={matchStart} className="text-primary! font-bold!">
+        {text.substring(matchStart, matchEnd)}
+      </span>,
+    );
+
+    currentPos = matchEnd;
+  }
+
+  return <span>{parts}</span>;
+};
 
 interface SidebarProps {
   className?: string;
@@ -35,6 +87,70 @@ const Sidebar = ({ className }: SidebarProps) => {
 
   const loading = useChatStore((store: ChatStoreInterface) => store.loading);
   const user = useAuthenticationStore((store: any) => store.user);
+  const openOrCreateDirectConversation = useChatStore(
+    (store: ChatStoreInterface) => store.openOrCreateDirectConversation,
+  );
+  const setTargetMessageId = useChatStore((store: ChatStoreInterface) => store.setTargetMessageId);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchUsers, setSearchUsers] = useState<UserSearchItem[]>([]);
+  const [searchMessages, setSearchMessages] = useState<MessageInterface[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  // Debounce search
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchUsers([]);
+      setSearchMessages([]);
+      return;
+    }
+
+    const handler = setTimeout(async () => {
+      setSearching(true);
+      try {
+        // Global search users
+        const response = await UserService.searchUsers(searchQuery);
+        if (response.success) {
+          setSearchUsers(response.data);
+        }
+
+        // Local search messages
+        const query = removeAccents(searchQuery).toLowerCase();
+        const messages = await database.messages
+          .filter((msg) => removeAccents(msg.content || '').toLowerCase().includes(query))
+          .toArray();
+
+        // Sort by createdAt desc
+        messages.sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+
+        setSearchMessages(messages);
+      } catch (error) {
+        console.error('Lỗi tìm kiếm:', error);
+      } finally {
+        setSearching(false);
+      }
+    }, 400);
+
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
+  const filteredConversations = useMemo(() => {
+    if (!searchQuery.trim()) return conversations;
+    const query = removeAccents(searchQuery).toLowerCase();
+    return conversations.filter((conversation: ConversationInterface) => {
+      // Match by friend name
+      const friend = conversation.participants.find(
+        (participant: ParticipantInterface) => participant._id !== user?._id,
+      );
+      const nameMatch = removeAccents(friend?.displayName || '')
+        .toLowerCase()
+        .includes(query);
+
+      return nameMatch;
+    });
+  }, [conversations, searchQuery, user?._id]);
 
   // Reset when user chanage conversation
   useEffect(() => {
@@ -68,12 +184,26 @@ const Sidebar = ({ className }: SidebarProps) => {
           prefix={<SearchOutlined />}
           variant="filled"
           className="mr-4! h-32!"
+          allowClear
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
         />
-        <UserAddOutlined
-          className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!"
-          onClick={() => setOpen(true)}
-        />
-        <UsergroupAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" />
+        {searchQuery.trim() ? (
+          <Typography.Text
+            className="cursor-pointer hover:text-primary! font-medium! shrink-0"
+            onClick={() => setSearchQuery('')}
+          >
+            Đóng
+          </Typography.Text>
+        ) : (
+          <Flex gap={8} className="shrink-0">
+            <UserAddOutlined
+              className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!"
+              onClick={() => setOpen(true)}
+            />
+            <UsergroupAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" />
+          </Flex>
+        )}
       </Flex>
 
       {/* Sidebar body */}
@@ -92,73 +222,171 @@ const Sidebar = ({ className }: SidebarProps) => {
           </div>
         ) : (
           <>
-            {conversations.length === 0 && (
+            {searchQuery.trim() === '' && conversations.length === 0 && (
               <Typography.Text className="text-gray-500! mx-auto! mt-20!">
                 Chưa có cuộc trò chuyện nào
               </Typography.Text>
             )}
-            {/* Chat conversation */}
-            {conversations.map((conversation: ConversationInterface) => {
-              const friend = conversation.participants.find(
-                (participant: ParticipantInterface) => participant._id !== user?._id,
-              );
-              const unread = conversation.unreadCount?.[user?._id] ?? 0;
-              return (
-                <Flex
-                  className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                    selectedConversation?._id === conversation._id
-                      ? 'bg-gray-100!'
-                      : 'hover:bg-gray-50!'
-                  }`}
-                  align="center"
-                  onClick={() => {
-                    setSelectedConversation(conversation);
-                    handleMarkAsRead(conversation._id);
-                  }}
-                  key={conversation?._id}
-                >
-                  <Avatar
-                    name={friend?.displayName}
-                    size="50"
-                    round={true}
-                    maxInitials={2}
-                    src={friend?.avatarUrl}
-                  />
 
-                  <Flex vertical className="ml-10! flex-1!">
-                    <Flex justify="space-between" className="w-full!">
-                      <Typography.Text className="block! text-[16px]!">
-                        {friend?.displayName}
-                      </Typography.Text>
-                      <Typography.Text className="block! text-[12px]!">
-                        {TimeHelper.timeAgo(conversation.lastMessageAt)}
-                      </Typography.Text>
-                    </Flex>
-                    <Flex justify="space-between">
-                      <Typography.Text className="text-gray-500!">
-                        {(() => {
-                          const msg = conversation.lastMessage;
-                          if (!msg) return 'Chưa có tin nhắn';
-                          if (msg.type === 'image') return 'Hình ảnh';
-                          if (msg.type === 'video') return 'Video';
-                          if (msg.type === 'voice') return 'Tin nhắn thoại';
-                          return msg.content || 'Chưa có tin nhắn';
-                        })()}
-                      </Typography.Text>
-                      {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
-                        <Flex
-                          align="center"
-                          justify="center"
-                          className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
-                        >
-                          <Badge count={unread} />
-                        </Flex>
-                      )}
+            {/* Normal Chat conversation list (when NOT searching) */}
+            {searchQuery.trim() === '' &&
+              conversations.map((conversation: ConversationInterface) => {
+                const friend = conversation.participants.find(
+                  (participant: ParticipantInterface) => participant._id !== user?._id,
+                );
+                const unread = conversation.unreadCount?.[user?._id] ?? 0;
+                return (
+                  <Flex
+                    className={`w-full! p-10! rounded-lg! cursor-pointer ${
+                      selectedConversation?._id === conversation._id
+                        ? 'bg-gray-100!'
+                        : 'hover:bg-gray-50!'
+                    }`}
+                    align="center"
+                    onClick={() => {
+                      setSelectedConversation(conversation);
+                      handleMarkAsRead(conversation._id);
+                    }}
+                    key={conversation?._id}
+                  >
+                    <Avatar
+                      name={friend?.displayName}
+                      size="50"
+                      round={true}
+                      maxInitials={2}
+                      src={friend?.avatarUrl}
+                    />
+
+                    <Flex vertical className="ml-10! flex-1!">
+                      <Flex justify="space-between" className="w-full!">
+                        <Typography.Text className="block! text-[16px]!">
+                          {friend?.displayName}
+                        </Typography.Text>
+                        <Typography.Text className="block! text-[12px]!">
+                          {TimeHelper.timeAgo(conversation.lastMessageAt)}
+                        </Typography.Text>
+                      </Flex>
+                      <Flex justify="space-between">
+                        <Typography.Text className="text-gray-500! line-clamp-1">
+                          {(() => {
+                            const msg = conversation.lastMessage;
+                            if (!msg) return 'Chưa có tin nhắn';
+                            if (msg.type === 'image') return 'Hình ảnh';
+                            if (msg.type === 'video') return 'Video';
+                            if (msg.type === 'voice') return 'Tin nhắn thoại';
+                            return msg.content || 'Chưa có tin nhắn';
+                          })()}
+                        </Typography.Text>
+                        {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
+                          <Flex
+                            align="center"
+                            justify="center"
+                            className="bg-primary! text-white! rounded-full! w-20! h-20! ml-10!"
+                          >
+                            <Badge count={unread} />
+                          </Flex>
+                        )}
+                      </Flex>
                     </Flex>
                   </Flex>
-                </Flex>
-              );
-            })}
+                );
+              })}
+            {/* Individual matching messages */}
+            {searchQuery.trim() !== '' && searchMessages.length > 0 && (
+              <div className="mt-10">
+                <Typography.Text className="text-gray-400! text-[12px] font-semibold px-10 py-5 uppercase">
+                  Tin nhắn
+                </Typography.Text>
+                {searchMessages.map((msg) => {
+                  const conv = conversations.find((c) => c._id === msg.conversationId);
+                  const friend = conv?.participants.find((p: any) => p._id !== user?._id);
+
+                  return (
+                    <Flex
+                      key={msg._id}
+                      className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
+                      align="center"
+                      onClick={() => {
+                        if (conv) {
+                          setSelectedConversation(conv);
+                          setTargetMessageId(msg._id);
+                        }
+                      }}
+                    >
+                      <Avatar
+                        name={friend?.displayName || 'Chat'}
+                        size="40"
+                        round={true}
+                        maxInitials={2}
+                        src={friend?.avatarUrl}
+                      />
+                      <Flex vertical className="ml-10! flex-1!">
+                        <Flex justify="space-between" className="w-full!">
+                          <Typography.Text className="block! text-[14px] font-medium!">
+                            {friend?.displayName || 'Trò chuyện'}
+                          </Typography.Text>
+                          <Typography.Text className="text-gray-400! text-[11px]!">
+                            {TimeHelper.timeAgo(msg.createdAt)}
+                          </Typography.Text>
+                        </Flex>
+                        <Typography.Text className="text-gray-500! text-[13px]! line-clamp-1">
+                          <HighlightText text={msg.content || ''} highlight={searchQuery} />
+                        </Typography.Text>
+                      </Flex>
+                    </Flex>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Global User Search Results */}
+            {searchQuery.trim() !== '' && (
+              <div className="mt-10">
+                <Typography.Text className="text-gray-400! text-[12px] font-semibold px-10 py-5 uppercase">
+                  Người dùng
+                </Typography.Text>
+                {searching ? (
+                  <div className="flex flex-col gap-10 p-10">
+                    <Skeleton.Button active block size="small" shape="round" />
+                    <Skeleton.Button active block size="small" shape="round" />
+                  </div>
+                ) : searchUsers.length === 0 ? (
+                  <Typography.Text className="text-gray-500! px-10 py-5 block">
+                    Không tìm thấy người dùng
+                  </Typography.Text>
+                ) : (
+                  searchUsers.map((searchUser) => (
+                    <Flex
+                      key={searchUser._id}
+                      className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
+                      align="center"
+                      onClick={() => {
+                        openOrCreateDirectConversation(searchUser._id);
+                      }}
+                    >
+                      <Avatar
+                        name={searchUser.displayName || searchUser.username}
+                        size="40"
+                        round={true}
+                        maxInitials={2}
+                        src={searchUser.avatarUrl}
+                      />
+                      <Flex vertical className="ml-10! flex-1!">
+                        <Typography.Text className="block! text-[14px]!">
+                          <HighlightText
+                            text={searchUser.displayName || searchUser.username}
+                            highlight={searchQuery}
+                          />
+                        </Typography.Text>
+                        <Typography.Text className="text-gray-400! text-[12px]!">
+                          @<HighlightText text={searchUser.username} highlight={searchQuery} />
+                        </Typography.Text>
+                      </Flex>
+                    </Flex>
+                  ))
+                )}
+              </div>
+            )}
           </>
         )}
       </Flex>

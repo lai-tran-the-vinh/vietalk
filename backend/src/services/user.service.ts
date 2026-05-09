@@ -24,7 +24,10 @@ class UserService {
 
         // 1. tìm user
         const users = await UserModel.find({
-            username: { $regex: `^${safeKeyword}`, $options: 'i' },
+            $or: [
+                { username: { $regex: safeKeyword, $options: 'i' } },
+                { displayName: { $regex: safeKeyword, $options: 'i' } },
+            ],
             _id: { $ne: currentUserId },
         })
             .select('_id username displayName avatarUrl')

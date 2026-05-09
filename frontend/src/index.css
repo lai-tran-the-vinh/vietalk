@@ -36,3 +36,7 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: rgba(0, 0, 0, 0.3);
 }
+
+.highlight-message {
+  background-color: #fff3cd !important;
+}
