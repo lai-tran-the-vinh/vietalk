@@ -1,5 +1,5 @@
 class TimeHelper {
-  static timeAgo = (time: Date) => {
+  static timeAgo = (time: Date | string | number) => {
     const now = Date.now();
     const past = new Date(time).getTime();
     const diffMs = now - past;
