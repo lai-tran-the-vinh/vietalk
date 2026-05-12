@@ -266,7 +266,7 @@ const ChatContent = () => {
                       >
                         {selectedConversation.type === 'group' && !isMe && showAvatar && (
                           <Typography.Text
-                            className="text-[13px]! font-bold! mb-1!"
+                            className="text-[13px]! mb-1!"
                             style={{ color: getColorFromId(message.senderId) }}
                           >
                             {sender?.displayName}

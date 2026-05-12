@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Typography, List, Button, Empty, Skeleton, Flex, Dropdown, Image } from 'antd';
+import { Typography, List, Button, Empty, Skeleton, Flex, Dropdown, Image, Tag } from 'antd';
 import Avatar from 'react-avatar';
-import { MoreOutlined } from '@ant-design/icons';
-import useChatStore from '@/stores/chat.store';
+import { MoreHorizontal, Users, MessageCircle } from 'lucide-react';
+import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import { useNavigate } from 'react-router';
 import type { UserInterface } from '@/interfaces/user.interface';
 
-type TabType = 'friends-list' | 'sent-requests' | 'received-requests';
+type TabType = 'friends-list' | 'groups-list' | 'sent-requests' | 'received-requests';
 
 const Friend: React.FC = () => {
   const navigate = useNavigate();
@@ -28,6 +28,11 @@ const Friend: React.FC = () => {
   const openOrCreateDirectConversation = useChatStore(
     (store) => store.openOrCreateDirectConversation,
   );
+  const conversations = useChatStore((store: ChatStoreInterface) => store.conversations);
+  const setSelectedConversation = useChatStore(
+    (store: ChatStoreInterface) => store.setSelectedConversation,
+  );
+  const groupConversations = conversations.filter((c) => c.type === 'group');
 
   useEffect(() => {
     fetchData();
@@ -68,6 +73,12 @@ const Friend: React.FC = () => {
             Danh sách bạn bè
           </Typography.Text>
           <Typography.Text
+            onClick={() => setActiveTab('groups-list')}
+            className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'groups-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+          >
+            Danh sách nhóm
+          </Typography.Text>
+          <Typography.Text
             onClick={() => setActiveTab('sent-requests')}
             className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
           >
@@ -84,7 +95,7 @@ const Friend: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-20">
           {activeTab === 'friends-list' && (
             <div>
-              <Typography.Title level={4}>Danh sách bạn bè ({friendsList.length})</Typography.Title>
+              <Typography.Text className="text-[16px]! mb-16! block!">Danh sách bạn bè ({friendsList.length})</Typography.Text>
               {loading ? (
                 <SkeletonLoader />
               ) : friendsList.length > 0 ? (
@@ -104,7 +115,7 @@ const Friend: React.FC = () => {
                         }
                         title={
                           <Flex vertical>
-                            <Typography.Text strong>{friend.displayName}</Typography.Text>
+                            <Typography.Text>{friend.displayName}</Typography.Text>
                             <Typography.Text>{'@' + friend.username}</Typography.Text>
                           </Flex>
                         }
@@ -162,7 +173,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<MoreOutlined className="text-xl! text-gray-600!" />}
+                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -175,9 +186,88 @@ const Friend: React.FC = () => {
             </div>
           )}
 
+          {activeTab === 'groups-list' && (
+            <div>
+              <Typography.Text className="text-[16px]! mb-16! block!">Danh sách nhóm ({groupConversations.length})</Typography.Text>
+              {groupConversations.length > 0 ? (
+                <List
+                  dataSource={groupConversations}
+                  renderItem={(group) => (
+                    <List.Item className="border-b pb-4 mb-4 items-center">
+                      <List.Item.Meta
+                        avatar={
+                          <Avatar
+                            name={group.group?.name}
+                            size="44"
+                            round={true}
+                            maxInitials={2}
+                            color="var(--color-primary)"
+                          />
+                        }
+                        title={
+                          <Flex vertical gap={2}>
+                            <Typography.Text>{group.group?.name}</Typography.Text>
+                            <Flex gap={6} align="center">
+                                                          <Users className="text-gray-400" size={14} />
+                              <Typography.Text className="text-gray-400! text-xs!">
+                                {group.participants.length} thành viên
+                              </Typography.Text>
+                              {group.group?.ownerId && (
+                                <Tag color="blue" className="text-xs! py-0! px-4! ml-2!">
+                                  Quản trị viên
+                                </Tag>
+                              )}
+                            </Flex>
+                          </Flex>
+                        }
+                      />
+                      <div className="hidden sm:flex gap-10">
+                        <Button
+                          type="primary"
+                                                    icon={<MessageCircle size={16} />}
+                          className="h-40! shadow-none!"
+                          onClick={() => {
+                            setSelectedConversation(group);
+                            navigate('/chat');
+                          }}
+                        >
+                          Nhắn tin
+                        </Button>
+                      </div>
+                      <div className="sm:hidden flex">
+                        <Dropdown
+                          menu={{
+                            items: [
+                              {
+                                key: 'message',
+                                label: 'Nhắn tin',
+                                onClick: () => {
+                                  setSelectedConversation(group);
+                                  navigate('/chat');
+                                },
+                              },
+                            ],
+                          }}
+                          trigger={['click']}
+                        >
+                          <Button
+                            type="text"
+                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                          />
+                        </Dropdown>
+                      </div>
+                    </List.Item>
+                  )}
+                />
+              ) : (
+                <Empty description="Chưa có nhóm nào" />
+              )}
+            </div>
+          )}
+
           {activeTab === 'sent-requests' && (
             <div>
-              <Typography.Title level={4}>Lời mời đã gửi ({sentRequests.length})</Typography.Title>
+              <Typography.Text className="text-[16px]! mb-16! block!">Lời mời đã gửi ({sentRequests.length})</Typography.Text>
               {loading ? (
                 <SkeletonLoader />
               ) : sentRequests.length > 0 ? (
@@ -196,7 +286,7 @@ const Friend: React.FC = () => {
                           />
                         }
                         title={
-                          <Typography.Text strong>
+                          <Typography.Text>
                             {(request.to as Partial<UserInterface>)?.displayName}
                           </Typography.Text>
                         }
@@ -228,7 +318,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<MoreOutlined className="text-xl! text-gray-600!" />}
+                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -254,9 +344,9 @@ const Friend: React.FC = () => {
 
           {activeTab === 'received-requests' && (
             <div>
-              <Typography.Title level={4}>
+              <Typography.Text className="text-[16px]! mb-16! block!">
                 Lời mời đã nhận ({receivedRequests.length})
-              </Typography.Title>
+              </Typography.Text>
               {loading ? (
                 <SkeletonLoader />
               ) : receivedRequests.length > 0 ? (
@@ -275,7 +365,7 @@ const Friend: React.FC = () => {
                           />
                         }
                         title={
-                          <Typography.Text strong>
+                          <Typography.Text>
                             {(request.from as Partial<UserInterface>)?.displayName}
                           </Typography.Text>
                         }
@@ -320,7 +410,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<MoreOutlined className="text-xl! text-gray-600!" />}
+                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
                           />
                         </Dropdown>
                       </div>

@@ -224,11 +224,11 @@ const Sidebar = ({ className }: SidebarProps) => {
             ) : (
               <Flex gap={8} className="shrink-0">
                 <UserAddOutlined
-                  className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!"
+                  className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500! text-base!"
                   onClick={() => setOpen(true)}
                 />
                 <UsergroupAddOutlined
-                  className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!"
+                  className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500! text-base!"
                   onClick={() => setGroupModalOpen(true)}
                 />
               </Flex>
@@ -314,7 +314,7 @@ const Sidebar = ({ className }: SidebarProps) => {
 
                       <Flex vertical className="ml-10! flex-1!">
                         <Flex justify="space-between" className="w-full!">
-                          <Typography.Text className="block! text-[16px]! font-medium! line-clamp-1">
+                          <Typography.Text className="block! text-[16px]! line-clamp-1">
                             {displayName}
                           </Typography.Text>
                           <Typography.Text className="block! text-[12px]! shrink-0 ml-4!">
@@ -418,7 +418,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                               />
                               <Flex vertical className="ml-10! flex-1!">
                                 <Flex justify="space-between" className="w-full!">
-                                  <Typography.Text className="block! text-[14px] font-medium!">
+                                  <Typography.Text className="block! text-[14px]">
                                     {friend?.displayName || 'Trò chuyện'}
                                   </Typography.Text>
                                   <Typography.Text className="text-gray-400! text-[11px]!">
