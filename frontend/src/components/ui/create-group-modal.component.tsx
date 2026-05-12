@@ -1,5 +1,6 @@
-import { Modal, Input, List, Checkbox, Avatar, Typography, Flex, Button, message } from 'antd';
-import { SearchOutlined, UsergroupAddOutlined } from '@ant-design/icons';
+import { Modal, Input, List, Checkbox, Typography, Flex, Button, message } from 'antd';
+import Avatar from 'react-avatar';
+import { SearchOutlined } from '@ant-design/icons';
 import { useState, useEffect, useMemo } from 'react';
 import FriendService from '@/services/friend.service';
 import useChatStore from '@/stores/chat.store';
@@ -78,7 +79,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
         selectedFriends,
         groupName.trim(),
       );
-      
+
       updateConversationSidebar(newConversation);
       setSelectedConversation(newConversation);
       message.success(`Đã tạo nhóm "${groupName}" thành công`);
@@ -93,16 +94,12 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
 
   return (
     <Modal
-      title={
-        <Flex align="center" gap={8}>
-          <UsergroupAddOutlined style={{ color: 'var(--color-primary)', fontSize: 20 }} />
-          <Typography.Text strong style={{ fontSize: 18 }}>Tạo nhóm mới</Typography.Text>
-        </Flex>
-      }
+      centered
+      title={<Typography.Text className="text-lg! font-medium!">Tạo nhóm mới</Typography.Text>}
       open={open}
       onCancel={onClose}
       footer={[
-        <Button key="cancel" onClick={onClose}>
+        <Button key="cancel" onClick={onClose} className="shadow-none! px-20! h-40!">
           Hủy
         </Button>,
         <Button
@@ -111,27 +108,18 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
           loading={creating}
           onClick={handleCreateGroup}
           disabled={!groupName.trim() || selectedFriends.length < 2}
-          style={{ backgroundColor: 'var(--color-primary)' }}
+          className="shadow-none! px-20! h-40!"
         >
           Tạo nhóm ({selectedFriends.length})
         </Button>,
       ]}
-      width={450}
-      centered
-      styles={{
-        header: { borderBottom: '1px solid #f0f0f0', paddingBottom: 12 },
-        body: { padding: '20px 0' },
-      }}
     >
-      <div style={{ padding: '0 24px' }}>
+      <div className="flex flex-col gap-16 my-20">
         <Input
           placeholder="Nhập tên nhóm..."
           value={groupName}
           onChange={(e) => setGroupName(e.target.value)}
-          size="large"
-          variant="filled"
-          className="mb-4!"
-          style={{ borderRadius: 8 }}
+          className="h-40!"
         />
 
         <Input
@@ -139,23 +127,20 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
           prefix={<SearchOutlined />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          variant="filled"
-          className="mb-4!"
-          style={{ borderRadius: 8 }}
+          className="h-40!"
+          allowClear
         />
-        
-        <Typography.Text type="secondary" className="block! mb-2!">
+
+        <Typography.Text className="text-gray-500! text-sm!">
           Đã chọn {selectedFriends.length} thành viên (tối thiểu 2)
         </Typography.Text>
       </div>
 
-      <div 
-        className="custom-scrollbar" 
-        style={{ 
-          maxHeight: 300, 
+      <div
+        className="custom-scrollbar"
+        style={{
+          maxHeight: 300,
           overflowY: 'auto',
-          borderTop: '1px solid #f0f0f0',
-          padding: '0 8px'
         }}
       >
         <List
@@ -163,20 +148,19 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
           dataSource={filteredFriends}
           renderItem={(friend) => (
             <List.Item
-              className="hover:bg-gray-50! cursor-pointer px-4! py-3! rounded-lg!"
+              className="hover:bg-gray-50! cursor-pointer px-12! py-8! rounded-lg! border-none! transition-colors"
               onClick={() => handleToggleFriend(friend._id)}
-              style={{ borderBottom: 'none' }}
             >
               <Flex align="center" justify="space-between" className="w-full!">
                 <Flex align="center" gap={12}>
-                  <Avatar src={friend.avatarUrl} size={40}>
-                    {friend.displayName?.charAt(0)}
-                  </Avatar>
-                  <Typography.Text>{friend.displayName}</Typography.Text>
+                  <Avatar size="40" src={friend.avatarUrl} name={friend.displayName} round={true} />
+                  <Typography.Text className="font-medium! text-[16px]! leading-tight!">
+                    {friend.displayName}
+                  </Typography.Text>
                 </Flex>
-                <Checkbox 
-                  checked={selectedFriends.includes(friend._id)} 
-                  onChange={() => {}} // Handle via List.Item onClick
+                <Checkbox
+                  checked={selectedFriends.includes(friend._id)}
+                  onChange={() => { }} // Handle via List.Item onClick
                 />
               </Flex>
             </List.Item>

@@ -149,7 +149,7 @@ const ChatContent = () => {
               className="md:hidden! mr-4!"
               onClick={() => setSelectedConversation(null)}
             />
-            <Flex vertical justify="center">
+            <Flex vertical justify="center" className="flex-1!">
               <Typography.Title className="font-normal! text-base! md:text-lg! mb-0!">
                 {selectedConversation.type === 'group' 
                   ? selectedConversation.group?.name 
@@ -163,24 +163,25 @@ const ChatContent = () => {
                     : `Truy cập ${TimeHelper.formatMongoDateToVNTime(friend?.lastOnlineAt)}`}
               </Typography.Text>
             </Flex>
-            {selectedConversation.type === 'direct' && (
-              <Flex gap={2}>
-                <div
-                  onClick={handleVoiceCall}
-                  className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
-                >
-                  <Phone strokeWidth="1.75" />
-                </div>
 
-                <div
-                  onClick={handleVideoCall}
-                  className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
-                >
-                  <Video strokeWidth="1.75" />
-                </div>
-              </Flex>
-            )}
-            <Flex gap={2}>
+            <Flex gap={2} align="center">
+              {selectedConversation.type === 'direct' && (
+                <>
+                  <div
+                    onClick={handleVoiceCall}
+                    className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+                  >
+                    <Phone strokeWidth="1.75" />
+                  </div>
+
+                  <div
+                    onClick={handleVideoCall}
+                    className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+                  >
+                    <Video strokeWidth="1.75" />
+                  </div>
+                </>
+              )}
               <div className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!">
                 <Search strokeWidth="1.75" />
               </div>
