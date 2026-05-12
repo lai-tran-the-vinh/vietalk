@@ -5,6 +5,7 @@ import type { UserInterface } from '@/interfaces/user.interface';
 import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service.ts';
 import database from '@/database/index.database';
+import { disconnectSocket } from '@/socket';
 
 const messageStore = useMessageStore.getState();
 
@@ -83,6 +84,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     try {
       get().clearState();
       useChatStore.getState().clearState();
+      disconnectSocket();
       await AuthenticationService.signout();
       messageStore.success('Đăng xuất thành công.');
     } catch (error) {

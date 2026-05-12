@@ -11,6 +11,7 @@ import type {
 import { useEffect, useState } from 'react';
 import { getSocket } from '@/socket';
 import FriendRequestModal from './friend-request-modal.component';
+import CreateGroupModal from './create-group-modal.component';
 import UserService, { type UserSearchItem } from '@/services/user.service';
 import MessageService from '@/services/message.service';
 import database from '@/database/index.database';
@@ -72,6 +73,7 @@ interface SidebarProps {
 
 const Sidebar = ({ className }: SidebarProps) => {
   const [open, setOpen] = useState(false);
+  const [groupModalOpen, setGroupModalOpen] = useState(false);
   const socket = getSocket();
   const conversations = useChatStore((store: ChatStoreInterface) => store.conversations);
   const setMessages = useChatStore((store) => store.setMessages);
@@ -177,6 +179,7 @@ const Sidebar = ({ className }: SidebarProps) => {
       className={`${className} ${selectedConversation ? 'hidden! md:block!' : 'block!'} h-svh border-r! border-gray-300! bg-white! w-full! md:w-300! min-w-full! md:min-w-300! max-w-full! md:max-w-300!`}
     >
       <FriendRequestModal open={open} onClose={() => setOpen(false)} />
+      <CreateGroupModal open={groupModalOpen} onClose={() => setGroupModalOpen(false)} />
 
       {/* Sidebar header */}
       <Flex align="center" className="border-b border-gray-300 px-10! py-8!">
@@ -202,7 +205,10 @@ const Sidebar = ({ className }: SidebarProps) => {
               className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!"
               onClick={() => setOpen(true)}
             />
-            <UsergroupAddOutlined className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" />
+            <UsergroupAddOutlined 
+              className="hover:bg-gray-100 cursor-pointer p-10 rounded-xl! text-gray-500!" 
+              onClick={() => setGroupModalOpen(true)}
+            />
           </Flex>
         )}
       </Flex>
@@ -233,9 +239,13 @@ const Sidebar = ({ className }: SidebarProps) => {
             {searchQuery.trim() === '' &&
               conversations.map((conversation: ConversationInterface) => {
                 const friend = conversation.participants.find(
-                  (participant: ParticipantInterface) => participant._id !== user?._id,
+                  (participant: ParticipantInterface) => String(participant._id) !== String(user?._id),
                 );
+                const isGroup = conversation.type === 'group';
+                const displayName = isGroup ? conversation.group?.name : friend?.displayName;
+                const avatarUrl = isGroup ? undefined : friend?.avatarUrl;
                 const unread = conversation.unreadCount?.[user?._id] ?? 0;
+
                 return (
                   <Flex
                     className={`w-full! p-10! rounded-lg! cursor-pointer ${
@@ -251,19 +261,20 @@ const Sidebar = ({ className }: SidebarProps) => {
                     key={conversation?._id}
                   >
                     <Avatar
-                      name={friend?.displayName}
+                      name={displayName}
                       size="50"
                       round={true}
                       maxInitials={2}
-                      src={friend?.avatarUrl}
+                      src={avatarUrl}
+                      color={isGroup ? 'var(--color-primary)' : undefined}
                     />
 
                     <Flex vertical className="ml-10! flex-1!">
                       <Flex justify="space-between" className="w-full!">
-                        <Typography.Text className="block! text-[16px]!">
-                          {friend?.displayName}
+                        <Typography.Text className="block! text-[16px]! font-medium! line-clamp-1">
+                          {displayName}
                         </Typography.Text>
-                        <Typography.Text className="block! text-[12px]!">
+                        <Typography.Text className="block! text-[12px]! shrink-0 ml-4!">
                           {TimeHelper.timeAgo(conversation.lastMessageAt)}
                         </Typography.Text>
                       </Flex>
@@ -272,10 +283,17 @@ const Sidebar = ({ className }: SidebarProps) => {
                           {(() => {
                             const msg = conversation.lastMessage;
                             if (!msg) return 'Chưa có tin nhắn';
-                            if (msg.type === 'image') return 'Hình ảnh';
-                            if (msg.type === 'video') return 'Video';
-                            if (msg.type === 'voice') return 'Tin nhắn thoại';
-                            return msg.content || 'Chưa có tin nhắn';
+                            
+                            let prefix = '';
+                            if (isGroup && msg.senderId) {
+                               const sender = conversation.participants.find(p => String(p._id) === String(msg.senderId));
+                               prefix = sender ? `${sender.displayName}: ` : '';
+                            }
+
+                            if (msg.type === 'image') return `${prefix}Hình ảnh`;
+                            if (msg.type === 'video') return `${prefix}Video`;
+                            if (msg.type === 'voice') return `${prefix}Tin nhắn thoại`;
+                            return `${prefix}${msg.content || 'Chưa có tin nhắn'}`;
                           })()}
                         </Typography.Text>
                         {user && conversation?._id !== selectedConversation?._id && unread > 0 && (

@@ -19,6 +19,21 @@ import {
 } from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
 
+const COLORS = [
+  '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3',
+  '#03a9f4', '#00bcd4', '#009688', '#4caf50', '#8bc34a',
+  '#cddc39', '#ffc107', '#ff9800', '#ff5722', '#795548'
+];
+
+const getColorFromId = (id: string) => {
+  if (!id) return COLORS[0];
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = id.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return COLORS[Math.abs(hash) % COLORS.length];
+};
+
 const ChatContent = () => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
@@ -136,29 +151,36 @@ const ChatContent = () => {
             />
             <Flex vertical justify="center">
               <Typography.Title className="font-normal! text-base! md:text-lg! mb-0!">
-                {friend?.displayName}
+                {selectedConversation.type === 'group' 
+                  ? selectedConversation.group?.name 
+                  : friend?.displayName}
               </Typography.Title>
               <Typography.Text className="text-gray-500! text-xs! md:text-sm!">
-                {friend?.isOnline
-                  ? 'Đang hoạt động'
-                  : `Truy cập ${TimeHelper.formatMongoDateToVNTime(friend?.lastOnlineAt)}`}
+                {selectedConversation.type === 'group'
+                  ? `${selectedConversation.participants?.length || 0} thành viên`
+                  : friend?.isOnline
+                    ? 'Đang hoạt động'
+                    : `Truy cập ${TimeHelper.formatMongoDateToVNTime(friend?.lastOnlineAt)}`}
               </Typography.Text>
             </Flex>
+            {selectedConversation.type === 'direct' && (
+              <Flex gap={2}>
+                <div
+                  onClick={handleVoiceCall}
+                  className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+                >
+                  <Phone strokeWidth="1.75" />
+                </div>
+
+                <div
+                  onClick={handleVideoCall}
+                  className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+                >
+                  <Video strokeWidth="1.75" />
+                </div>
+              </Flex>
+            )}
             <Flex gap={2}>
-              <div
-                onClick={handleVoiceCall}
-                className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
-              >
-                <Phone strokeWidth="1.75" />
-              </div>
-
-              <div
-                onClick={handleVideoCall}
-                className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
-              >
-                <Video strokeWidth="1.75" />
-              </div>
-
               <div className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!">
                 <Search strokeWidth="1.75" />
               </div>
@@ -189,9 +211,9 @@ const ChatContent = () => {
               .map((message, reversedIndex) => {
                 const index = messages.length - 1 - reversedIndex;
                 const sender = selectedConversation?.participants.find(
-                  (participant: ParticipantInterface) => participant._id === message.senderId,
+                  (participant: ParticipantInterface) => String(participant._id) === String(message.senderId),
                 );
-                const isMe = message.senderId === user?._id;
+                const isMe = String(message.senderId) === String(user?._id);
                 const previousMessage = messages?.[index - 1];
                 const showAvatar =
                   !isMe && (!previousMessage || previousMessage.senderId !== message.senderId);
@@ -230,6 +252,14 @@ const ChatContent = () => {
                         vertical
                         className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-xl! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-primary! text-white! border-none!' : 'bg-white!'} ${isMedia ? 'p-0!' : 'p-10!'}`}
                       >
+                        {selectedConversation.type === 'group' && !isMe && showAvatar && (
+                          <Typography.Text 
+                            className="text-[13px]! font-bold! mb-1!"
+                            style={{ color: getColorFromId(message.senderId) }}
+                          >
+                            {sender?.displayName}
+                          </Typography.Text>
+                        )}
                         {messageType === 'text' ? (
                           <Typography.Text className={isMe ? 'text-white!' : ''}>
                             {message.content}

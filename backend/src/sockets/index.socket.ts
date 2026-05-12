@@ -106,10 +106,16 @@ const runSocket = (server: any) => {
                     })
                 );
 
-                io.to(`user_${recipientId}`).emit(
-                    'new_message_notification',
-                    conversation
-                );
+                // Notify all participants except the sender
+                conversation.participants.forEach((p: any) => {
+                    const pId = p._id.toString();
+                    if (pId !== (socket as any).userId) {
+                        io.to(`user_${pId}`).emit(
+                            'new_message_notification',
+                            conversation
+                        );
+                    }
+                });
             } catch (error) {
                 console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
             }
