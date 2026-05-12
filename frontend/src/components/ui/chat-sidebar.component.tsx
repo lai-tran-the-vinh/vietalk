@@ -8,7 +8,7 @@ import type {
   ConversationInterface,
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { getSocket } from '@/socket';
 import FriendRequestModal from './friend-request-modal.component';
 import CreateGroupModal from './create-group-modal.component';
@@ -100,6 +100,19 @@ const Sidebar = ({ className }: SidebarProps) => {
   const [searchMessages, setSearchMessages] = useState<MessageInterface[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchTab, setSearchTab] = useState<'all' | 'users' | 'messages'>('all');
+
+  const searchGroups = useMemo(() => {
+    const query = removeAccents(searchQuery).toLowerCase();
+    if (!query.trim()) return [];
+    return conversations.filter(c => c.type === 'group' && c.group?.name && removeAccents(c.group.name).toLowerCase().includes(query));
+  }, [searchQuery, conversations]);
+
+  const combinedContacts = useMemo(() => {
+    return [
+      ...searchUsers.map((u) => ({ type: 'user', data: u })),
+      ...searchGroups.map((g) => ({ type: 'group', data: g }))
+    ];
+  }, [searchUsers, searchGroups]);
 
   // Debounce search
   useEffect(() => {
@@ -434,81 +447,250 @@ const Sidebar = ({ className }: SidebarProps) => {
               )}
 
               {/* Global User Search Results */}
-              {searchQuery.trim() !== '' && (searchTab === 'all' || searchTab === 'users') && (
-                <div className="mt-10">
-                  <Typography.Text className="text-gray-400! text-[12px] font-semibold px-10 py-5 uppercase">
-                    Liên hệ{' '}
-                    {searchTab === 'all' && searchUsers.length > 0 ? `(${searchUsers.length})` : ''}
-                  </Typography.Text>
-                  {searching ? (
-                    <div className="flex flex-col gap-10 p-10">
-                      {[1, 2].map((i) => (
-                        <Flex key={i} gap={12} align="center">
-                          <Skeleton.Avatar active size={40} shape="circle" />
-                          <div className="flex flex-col gap-2 flex-1">
-                            <Skeleton.Input
-                              active
-                              style={{ width: '60%', height: 14 }}
-                              size="small"
-                            />
-                            <Skeleton.Input
-                              active
-                              style={{ width: '90%', height: 12 }}
-                              size="small"
-                            />
-                          </div>
-                        </Flex>
-                      ))}
-                    </div>
-                  ) : searchUsers.length === 0 ? (
-                    <Typography.Text className="text-gray-500! px-10 py-5 block">
-                      Không tìm thấy liên hệ
-                    </Typography.Text>
-                  ) : (
-                    <>
-                      {(searchTab === 'all' ? searchUsers.slice(0, 3) : searchUsers).map(
-                        (searchUser) => (
-                          <Flex
-                            key={searchUser._id}
-                            className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
-                            align="center"
-                            onClick={() => {
-                              openOrCreateDirectConversation(searchUser._id);
-                            }}
-                          >
-                            <Avatar
-                              name={searchUser.displayName || searchUser.username}
-                              size="40"
-                              round={true}
-                              maxInitials={2}
-                              src={searchUser.avatarUrl}
-                            />
-                            <Flex vertical className="ml-10! flex-1!">
-                              <Typography.Text className="block! text-[14px]!">
-                                <HighlightText
-                                  text={searchUser.displayName || searchUser.username}
-                                  highlight={searchQuery}
+              {searchQuery.trim() !== '' && (
+                <>
+                  {/* Tab All: Combined Contacts */}
+                  {searchTab === 'all' && (combinedContacts.length > 0 || searching) && (
+                    <div className="mt-10">
+                      <Typography.Text className="text-gray-400! text-[12px] font-semibold px-10 py-5 uppercase">
+                        Liên hệ {combinedContacts.length > 0 ? `(${combinedContacts.length})` : ''}
+                      </Typography.Text>
+                      {searching ? (
+                        <div className="flex flex-col gap-10 p-10">
+                          {[1, 2].map((i) => (
+                            <Flex key={i} gap={12} align="center">
+                              <Skeleton.Avatar active size={40} shape="circle" />
+                              <div className="flex flex-col gap-2 flex-1">
+                                <Skeleton.Input
+                                  active
+                                  style={{ width: '60%', height: 14 }}
+                                  size="small"
                                 />
-                              </Typography.Text>
-                              <Typography.Text className="text-gray-400! text-[12px]!">
-                                @
-                                <HighlightText text={searchUser.username} highlight={searchQuery} />
-                              </Typography.Text>
+                                <Skeleton.Input
+                                  active
+                                  style={{ width: '90%', height: 12 }}
+                                  size="small"
+                                />
+                              </div>
                             </Flex>
-                          </Flex>
-                        ),
+                          ))}
+                        </div>
+                      ) : combinedContacts.length === 0 ? (
+                        <Typography.Text className="text-gray-500! px-10 py-5 block">
+                          Không tìm thấy liên hệ
+                        </Typography.Text>
+                      ) : (
+                        <>
+                          {combinedContacts.slice(0, 3).map((contact) => {
+                            if (contact.type === 'user') {
+                              const searchUser = contact.data as UserSearchItem;
+                              return (
+                                <Flex
+                                  key={`user-${searchUser._id}`}
+                                  className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
+                                  align="center"
+                                  onClick={() => {
+                                    openOrCreateDirectConversation(searchUser._id);
+                                  }}
+                                >
+                                  <Avatar
+                                    name={searchUser.displayName || searchUser.username}
+                                    size="40"
+                                    round={true}
+                                    maxInitials={2}
+                                    src={searchUser.avatarUrl}
+                                  />
+                                  <Flex vertical className="ml-10! flex-1!">
+                                    <Typography.Text className="block! text-[14px]!">
+                                      <HighlightText
+                                        text={searchUser.displayName || searchUser.username}
+                                        highlight={searchQuery}
+                                      />
+                                    </Typography.Text>
+                                    <Typography.Text className="text-gray-400! text-[12px]!">
+                                      @
+                                      <HighlightText text={searchUser.username} highlight={searchQuery} />
+                                    </Typography.Text>
+                                  </Flex>
+                                </Flex>
+                              );
+                            } else {
+                              const group = contact.data as ConversationInterface;
+                              return (
+                                <Flex
+                                  key={`group-${group._id}`}
+                                  className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
+                                  align="center"
+                                  onClick={() => {
+                                    setSelectedConversation(group);
+                                  }}
+                                >
+                                  <Avatar
+                                    name={group.group?.name}
+                                    size="40"
+                                    round={true}
+                                    maxInitials={2}
+                                    color="var(--color-primary)"
+                                  />
+                                  <Flex vertical className="ml-10! flex-1!">
+                                    <Typography.Text className="block! text-[14px]!">
+                                      <HighlightText
+                                        text={group.group?.name || ''}
+                                        highlight={searchQuery}
+                                      />
+                                    </Typography.Text>
+                                    <Typography.Text className="text-gray-400! text-[12px]!">
+                                      {group.participants.length} thành viên
+                                    </Typography.Text>
+                                  </Flex>
+                                </Flex>
+                              );
+                            }
+                          })}
+                          {combinedContacts.length > 3 && (
+                            <div
+                              className="text-gray-700! text-[13px]! py-8 bg-gray-100! rounded-md! mx-10! mt-8! cursor-pointer hover:bg-gray-200! text-center font-medium! transition-colors"
+                              onClick={() => setSearchTab('users')}
+                            >
+                              Xem tất cả liên hệ
+                            </div>
+                          )}
+                        </>
                       )}
-                      {searchTab === 'all' && searchUsers.length > 3 && (
-                        <div
-                          className="text-gray-700! text-[13px]! py-8 bg-gray-100! rounded-md! mx-10! mt-8! cursor-pointer hover:bg-gray-200! text-center font-medium! transition-colors"
-                          onClick={() => setSearchTab('users')}
-                        >
-                          Xem tất cả liên hệ
+                    </div>
+                  )}
+
+                  {/* Tab Users: Split Contacts */}
+                  {searchTab === 'users' && (
+                    <>
+                      {/* Cá nhân */}
+                      {(searchUsers.length > 0 || searching) && (
+                        <div className="mt-10">
+                          <Typography.Text className="text-gray-400! text-[12px] font-semibold px-10 py-5 uppercase">
+                            Cá nhân {searchUsers.length > 0 ? `(${searchUsers.length})` : ''}
+                          </Typography.Text>
+                          {searching ? (
+                            <div className="flex flex-col gap-10 p-10">
+                              {[1, 2].map((i) => (
+                                <Flex key={i} gap={12} align="center">
+                                  <Skeleton.Avatar active size={40} shape="circle" />
+                                  <div className="flex flex-col gap-2 flex-1">
+                                    <Skeleton.Input
+                                      active
+                                      style={{ width: '60%', height: 14 }}
+                                      size="small"
+                                    />
+                                    <Skeleton.Input
+                                      active
+                                      style={{ width: '90%', height: 12 }}
+                                      size="small"
+                                    />
+                                  </div>
+                                </Flex>
+                              ))}
+                            </div>
+                          ) : searchUsers.length === 0 ? (
+                            <Typography.Text className="text-gray-500! px-10 py-5 block">
+                              Không tìm thấy cá nhân
+                            </Typography.Text>
+                          ) : (
+                            <>
+                              {searchUsers.map((searchUser) => (
+                                <Flex
+                                  key={`user-${searchUser._id}`}
+                                  className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
+                                  align="center"
+                                  onClick={() => {
+                                    openOrCreateDirectConversation(searchUser._id);
+                                  }}
+                                >
+                                  <Avatar
+                                    name={searchUser.displayName || searchUser.username}
+                                    size="40"
+                                    round={true}
+                                    maxInitials={2}
+                                    src={searchUser.avatarUrl}
+                                  />
+                                  <Flex vertical className="ml-10! flex-1!">
+                                    <Typography.Text className="block! text-[14px]!">
+                                      <HighlightText
+                                        text={searchUser.displayName || searchUser.username}
+                                        highlight={searchQuery}
+                                      />
+                                    </Typography.Text>
+                                    <Typography.Text className="text-gray-400! text-[12px]!">
+                                      @
+                                      <HighlightText text={searchUser.username} highlight={searchQuery} />
+                                    </Typography.Text>
+                                  </Flex>
+                                </Flex>
+                              ))}
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Nhóm */}
+                      {(searchGroups.length > 0 || searching) && (
+                        <div className="mt-10">
+                          <Typography.Text className="text-gray-400! text-[12px] font-semibold px-10 py-5 uppercase">
+                            Nhóm {searchGroups.length > 0 ? `(${searchGroups.length})` : ''}
+                          </Typography.Text>
+                          {searching ? (
+                            <div className="flex flex-col gap-10 p-10">
+                              <Flex gap={12} align="center">
+                                <Skeleton.Avatar active size={40} shape="circle" />
+                                <div className="flex flex-col gap-2 flex-1">
+                                  <Skeleton.Input
+                                    active
+                                    style={{ width: '60%', height: 14 }}
+                                    size="small"
+                                  />
+                                </div>
+                              </Flex>
+                            </div>
+                          ) : searchGroups.length === 0 ? (
+                            <Typography.Text className="text-gray-500! px-10 py-5 block">
+                              Không tìm thấy nhóm
+                            </Typography.Text>
+                          ) : (
+                            <>
+                              {searchGroups.map((group) => (
+                                <Flex
+                                  key={`group-${group._id}`}
+                                  className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
+                                  align="center"
+                                  onClick={() => {
+                                    setSelectedConversation(group);
+                                  }}
+                                >
+                                  <Avatar
+                                    name={group.group?.name}
+                                    size="40"
+                                    round={true}
+                                    maxInitials={2}
+                                    color="var(--color-primary)"
+                                  />
+                                  <Flex vertical className="ml-10! flex-1!">
+                                    <Typography.Text className="block! text-[14px]!">
+                                      <HighlightText
+                                        text={group.group?.name || ''}
+                                        highlight={searchQuery}
+                                      />
+                                    </Typography.Text>
+                                    <Typography.Text className="text-gray-400! text-[12px]!">
+                                      {group.participants.length} thành viên
+                                    </Typography.Text>
+                                  </Flex>
+                                </Flex>
+                              ))}
+                            </>
+                          )}
                         </div>
                       )}
                     </>
                   )}
-                </div>
+                </>
               )}
             </>
           )}
