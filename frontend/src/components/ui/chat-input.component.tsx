@@ -126,12 +126,12 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
 
   const onSend = useCallback(() => {
     if (!newMessage.trim() || !selectedConversation) return;
-    
+
     // For group chats, we don't need a specific friend as recipientId
     // The backend uses conversationId to broadcast.
     // For direct chats, we still pass the friend's ID for compatibility.
     const recipientId = selectedConversation.type === 'direct' ? friend?._id : '';
-    
+
     handleSendDirectMessage(recipientId || '', newMessage, selectedConversation._id);
     setNewMessage('');
     scrollToBottom();

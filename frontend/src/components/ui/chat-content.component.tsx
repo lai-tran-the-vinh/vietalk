@@ -20,9 +20,21 @@ import {
 import { useCallStore } from '@/stores/call.store';
 
 const COLORS = [
-  '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3',
-  '#03a9f4', '#00bcd4', '#009688', '#4caf50', '#8bc34a',
-  '#cddc39', '#ffc107', '#ff9800', '#ff5722', '#795548'
+  '#e91e63',
+  '#9c27b0',
+  '#673ab7',
+  '#3f51b5',
+  '#2196f3',
+  '#03a9f4',
+  '#00bcd4',
+  '#009688',
+  '#4caf50',
+  '#8bc34a',
+  '#cddc39',
+  '#ffc107',
+  '#ff9800',
+  '#ff5722',
+  '#795548',
 ];
 
 const getColorFromId = (id: string) => {
@@ -111,9 +123,7 @@ const ChatContent = () => {
           }, 2000);
         } else {
           // Nếu không thấy tin nhắn trong DOM, yêu cầu store load thêm
-          await useChatStore
-            .getState()
-            .loadToMessage(selectedConversation._id, targetMessageId);
+          await useChatStore.getState().loadToMessage(selectedConversation._id, targetMessageId);
         }
       }
     };
@@ -151,8 +161,8 @@ const ChatContent = () => {
             />
             <Flex vertical justify="center" className="flex-1!">
               <Typography.Title className="font-normal! text-base! md:text-lg! mb-0!">
-                {selectedConversation.type === 'group' 
-                  ? selectedConversation.group?.name 
+                {selectedConversation.type === 'group'
+                  ? selectedConversation.group?.name
                   : friend?.displayName}
               </Typography.Title>
               <Typography.Text className="text-gray-500! text-xs! md:text-sm!">
@@ -212,7 +222,8 @@ const ChatContent = () => {
               .map((message, reversedIndex) => {
                 const index = messages.length - 1 - reversedIndex;
                 const sender = selectedConversation?.participants.find(
-                  (participant: ParticipantInterface) => String(participant._id) === String(message.senderId),
+                  (participant: ParticipantInterface) =>
+                    String(participant._id) === String(message.senderId),
                 );
                 const isMe = String(message.senderId) === String(user?._id);
                 const previousMessage = messages?.[index - 1];
@@ -254,7 +265,7 @@ const ChatContent = () => {
                         className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-xl! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-primary! text-white! border-none!' : 'bg-white!'} ${isMedia ? 'p-0!' : 'p-10!'}`}
                       >
                         {selectedConversation.type === 'group' && !isMe && showAvatar && (
-                          <Typography.Text 
+                          <Typography.Text
                             className="text-[13px]! font-bold! mb-1!"
                             style={{ color: getColorFromId(message.senderId) }}
                           >

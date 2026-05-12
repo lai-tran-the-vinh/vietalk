@@ -163,7 +163,9 @@ class MessageController {
             const userId = request.user?._id?.toString() || '';
 
             if (!query) {
-                return response.status(400).json({ message: 'Thiếu từ khóa tìm kiếm.' });
+                return response
+                    .status(400)
+                    .json({ message: 'Thiếu từ khóa tìm kiếm.' });
             }
 
             const messages = await MessageService.searchMessages(userId, query);

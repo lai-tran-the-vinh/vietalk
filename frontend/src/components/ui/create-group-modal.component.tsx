@@ -160,7 +160,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
                 </Flex>
                 <Checkbox
                   checked={selectedFriends.includes(friend._id)}
-                  onChange={() => { }} // Handle via List.Item onClick
+                  onChange={() => {}} // Handle via List.Item onClick
                 />
               </Flex>
             </List.Item>

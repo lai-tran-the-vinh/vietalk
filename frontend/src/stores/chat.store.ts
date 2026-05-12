@@ -225,7 +225,9 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }
 
       if (localMessages.length > 0) {
-        const normalizedLocal = localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' }));
+        const normalizedLocal = localMessages
+          .reverse()
+          .map((m) => ({ ...m, type: m.type || 'text' }));
         const newMessages = cursor ? [...normalizedLocal, ...get().messages] : normalizedLocal;
 
         set({
@@ -240,7 +242,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         if (!cursor) {
           try {
             const data = await ConversationService.getConversationMessages(conversationId, null);
-            const normalizedRemote = data.messages.map((m: any) => ({ ...m, type: m.type || 'text' }));
+            const normalizedRemote = data.messages.map((m: any) => ({
+              ...m,
+              type: m.type || 'text',
+            }));
             set({
               messages: normalizedRemote,
               nextCursor: data.nextCursor,
@@ -475,7 +480,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         });
       } catch (_uploadErr) {
         // Upload thất bại – đánh dấu failed nhưng vẫn giữ blob local
-        const failedMsg: Partial<MessageInterface> = { status: 'failed', uploadProgress: undefined };
+        const failedMsg: Partial<MessageInterface> = {
+          status: 'failed',
+          uploadProgress: undefined,
+        };
         await database.messages.update(tempId, failedMsg);
         set((state) => ({
           messages: state.messages.map((m) => (m._id === tempId ? { ...m, ...failedMsg } : m)),

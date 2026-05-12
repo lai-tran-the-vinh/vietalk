@@ -1,1 +1,7 @@
-export type MessageStatusType = 'compressing' | 'uploading' | 'sending' | 'sent' | 'seen' | 'failed';
+export type MessageStatusType =
+  | 'compressing'
+  | 'uploading'
+  | 'sending'
+  | 'sent'
+  | 'seen'
+  | 'failed';
