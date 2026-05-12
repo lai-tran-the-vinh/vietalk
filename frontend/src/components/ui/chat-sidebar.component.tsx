@@ -279,11 +279,10 @@ const Sidebar = ({ className }: SidebarProps) => {
 
                   return (
                     <Flex
-                      className={`w-full! p-10! rounded-lg! cursor-pointer ${
-                        selectedConversation?._id === conversation._id
+                      className={`w-full! p-10! rounded-lg! cursor-pointer ${selectedConversation?._id === conversation._id
                           ? 'bg-gray-100!'
                           : 'hover:bg-gray-50!'
-                      }`}
+                        }`}
                       align="center"
                       onClick={() => {
                         setSelectedConversation(conversation);
