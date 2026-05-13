@@ -54,10 +54,9 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
             },
           ]}
         >
-          <Input
+          <Input.Password
             placeholder="Mật khẩu"
             className="h-48! "
-            type="password"
             disabled={loading}
           />
         </Form.Item>

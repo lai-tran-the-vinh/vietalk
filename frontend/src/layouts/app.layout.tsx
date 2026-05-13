@@ -18,7 +18,7 @@ const AppLayout: React.FC = () => {
   const navItems = [
     {
       key: 'chat',
-      icon: <MessageCircle strokeWidth={1.75} fill={isChat ? 'currentColor' : 'none'} />,
+      icon: <MessageCircle strokeWidth={1.75} />,
       label: 'Đoạn chat',
       active: isChat,
       path: '/chat',
@@ -89,7 +89,7 @@ const AppLayout: React.FC = () => {
             }`}
             onClick={() => navigate('/chat')}
           >
-            <MessageCircle size={25} strokeWidth={1.75} fill={isChat ? 'currentColor' : 'none'} />
+            <MessageCircle size={25} strokeWidth={1.75} />
           </div>
 
           <div

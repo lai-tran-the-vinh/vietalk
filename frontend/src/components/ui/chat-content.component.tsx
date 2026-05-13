@@ -258,11 +258,11 @@ const ChatContent = () => {
 
                     <Flex
                       vertical
-                      className={`my-6! max-w-[70%]! rounded-xl! ${isMe ? 'self-end!' : 'self-start!'} `}
+                      className={`my-6! max-w-[70%]! rounded-lg! ${isMe ? 'self-end!' : 'self-start!'} `}
                     >
                       <Flex
                         vertical
-                        className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-xl! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-primary! text-white! border-none!' : 'bg-white!'} ${isMedia ? 'p-0!' : 'p-10!'}`}
+                        className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-lg! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-primary! text-white! border-none!' : 'bg-white!'} ${isMedia ? 'p-0!' : 'p-10!'}`}
                       >
                         {selectedConversation.type === 'group' && !isMe && showAvatar && (
                           <Typography.Text

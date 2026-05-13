@@ -87,10 +87,9 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             },
           ]}
         >
-          <Input
+          <Input.Password
             placeholder="Mật khẩu"
             className="h-48! "
-            type="password"
             disabled={loading}
           />
         </Form.Item>
