@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Typography, List, Button, Empty, Skeleton, Flex, Dropdown, Image, Tag } from 'antd';
 import Avatar from 'react-avatar';
-import { MoreHorizontal, Users, MessageCircle } from 'lucide-react';
+import { MoreHorizontal, Users } from 'lucide-react';
 import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import { useNavigate } from 'react-router';
@@ -173,7 +173,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -208,7 +208,7 @@ const Friend: React.FC = () => {
                           <Flex vertical gap={2}>
                             <Typography.Text>{group.group?.name}</Typography.Text>
                             <Flex gap={6} align="center">
-                                                          <Users className="text-gray-400" size={14} />
+                              <Users className="text-gray-400" size={14} />
                               <Typography.Text className="text-gray-400! text-xs!">
                                 {group.participants.length} thành viên
                               </Typography.Text>
@@ -224,7 +224,6 @@ const Friend: React.FC = () => {
                       <div className="hidden sm:flex gap-10">
                         <Button
                           type="primary"
-                                                    icon={<MessageCircle size={16} />}
                           className="h-40! shadow-none!"
                           onClick={() => {
                             setSelectedConversation(group);
@@ -252,7 +251,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -318,7 +317,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -410,7 +409,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                                        icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
