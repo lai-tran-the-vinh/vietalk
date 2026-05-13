@@ -5,7 +5,7 @@ import ConversationModel from '../models/conversation.model';
 const CONVERSATION_POPULATE_OPTIONS = [
     {
         path: 'participants.userId',
-        select: 'displayName avatarUrl',
+        select: 'displayName avatarUrl lastOnlineAt',
     },
     { path: 'seenBy', select: 'displayName avatarUrl' },
     {
@@ -74,7 +74,21 @@ class ConversationService {
 
         await conversation.populate(CONVERSATION_POPULATE_OPTIONS);
 
-        return conversation;
+        const formattedParticipants = (conversation.participants || []).map(
+            (participant: any) => ({
+                _id: participant.userId?._id,
+                displayName: participant.userId?.displayName,
+                avatarUrl: participant.userId?.avatarUrl ?? null,
+                joinedAt: participant.joinedAt,
+                lastOnlineAt: participant.userId?.lastOnlineAt,
+            })
+        );
+
+        return {
+            ...conversation.toObject(),
+            unreadCount: conversation.unreadCount || {},
+            participants: formattedParticipants,
+        };
     };
 
     static findOrCreateDirectConversation = async (
@@ -169,6 +183,31 @@ class ConversationService {
         messages = messages.reverse();
 
         return { messages, nextCursor };
+    };
+
+    static deleteConversation = async (
+        conversationId: string,
+        userId: string
+    ) => {
+        const conversation = await ConversationModel.findById(conversationId);
+
+        if (!conversation) {
+            throw { statusCode: 404, message: 'Không tìm thấy hội thoại.' };
+        }
+
+        const isParticipant = conversation.participants.some(
+            (participant: any) =>
+                participant.userId.toString() === userId.toString()
+        );
+
+        if (!isParticipant) {
+            throw { statusCode: 403, message: 'Không có quyền xóa hội thoại này.' };
+        }
+
+        await MessageModel.deleteMany({ conversationId });
+        await ConversationModel.findByIdAndDelete(conversationId);
+
+        return { message: 'Đã xóa hội thoại thành công.' };
     };
 }
 

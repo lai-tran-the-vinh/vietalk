@@ -31,6 +31,12 @@ class ConversationService {
     });
     return response.data;
   };
+  static deleteConversation = async (conversationId: string) => {
+    const response = await api.delete('/conversation/' + conversationId, {
+      withCredentials: true,
+    });
+    return response.data;
+  };
 }
 
 export default ConversationService;

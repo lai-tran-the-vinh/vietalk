@@ -63,6 +63,7 @@ export interface ChatStoreInterface {
   handleMarkAsRead: (conversationId: string) => Promise<void>;
   handleMessageSeen: (data: { messageId: string; conversationId: string; seenBy?: any[] }) => void;
   updateConversationSidebar: (conversationNeedToUpdate: any) => void;
+  handleDeleteConversation: (conversationId: string) => Promise<void>;
   openOrCreateDirectConversation: (friendId: string) => Promise<void>;
   /** Cập nhật tiến trình upload của một tin nhắn tạm */
   updateUploadProgress: (tempId: string, progress: number) => void;
@@ -669,6 +670,28 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         ),
       };
     });
+  },
+
+  handleDeleteConversation: async (conversationId: string) => {
+    try {
+      await ConversationService.deleteConversation(conversationId);
+      
+      await database.transaction('rw', [database.messages, database.conversations], async () => {
+        await database.conversations.delete(conversationId);
+        const messages = await database.messages.where('conversationId').equals(conversationId).toArray();
+        const messageIds = messages.map(m => m._id);
+        await database.messages.bulkDelete(messageIds);
+      });
+
+      set((state) => ({
+        conversations: state.conversations.filter(c => c._id !== conversationId),
+        selectedConversation: state.selectedConversation?._id === conversationId ? null : state.selectedConversation,
+        messages: state.selectedConversation?._id === conversationId ? [] : state.messages,
+      }));
+    } catch (error) {
+      console.error('Lỗi khi xóa hội thoại:', error);
+      throw error;
+    }
   },
 
   openOrCreateDirectConversation: async (friendId: string) => {

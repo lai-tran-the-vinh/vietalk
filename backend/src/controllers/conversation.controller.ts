@@ -78,6 +78,35 @@ class ConversationController {
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
+
+    static deleteConversation = async (
+        request: Request,
+        response: Response
+    ) => {
+        try {
+            const { conversationId } = request.params;
+            const userId = request.user?._id;
+
+            if (!userId) {
+                return response.status(401).json({ message: 'Chưa đăng nhập.' });
+            }
+
+            const result = await ConversationService.deleteConversation(
+                conversationId,
+                userId.toString()
+            );
+
+            return response.status(200).json(result);
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ message: error.message });
+            }
+            console.error('Lỗi khi xóa cuộc hội thoại:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống.' });
+        }
+    };
 }
 
 export default ConversationController;

@@ -2,7 +2,9 @@ import express from 'express';
 import verifyFriendship from '../middlewares/friend.middleware';
 import ConversationController from '../controllers/conversation.controller';
 
-const { createConversation, getAllConversations, getConversationMessages } =
+import protectedRoute from '../middlewares/authorization.middleware';
+
+const { createConversation, getAllConversations, getConversationMessages, deleteConversation } =
     ConversationController;
 
 const router = express.Router();
@@ -10,5 +12,6 @@ const router = express.Router();
 router.post('/', verifyFriendship, createConversation);
 router.get('/', getAllConversations);
 router.get('/:conversationId/messages', getConversationMessages);
+router.delete('/:conversationId', protectedRoute, deleteConversation);
 
 export default router;
