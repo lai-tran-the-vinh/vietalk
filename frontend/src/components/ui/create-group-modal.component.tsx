@@ -99,7 +99,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
       open={open}
       onCancel={onClose}
       footer={[
-        <Button key="cancel" onClick={onClose} className="shadow-none! px-20! h-40!">
+        <Button key="cancel" onClick={onClose} className="shadow-none! px-20! h-40! rounded-lg!">
           Hủy
         </Button>,
         <Button
@@ -108,7 +108,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
           loading={creating}
           onClick={handleCreateGroup}
           disabled={!groupName.trim() || selectedFriends.length < 2}
-          className="shadow-none! px-20! h-40!"
+          className="shadow-none! px-20! h-40! rounded-lg!"
         >
           Tạo nhóm ({selectedFriends.length})
         </Button>,
@@ -119,7 +119,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
           placeholder="Nhập tên nhóm..."
           value={groupName}
           onChange={(e) => setGroupName(e.target.value)}
-          className="h-40!"
+          className="h-40! rounded-lg!"
         />
 
         <Input
@@ -127,7 +127,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
           prefix={<SearchOutlined />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="h-40!"
+          className="h-40! rounded-lg!"
           allowClear
         />
 

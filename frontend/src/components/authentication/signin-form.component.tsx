@@ -18,7 +18,7 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
   };
 
   return (
-    <Card {...props} className="rounded-xl! border-none!">
+    <Card {...props} className=" border-none!">
       <Typography.Title level={3} className="mb-4! font-medium!">
         Đăng nhập
       </Typography.Title>
@@ -41,7 +41,7 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
             },
           ]}
         >
-          <Input placeholder="Tên đăng nhập" className="h-48! rounded-xl!" disabled={loading} />
+          <Input placeholder="Tên đăng nhập" className="h-48! " disabled={loading} />
         </Form.Item>
 
         <Form.Item
@@ -56,7 +56,7 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
         >
           <Input
             placeholder="Mật khẩu"
-            className="h-48! rounded-xl!"
+            className="h-48! "
             type="password"
             disabled={loading}
           />
@@ -66,7 +66,7 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
           <Button
             htmlType="submit"
             type="primary"
-            className="h-48! mt-20! shadow-none! rounded-xl! w-full!"
+            className="h-48! mt-20! shadow-none!  w-full!"
             loading={loading}
           >
             Đăng nhập

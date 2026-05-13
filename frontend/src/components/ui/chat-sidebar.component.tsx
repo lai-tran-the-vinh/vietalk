@@ -1,4 +1,4 @@
-import { Badge, Input, Layout, Typography, Flex, Skeleton, Dropdown, Modal, Button } from 'antd';
+import { Badge, Input, Layout, Typography, Flex, Skeleton, Dropdown } from 'antd';
 import { SearchOutlined, UserAddOutlined, UsergroupAddOutlined, EllipsisOutlined } from '@ant-design/icons';
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
@@ -12,6 +12,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { getSocket } from '@/socket';
 import FriendRequestModal from './friend-request-modal.component';
 import CreateGroupModal from './create-group-modal.component';
+import ConversationDeleteModal from './conversation-delete-modal.component';
 import UserService, { type UserSearchItem } from '@/services/user.service';
 import MessageService from '@/services/message.service';
 import database from '@/database/index.database';
@@ -89,7 +90,6 @@ const Sidebar = ({ className }: SidebarProps) => {
     (store: ChatStoreInterface) => store.setSelectedConversation,
   );
   const handleMarkAsRead = useChatStore((store: ChatStoreInterface) => store.handleMarkAsRead);
-  const handleDeleteConversation = useChatStore((store: ChatStoreInterface) => store.handleDeleteConversation);
 
   const loading = useChatStore((store: ChatStoreInterface) => store.loading);
   const user = useAuthenticationStore((store: any) => store.user);
@@ -204,39 +204,11 @@ const Sidebar = ({ className }: SidebarProps) => {
       <div className="flex flex-col h-full w-full overflow-hidden">
         <FriendRequestModal open={open} onClose={() => setOpen(false)} />
         <CreateGroupModal open={groupModalOpen} onClose={() => setGroupModalOpen(false)} />
-
-        <Modal
-          centered
-          title={<Typography.Text className="text-lg! font-medium!">Xóa hội thoại</Typography.Text>}
+        <ConversationDeleteModal
           open={deleteModalOpen}
-          onCancel={() => setDeleteModalOpen(false)}
-          footer={[
-            <Button key="cancel" onClick={() => setDeleteModalOpen(false)} className="shadow-none! px-20! h-40!">
-              Hủy
-            </Button>,
-            <Button
-              key="delete"
-              type="primary"
-              danger
-              onClick={async () => {
-                if (deletingConversationId) {
-                  await handleDeleteConversation(deletingConversationId);
-                  setDeleteModalOpen(false);
-                  setDeletingConversationId(null);
-                }
-              }}
-              className="shadow-none! px-20! h-40!"
-            >
-              Xóa hội thoại
-            </Button>,
-          ]}
-        >
-          <div className="my-20">
-            <Typography.Text className="text-gray-600! text-[16px]!">
-              Bạn có chắc chắn muốn xóa đoạn hội thoại này? Tất cả tin nhắn sẽ bị xóa vĩnh viễn và không thể khôi phục.
-            </Typography.Text>
-          </div>
-        </Modal>
+          onClose={() => setDeleteModalOpen(false)}
+          conversationId={deletingConversationId}
+        />
 
         {/* Sidebar header */}
         <Flex vertical className="border-b border-gray-300 shrink-0">
@@ -329,8 +301,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                   return (
                     <Flex
                       className={`w-full! p-10! rounded-lg! cursor-pointer group relative ${selectedConversation?._id === conversation._id
-                          ? 'bg-gray-100!'
-                          : 'hover:bg-gray-50!'
+                        ? 'bg-gray-100!'
+                        : 'hover:bg-gray-50!'
                         }`}
                       align="center"
                       onClick={() => {

@@ -144,13 +144,14 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
             }
           }}
           onPressEnter={handleSearch}
+          className="h-40! rounded-lg!"
         />
         <Button
           type="primary"
           onClick={handleSearch}
           loading={loading}
           disabled={loading || !keyword.trim()}
-          className="shadow-none! px-20! h-40!"
+          className="shadow-none! px-20! h-40! rounded-lg!"
         >
           Tìm kiếm
         </Button>
@@ -197,7 +198,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
             <List.Item
               actions={[
                 <Button
-                  className="shadow-none! min-w-100! min-h-35!"
+                  className="shadow-none! min-w-100! min-h-35! rounded-lg!"
                   key={user._id}
                   loading={actionLoadingId === user._id}
                   type={user.status === 'none' ? 'primary' : 'default'}

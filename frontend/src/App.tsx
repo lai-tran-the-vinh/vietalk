@@ -24,6 +24,7 @@ const App: React.FC = () => {
         token: {
           fontFamily: 'SF Pro Display, sans-serif',
           colorPrimary: '#007E6E',
+          colorError: '#BA1B1B',
         },
       }}
     >

@@ -22,7 +22,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
   };
 
   return (
-    <Card {...props} className="rounded-xl! border-none!">
+    <Card {...props} className=" border-none!">
       <Typography.Title level={3} className="mb-4! font-medium!">
         Đăng ký
       </Typography.Title>
@@ -47,7 +47,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
               },
             ]}
           >
-            <Input placeholder="Họ" className="h-48! w-full! rounded-xl!" disabled={loading} />
+            <Input placeholder="Họ" className="h-48! w-full! " disabled={loading} />
           </Form.Item>
 
           <Form.Item
@@ -61,7 +61,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
               },
             ]}
           >
-            <Input placeholder="Tên" className="h-48! w-full! rounded-xl!" disabled={loading} />
+            <Input placeholder="Tên" className="h-48! w-full! " disabled={loading} />
           </Form.Item>
         </Flex>
         <Form.Item
@@ -74,7 +74,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             },
           ]}
         >
-          <Input placeholder="Tên đăng nhập" className="h-48! rounded-xl!" disabled={loading} />
+          <Input placeholder="Tên đăng nhập" className="h-48! " disabled={loading} />
         </Form.Item>
 
         <Form.Item
@@ -89,7 +89,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
         >
           <Input
             placeholder="Mật khẩu"
-            className="h-48! rounded-xl!"
+            className="h-48! "
             type="password"
             disabled={loading}
           />
@@ -106,8 +106,8 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
           ]}
         >
           <Input
-            placeholder="email"
-            className="h-48! rounded-xl!"
+            placeholder="Email"
+            className="h-48! "
             type="email"
             disabled={loading}
           />
@@ -117,7 +117,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
           <Button
             htmlType="submit"
             type="primary"
-            className="h-48! rounded-xl! mt-20! shadow-none! w-full!"
+            className="h-48!  mt-20! shadow-none! w-full!"
             loading={loading}
           >
             Đăng ký
