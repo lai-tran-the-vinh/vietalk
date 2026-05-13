@@ -61,7 +61,7 @@ export interface ChatStoreInterface {
   handleSendMedia: (options: SendMediaOptions) => Promise<void>;
   handleReceiveMessage: (message: any) => void;
   handleMarkAsRead: (conversationId: string) => Promise<void>;
-  handleMessageSeen: (data: { messageId: string; conversationId: string }) => void;
+  handleMessageSeen: (data: { messageId: string; conversationId: string; seenBy?: any[] }) => void;
   updateConversationSidebar: (conversationNeedToUpdate: any) => void;
   openOrCreateDirectConversation: (friendId: string) => Promise<void>;
   /** Cập nhật tiến trình upload của một tin nhắn tạm */
@@ -623,16 +623,24 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     socket.emit('mark_as_read', conversationId);
   },
 
-  handleMessageSeen: async ({ messageId, conversationId }) => {
+  handleMessageSeen: async ({ messageId, conversationId, seenBy }) => {
     await database.transaction('rw', [database.messages, database.conversations], async () => {
       await database.messages.update(messageId, { status: 'seen' });
+      if (seenBy) {
+        await database.conversations.update(conversationId, { seenBy });
+      }
     });
 
-    if (conversationId !== get().selectedConversation?._id) return;
     set((state) => ({
       messages: state.messages.map((msg: any) =>
         msg._id === messageId ? { ...msg, status: 'seen' } : msg,
       ),
+      conversations: state.conversations.map((conv: any) =>
+        conv._id === conversationId ? { ...conv, seenBy: seenBy ?? conv.seenBy } : conv,
+      ),
+      selectedConversation: state.selectedConversation?._id === conversationId
+        ? { ...state.selectedConversation, seenBy: seenBy ?? state.selectedConversation.seenBy }
+        : state.selectedConversation,
     }));
   },
 

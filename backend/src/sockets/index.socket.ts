@@ -147,6 +147,9 @@ const runSocket = (server: any) => {
                         $set: {
                             [`unreadCount.${(socket as any).userId}`]: 0,
                         },
+                        $addToSet: {
+                            seenBy: userId,
+                        },
                     },
                     { new: true }
                 );
@@ -154,6 +157,7 @@ const runSocket = (server: any) => {
                 const populatedConversation: any =
                     await ConversationModel.findById(conversationId)
                         .populate('participants.userId')
+                        .populate({ path: 'seenBy', select: 'displayName avatarUrl' })
                         .lean();
 
                 if (!populatedConversation) return;
@@ -165,9 +169,10 @@ const runSocket = (server: any) => {
                     }));
 
                 if (senderId && senderId !== userId) {
-                    io.to(`user_${senderId}`).emit('message_seen', {
+                    io.to(conversationId.toString()).emit('message_seen', {
                         messageId: lastMessageId,
                         conversationId,
+                        seenBy: populatedConversation.seenBy,
                     });
                 }
 

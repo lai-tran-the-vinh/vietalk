@@ -351,14 +351,26 @@ const ChatContent = () => {
                       {isMe &&
                         message == messages[messages.length - 1] &&
                         message.status === 'seen' && (
-                          <Avatar
-                            name={sender?.displayName}
-                            size="20"
-                            className="rounded-full! ml-auto! mr-2! mt-2!"
-                            round={true}
-                            maxInitials={2}
-                            src={friend?.avatarUrl || friend?.avatar}
-                          />
+                          <Flex gap={4} className="ml-auto! mt-2!">
+                            {(selectedConversation.seenBy?.length > 0
+                              ? selectedConversation.seenBy
+                              : friend
+                              ? [friend]
+                              : []
+                            )
+                              .filter((u: any) => u?._id !== user?._id)
+                              .map((seenUser: any) => (
+                                <Avatar
+                                  key={seenUser._id}
+                                  name={seenUser.displayName}
+                                  size="16"
+                                  className="rounded-full!"
+                                  round={true}
+                                  maxInitials={2}
+                                  src={seenUser.avatarUrl || seenUser.avatar}
+                                />
+                              ))}
+                          </Flex>
                         )}
                     </Flex>
                   </Flex>
