@@ -95,7 +95,9 @@ const Friend: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-20">
           {activeTab === 'friends-list' && (
             <div>
-              <Typography.Text className="text-[16px]! mb-16! block!">Danh sách bạn bè ({friendsList.length})</Typography.Text>
+              <Typography.Text className="text-[16px]! mb-16! block!">
+                Danh sách bạn bè ({friendsList.length})
+              </Typography.Text>
               {loading ? (
                 <SkeletonLoader />
               ) : friendsList.length > 0 ? (
@@ -188,7 +190,9 @@ const Friend: React.FC = () => {
 
           {activeTab === 'groups-list' && (
             <div>
-              <Typography.Text className="text-[16px]! mb-16! block!">Danh sách nhóm ({groupConversations.length})</Typography.Text>
+              <Typography.Text className="text-[16px]! mb-16! block!">
+                Danh sách nhóm ({groupConversations.length})
+              </Typography.Text>
               {groupConversations.length > 0 ? (
                 <List
                   dataSource={groupConversations}
@@ -266,7 +270,9 @@ const Friend: React.FC = () => {
 
           {activeTab === 'sent-requests' && (
             <div>
-              <Typography.Text className="text-[16px]! mb-16! block!">Lời mời đã gửi ({sentRequests.length})</Typography.Text>
+              <Typography.Text className="text-[16px]! mb-16! block!">
+                Lời mời đã gửi ({sentRequests.length})
+              </Typography.Text>
               {loading ? (
                 <SkeletonLoader />
               ) : sentRequests.length > 0 ? (

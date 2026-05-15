@@ -3,7 +3,7 @@ import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { useEffect, useRef, memo, useState, useMemo, useCallback } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
@@ -65,6 +65,36 @@ const ChatContent = () => {
   const setTargetMessageId = useChatStore((store) => store.setTargetMessageId);
 
   const currentUser = useAuthenticationStore((state) => state.user);
+
+  const [isAtBottom, setIsAtBottom] = useState<boolean>(true);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const lastMessageCountRef = useRef<number>(0);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsAtBottom(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setUnreadCount(0);
+        }
+      },
+      { threshold: 0.1 },
+    );
+    if (bottomRef.current) {
+      observer.observe(bottomRef.current);
+    }
+    return () => observer.disconnect();
+  }, [selectedConversation?._id]);
+
+  useEffect(() => {
+    const currentLen = messages?.length || 0;
+    if (currentLen > lastMessageCountRef.current) {
+      if (!isAtBottom) {
+        setUnreadCount((prev) => prev + (currentLen - lastMessageCountRef.current));
+      }
+    }
+    lastMessageCountRef.current = currentLen;
+  }, [messages?.length, isAtBottom]);
 
   const handleVoiceCall = () => {
     if (selectedConversation && friend && currentUser) {
@@ -355,8 +385,8 @@ const ChatContent = () => {
                             {(selectedConversation.seenBy?.length > 0
                               ? selectedConversation.seenBy
                               : friend
-                              ? [friend]
-                              : []
+                                ? [friend]
+                                : []
                             )
                               .filter((u: any) => u?._id !== user?._id)
                               .map((seenUser: any) => (
@@ -406,6 +436,24 @@ const ChatContent = () => {
           >
             Alo
           </Modal>
+
+          {!isAtBottom && (
+            <div className="absolute right-8 bottom-100 z-50">
+              <Button
+                type="default"
+                shape="circle"
+                icon={<ArrowDownOutlined />}
+                size="large"
+                className="shadow-lg! flex! items-center! justify-center! bg-white! text-primary! border-gray-200! hover:bg-gray-50!"
+                onClick={scrollToBottom}
+              />
+              {unreadCount > 0 && (
+                <div className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full pointer-events-none">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </div>
+              )}
+            </div>
+          )}
 
           <ChatInput selectedConversation={selectedConversation} scrollToBottom={scrollToBottom} />
         </Flex>

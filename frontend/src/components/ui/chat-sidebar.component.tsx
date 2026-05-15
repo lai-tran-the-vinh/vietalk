@@ -1,5 +1,10 @@
 import { Badge, Input, Layout, Typography, Flex, Skeleton, Dropdown } from 'antd';
-import { SearchOutlined, UserAddOutlined, UsergroupAddOutlined, EllipsisOutlined } from '@ant-design/icons';
+import {
+  SearchOutlined,
+  UserAddOutlined,
+  UsergroupAddOutlined,
+  EllipsisOutlined,
+} from '@ant-design/icons';
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
@@ -79,10 +84,6 @@ const Sidebar = ({ className }: SidebarProps) => {
   const [deletingConversationId, setDeletingConversationId] = useState<string | null>(null);
   const socket = getSocket();
   const conversations = useChatStore((store: ChatStoreInterface) => store.conversations);
-  const setMessages = useChatStore((store) => store.setMessages);
-  const setHasMore = useChatStore((store) => store.setHasMore);
-  const setNextCursor = useChatStore((store) => store.setNextCursor);
-  const getConversationMessages = useChatStore((store) => store.getConversationMessages);
   const selectedConversation = useChatStore(
     (store: ChatStoreInterface) => store.selectedConversation,
   );
@@ -107,13 +108,18 @@ const Sidebar = ({ className }: SidebarProps) => {
   const searchGroups = useMemo(() => {
     const query = removeAccents(searchQuery).toLowerCase();
     if (!query.trim()) return [];
-    return conversations.filter(c => c.type === 'group' && c.group?.name && removeAccents(c.group.name).toLowerCase().includes(query));
+    return conversations.filter(
+      (c) =>
+        c.type === 'group' &&
+        c.group?.name &&
+        removeAccents(c.group.name).toLowerCase().includes(query),
+    );
   }, [searchQuery, conversations]);
 
   const combinedContacts = useMemo(() => {
     return [
       ...searchUsers.map((u) => ({ type: 'user', data: u })),
-      ...searchGroups.map((g) => ({ type: 'group', data: g }))
+      ...searchGroups.map((g) => ({ type: 'group', data: g })),
     ];
   }, [searchUsers, searchGroups]);
 
@@ -183,11 +189,6 @@ const Sidebar = ({ className }: SidebarProps) => {
     if (!selectedConversation?._id) return;
 
     const conversationId = selectedConversation._id;
-    setMessages([]);
-    setNextCursor(null);
-    setHasMore(true);
-
-    getConversationMessages(conversationId, null);
 
     socket?.emit('join_room', conversationId);
 
@@ -300,10 +301,11 @@ const Sidebar = ({ className }: SidebarProps) => {
 
                   return (
                     <Flex
-                      className={`w-full! p-10! rounded-lg! cursor-pointer group relative ${selectedConversation?._id === conversation._id
-                        ? 'bg-gray-100!'
-                        : 'hover:bg-gray-50!'
-                        }`}
+                      className={`w-full! p-10! rounded-lg! cursor-pointer group relative ${
+                        selectedConversation?._id === conversation._id
+                          ? 'bg-gray-100!'
+                          : 'hover:bg-gray-50!'
+                      }`}
                       align="center"
                       onClick={() => {
                         setSelectedConversation(conversation);
@@ -328,7 +330,10 @@ const Sidebar = ({ className }: SidebarProps) => {
                           <Typography.Text className="block! text-[12px]! shrink-0 ml-4! group-hover:hidden!">
                             {TimeHelper.timeAgo(conversation.lastMessageAt)}
                           </Typography.Text>
-                          <div className="hidden group-hover:block ml-4 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <div
+                            className="hidden group-hover:block ml-4 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <Dropdown
                               menu={{
                                 items: [
@@ -539,7 +544,10 @@ const Sidebar = ({ className }: SidebarProps) => {
                                     </Typography.Text>
                                     <Typography.Text className="text-gray-400! text-[12px]!">
                                       @
-                                      <HighlightText text={searchUser.username} highlight={searchQuery} />
+                                      <HighlightText
+                                        text={searchUser.username}
+                                        highlight={searchQuery}
+                                      />
                                     </Typography.Text>
                                   </Flex>
                                 </Flex>
@@ -650,7 +658,10 @@ const Sidebar = ({ className }: SidebarProps) => {
                                     </Typography.Text>
                                     <Typography.Text className="text-gray-400! text-[12px]!">
                                       @
-                                      <HighlightText text={searchUser.username} highlight={searchQuery} />
+                                      <HighlightText
+                                        text={searchUser.username}
+                                        highlight={searchQuery}
+                                      />
                                     </Typography.Text>
                                   </Flex>
                                 </Flex>

@@ -8,7 +8,11 @@ interface ConversationDeleteModalProps {
   conversationId: string | null;
 }
 
-const ConversationDeleteModal = ({ open, onClose, conversationId }: ConversationDeleteModalProps) => {
+const ConversationDeleteModal = ({
+  open,
+  onClose,
+  conversationId,
+}: ConversationDeleteModalProps) => {
   const [loading, setLoading] = useState(false);
   const handleDeleteConversation = useChatStore((state) => state.handleDeleteConversation);
 
@@ -51,7 +55,8 @@ const ConversationDeleteModal = ({ open, onClose, conversationId }: Conversation
     >
       <div className="my-20">
         <Typography.Text className="text-gray-600! text-[16px]!">
-          Bạn có chắc chắn muốn xóa đoạn hội thoại này? Tất cả tin nhắn sẽ bị xóa vĩnh viễn và không thể khôi phục.
+          Bạn có chắc chắn muốn xóa đoạn hội thoại này? Tất cả tin nhắn sẽ bị xóa vĩnh viễn và không
+          thể khôi phục.
         </Typography.Text>
       </div>
     </Modal>

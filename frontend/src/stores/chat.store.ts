@@ -85,8 +85,98 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   isInitialized: false,
   syncing: false,
 
-  setSelectedConversation: (conversation: any) => {
-    set({ selectedConversation: conversation });
+  setSelectedConversation: async (conversation: ConversationInterface) => {
+    if (!conversation) {
+      set({ selectedConversation: null, messages: [], nextCursor: null, hasMore: true });
+      return;
+    }
+
+    const conversationId = conversation._id;
+
+    // Load local messages fast
+    const localMessages = await database.messages
+      .where('conversationId')
+      .equals(conversationId)
+      .reverse()
+      .limit(20)
+      .toArray();
+
+    let normalizedLocal = localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' }));
+
+    const lastMessageId = conversation.lastMessage?._id;
+    let isLocalUpToDate = false;
+    if (!lastMessageId) {
+      isLocalUpToDate = true;
+    } else if (normalizedLocal.length > 0) {
+      isLocalUpToDate = normalizedLocal.some((m) => m._id === lastMessageId);
+    }
+
+    let apiNextCursor = null;
+    let apiHasMore = true;
+
+    if (!isLocalUpToDate) {
+      // Nếu local DB bị cũ (thiếu tin nhắn mới nhất), gọi API trước khi render để tránh nhảy chữ
+      try {
+        const data = await ConversationService.getConversationMessages(conversationId, null);
+        const normalizedRemote = data.messages.map((m: any) => ({
+          ...m,
+          type: m.type || 'text',
+        }));
+
+        if (normalizedRemote.length > 0) {
+          await database.messages.bulkPut(normalizedRemote);
+        }
+        normalizedLocal = normalizedRemote;
+        apiNextCursor = data.nextCursor;
+        apiHasMore = !!data.nextCursor;
+      } catch (err) {
+        console.error('Lỗi đồng bộ API:', err);
+      }
+    }
+
+    // Cập nhật selectedConversation và messages CÙNG LÚC để không bị chớp/nhảy giao diện
+    set({
+      selectedConversation: conversation,
+      messages: normalizedLocal,
+      nextCursor: isLocalUpToDate ? normalizedLocal[0]?._id || null : apiNextCursor,
+      hasMore: isLocalUpToDate ? true : apiHasMore,
+      syncing: false,
+      messagesLoading: false,
+    });
+
+    if (isLocalUpToDate) {
+      // Nếu local đã OK, chỉ sync ngầm phòng hờ sót tin nhắn ở giữa
+      try {
+        const data = await ConversationService.getConversationMessages(conversationId, null);
+        const normalizedRemote = data.messages.map((m: any) => ({
+          ...m,
+          type: m.type || 'text',
+        }));
+
+        if (normalizedRemote.length > 0) {
+          await database.messages.bulkPut(normalizedRemote);
+        }
+
+        const currentState = get();
+        if (currentState.selectedConversation?._id === conversationId) {
+          const newMsgs = normalizedRemote.filter(
+            (remoteMessage: MessageInterface) =>
+              !currentState.messages.some(
+                (currentMessage: MessageInterface) => currentMessage._id === remoteMessage._id,
+              ),
+          );
+          if (newMsgs.length > 0) {
+            const allMessages = [...currentState.messages, ...newMsgs];
+            allMessages.sort(
+              (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+            );
+            set({ messages: allMessages, nextCursor: data.nextCursor, hasMore: !!data.nextCursor });
+          }
+        }
+      } catch (syncError) {
+        console.error('Lỗi đồng bộ tin nhắn ngầm:', syncError);
+      }
+    }
   },
 
   targetMessageId: null,
@@ -235,7 +325,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
           messages: newMessages,
           nextCursor: normalizedLocal[0]?._id || null,
           hasMore: true, // Tạm thời để true để user có thể kéo tiếp
-          syncing: true,
+          syncing: false,
           messagesLoading: false, // Có data local rồi thì không hiện loading to nữa
         });
 
@@ -551,6 +641,31 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       return;
     }
 
+    // Background sync để đảm bảo không sót tin nhắn
+    ConversationService.getConversationMessages(message.conversationId, null)
+      .then(async (data) => {
+        const normalizedRemote = data.messages.map((m: any) => ({
+          ...m,
+          type: m.type || 'text',
+        }));
+        await database.messages.bulkPut(normalizedRemote);
+
+        const currentState = get();
+        if (currentState.selectedConversation?._id === message.conversationId) {
+          const newMsgs = normalizedRemote.filter(
+            (rm: any) => !currentState.messages.some((cm: any) => cm._id === rm._id),
+          );
+          if (newMsgs.length > 0) {
+            const allMessages = [...currentState.messages, ...newMsgs];
+            allMessages.sort(
+              (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+            );
+            set({ messages: allMessages });
+          }
+        }
+      })
+      .catch((error) => console.error('Lỗi sync background:', error));
+
     if (message.conversationId === get().selectedConversation?._id) {
       set((state) => {
         const hasTempMessage = tempId && state.messages.some((m: any) => m._id === tempId);
@@ -639,9 +754,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       conversations: state.conversations.map((conv: any) =>
         conv._id === conversationId ? { ...conv, seenBy: seenBy ?? conv.seenBy } : conv,
       ),
-      selectedConversation: state.selectedConversation?._id === conversationId
-        ? { ...state.selectedConversation, seenBy: seenBy ?? state.selectedConversation.seenBy }
-        : state.selectedConversation,
+      selectedConversation:
+        state.selectedConversation?._id === conversationId
+          ? { ...state.selectedConversation, seenBy: seenBy ?? state.selectedConversation.seenBy }
+          : state.selectedConversation,
     }));
   },
 
@@ -675,17 +791,21 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   handleDeleteConversation: async (conversationId: string) => {
     try {
       await ConversationService.deleteConversation(conversationId);
-      
+
       await database.transaction('rw', [database.messages, database.conversations], async () => {
         await database.conversations.delete(conversationId);
-        const messages = await database.messages.where('conversationId').equals(conversationId).toArray();
-        const messageIds = messages.map(m => m._id);
+        const messages = await database.messages
+          .where('conversationId')
+          .equals(conversationId)
+          .toArray();
+        const messageIds = messages.map((m) => m._id);
         await database.messages.bulkDelete(messageIds);
       });
 
       set((state) => ({
-        conversations: state.conversations.filter(c => c._id !== conversationId),
-        selectedConversation: state.selectedConversation?._id === conversationId ? null : state.selectedConversation,
+        conversations: state.conversations.filter((c) => c._id !== conversationId),
+        selectedConversation:
+          state.selectedConversation?._id === conversationId ? null : state.selectedConversation,
         messages: state.selectedConversation?._id === conversationId ? [] : state.messages,
       }));
     } catch (error) {
