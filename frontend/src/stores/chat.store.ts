@@ -138,8 +138,11 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     set({
       selectedConversation: conversation,
       messages: normalizedLocal,
-      nextCursor: isLocalUpToDate ? normalizedLocal[0]?._id || null : apiNextCursor,
-      hasMore: isLocalUpToDate ? true : apiHasMore,
+      nextCursor: isLocalUpToDate ? (() => {
+        const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
+        return d && !isNaN(d.getTime()) ? d.toISOString() : null;
+      })() : apiNextCursor,
+      hasMore: isLocalUpToDate ? localMessages.length >= 20 : apiHasMore,
       syncing: false,
       messagesLoading: false,
     });
@@ -302,13 +305,13 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
           .limit(20)
           .toArray();
       } else {
-        // Load 20 tin cũ hơn cursor từ local
-        const cursorMsg = await database.messages.get(cursor);
-        if (cursorMsg) {
+        // cursor là ISO date string, lọc tin nhắn cũ hơn mốc thời gian đó
+        const cursorDate = new Date(cursor);
+        if (!isNaN(cursorDate.getTime())) {
           localMessages = await database.messages
             .where('conversationId')
             .equals(conversationId)
-            .and((m) => new Date(m.createdAt) < new Date(cursorMsg.createdAt))
+            .and((m) => new Date(m.createdAt) < cursorDate)
             .reverse()
             .limit(20)
             .toArray();
@@ -323,10 +326,15 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
         set({
           messages: newMessages,
-          nextCursor: normalizedLocal[0]?._id || null,
-          hasMore: true, // Tạm thời để true để user có thể kéo tiếp
+          // cursor là ISO date của tin nhắn cũ nhất, cần validate trước khi gửi lên API
+          nextCursor: (() => {
+            const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
+            return d && !isNaN(d.getTime()) ? d.toISOString() : null;
+          })(),
+          // Nếu local trả về ít hơn 20 tin thì chắc chắn không còn tin cũ hơn
+          hasMore: localMessages.length >= 20,
           syncing: false,
-          messagesLoading: false, // Có data local rồi thì không hiện loading to nữa
+          messagesLoading: false,
         });
 
         // Nếu là load lần đầu (!cursor), sync với server trong khi vẫn hiển thị data local
@@ -831,7 +839,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }));
     }
 
-    set({ selectedConversation: existing });
+    await get().setSelectedConversation(existing);
   },
 
   clearState: () => {

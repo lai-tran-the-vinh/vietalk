@@ -165,7 +165,11 @@ class ConversationService {
         const query: any = { conversationId };
 
         if (cursor) {
-            query.createdAt = { $lt: new Date(cursor) };
+            const cursorDate = new Date(cursor);
+            if (!isNaN(cursorDate.getTime())) {
+                query.createdAt = { $lt: cursorDate };
+            }
+            // Nếu cursor không hợp lệ thì bỏ qua, lấy tin nhắn mới nhất
         }
 
         let messages = await MessageModel.find(query)
