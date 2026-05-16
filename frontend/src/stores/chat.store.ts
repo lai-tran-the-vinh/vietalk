@@ -37,7 +37,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
     const conversationId = conversation._id;
 
-    // Load local messages fast
+    // 1. Render local data NGAY LẬP TỨC — không chờ API
     const localMessages = await database.messages
       .where('conversationId')
       .equals(conversationId)
@@ -45,86 +45,71 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       .limit(20)
       .toArray();
 
-    let normalizedLocal = localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' }));
+    const normalizedLocal = localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' }));
 
-    const lastMessageId = conversation.lastMessage?._id;
-    let isLocalUpToDate = false;
-    if (!lastMessageId) {
-      isLocalUpToDate = true;
-    } else if (normalizedLocal.length > 0) {
-      isLocalUpToDate = normalizedLocal.some((m) => m._id === lastMessageId);
-    }
+    const localNextCursor = (() => {
+      const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
+      return d && !isNaN(d.getTime()) ? d.toISOString() : null;
+    })();
 
-    let apiNextCursor = null;
-    let apiHasMore = true;
-
-    if (!isLocalUpToDate) {
-      // Nếu local DB bị cũ (thiếu tin nhắn mới nhất), gọi API trước khi render để tránh nhảy chữ
-      try {
-        const data = await ConversationService.getConversationMessages(conversationId, null);
-        const normalizedRemote = data.messages.map((m: any) => ({
-          ...m,
-          type: m.type || 'text',
-        }));
-
-        if (normalizedRemote.length > 0) {
-          await database.messages.bulkPut(normalizedRemote);
-        }
-        normalizedLocal = normalizedRemote;
-        apiNextCursor = data.nextCursor;
-        apiHasMore = !!data.nextCursor;
-      } catch (err) {
-        console.error('Lỗi đồng bộ API:', err);
-      }
-    }
-
-    // Cập nhật selectedConversation và messages CÙNG LÚC để không bị chớp/nhảy giao diện
+    // Set state ngay với local data — UI hiện ra tin nhắn ngay lập tức
     set({
       selectedConversation: conversation,
       messages: normalizedLocal,
-      nextCursor: isLocalUpToDate
-        ? (() => {
-            const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
-            return d && !isNaN(d.getTime()) ? d.toISOString() : null;
-          })()
-        : apiNextCursor,
-      hasMore: isLocalUpToDate ? localMessages.length >= 20 : apiHasMore,
-      syncing: false,
+      nextCursor: localNextCursor,
+      hasMore: localMessages.length >= 20,
+      syncing: true,      // indicator nhỏ để biết đang sync ngầm
       messagesLoading: false,
     });
 
-    if (isLocalUpToDate) {
-      // Nếu local đã OK, chỉ sync ngầm phòng hờ sót tin nhắn ở giữa
-      try {
-        const data = await ConversationService.getConversationMessages(conversationId, null);
-        const normalizedRemote = data.messages.map((m: any) => ({
-          ...m,
-          type: m.type || 'text',
-        }));
+    // 2. Sync API ngầm — không block UI
+    const lastMessageId = conversation.lastMessage?._id;
+    const isLocalUpToDate =
+      !lastMessageId || normalizedLocal.some((m) => m._id === lastMessageId);
 
-        if (normalizedRemote.length > 0) {
-          await database.messages.bulkPut(normalizedRemote);
-        }
+    try {
+      const data = await ConversationService.getConversationMessages(conversationId, null);
+      const normalizedRemote = data.messages.map((m: any) => ({
+        ...m,
+        type: m.type || 'text',
+      }));
 
-        const currentState = get();
-        if (currentState.selectedConversation?._id === conversationId) {
-          const newMsgs = normalizedRemote.filter(
-            (remoteMessage: MessageInterface) =>
-              !currentState.messages.some(
-                (currentMessage: MessageInterface) => currentMessage._id === remoteMessage._id,
-              ),
-          );
-          if (newMsgs.length > 0) {
-            const allMessages = [...currentState.messages, ...newMsgs];
-            allMessages.sort(
-              (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-            );
-            set({ messages: allMessages, nextCursor: data.nextCursor, hasMore: !!data.nextCursor });
-          }
-        }
-      } catch (syncError) {
-        console.error('Lỗi đồng bộ tin nhắn ngầm:', syncError);
+      if (normalizedRemote.length > 0) {
+        await database.messages.bulkPut(normalizedRemote);
       }
+
+      // Chỉ cập nhật UI nếu người dùng vẫn đang xem hội thoại này
+      const currentState = get();
+      if (currentState.selectedConversation?._id !== conversationId) return;
+
+      if (!isLocalUpToDate) {
+        // Local thiếu tin mới → replace toàn bộ
+        set({
+          messages: normalizedRemote,
+          nextCursor: data.nextCursor,
+          hasMore: !!data.nextCursor,
+          syncing: false,
+        });
+      } else {
+        // Local đã cập nhật → chỉ merge tin bị sót (nếu có)
+        const newMsgs = normalizedRemote.filter(
+          (remoteMessage: MessageInterface) =>
+            !currentState.messages.some(
+              (currentMessage: MessageInterface) => currentMessage._id === remoteMessage._id,
+            ),
+        );
+        if (newMsgs.length > 0) {
+          const allMessages = [...currentState.messages, ...newMsgs];
+          allMessages.sort(
+            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+          );
+          set({ messages: allMessages, nextCursor: data.nextCursor, hasMore: !!data.nextCursor });
+        }
+        set({ syncing: false });
+      }
+    } catch (syncError) {
+      console.error('Lỗi đồng bộ tin nhắn ngầm:', syncError);
+      set({ syncing: false });
     }
   },
 
@@ -595,31 +580,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       return;
     }
 
-    // Background sync để đảm bảo không sót tin nhắn
-    ConversationService.getConversationMessages(message.conversationId, null)
-      .then(async (data) => {
-        const normalizedRemote = data.messages.map((m: any) => ({
-          ...m,
-          type: m.type || 'text',
-        }));
-        await database.messages.bulkPut(normalizedRemote);
-
-        const currentState = get();
-        if (currentState.selectedConversation?._id === message.conversationId) {
-          const newMsgs = normalizedRemote.filter(
-            (rm: any) => !currentState.messages.some((cm: any) => cm._id === rm._id),
-          );
-          if (newMsgs.length > 0) {
-            const allMessages = [...currentState.messages, ...newMsgs];
-            allMessages.sort(
-              (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-            );
-            set({ messages: allMessages });
-          }
-        }
-      })
-      .catch((error) => console.error('Lỗi sync background:', error));
-
     if (message.conversationId === get().selectedConversation?._id) {
       set((state) => {
         const hasTempMessage = tempId && state.messages.some((m: any) => m._id === tempId);
@@ -716,6 +676,17 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   },
 
   updateConversationSidebar: async (conversationNeedToUpdate: any) => {
+    // Ghi lastMessage vào database.messages ngay khi nhận notification
+    const lastMsg = conversationNeedToUpdate?.lastMessage;
+    if (lastMsg?._id) {
+      await database.messages.put({
+        ...lastMsg,
+        conversationId: lastMsg.conversationId || conversationNeedToUpdate._id,
+        type: lastMsg.type || 'text',
+        status: lastMsg.status || 'sent',
+      });
+    }
+
     await database.conversations.put(conversationNeedToUpdate);
 
     set((state) => {

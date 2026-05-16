@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Typography, List, Button, Empty, Skeleton, Flex, Dropdown, Image, Tag } from 'antd';
 import Avatar from 'react-avatar';
 import { MoreHorizontal, Users } from 'lucide-react';
-import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
+import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import { useNavigate } from 'react-router';
 import type { UserInterface } from '@/interfaces/user.interface';
+import type { ChatStoreInterface } from '@/interfaces/chat.interface';
 
 type TabType = 'friends-list' | 'groups-list' | 'sent-requests' | 'received-requests';
 
