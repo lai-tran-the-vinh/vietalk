@@ -70,8 +70,10 @@ const Chat = () => {
   return (
     <div className="flex w-full h-svh overflow-hidden">
       <Sidebar />
-      <ChatContent />
-      <ChatSearchPanel />
+      <div className="flex-1 flex relative min-w-0 h-svh">
+        <ChatContent />
+        <ChatSearchPanel />
+      </div>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback, memo } from 'react';
-import { Flex, Typography, Input } from 'antd';
+import { Flex, Typography, Input, Image } from 'antd';
 import { Search, X, ChevronUp, ChevronDown } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
@@ -121,7 +121,7 @@ const ChatSearchPanel = () => {
   if (!searchOpen || !selectedConversation) return null;
 
   return (
-    <div className="w-320 shrink-0 bg-white border-l border-gray-200 flex flex-col h-svh overflow-hidden">
+    <div className="absolute top-0 right-0 z-50 w-full xl:relative xl:z-auto xl:w-320 shrink-0 bg-white xl:border-l border-gray-200 flex flex-col h-svh overflow-hidden">
       {/* Header */}
       <Flex
         align="center"
@@ -163,21 +163,19 @@ const ChatSearchPanel = () => {
               <Flex gap={2}>
                 <div
                   onClick={goPrev}
-                  className={`p-4! rounded! transition-colors! ${
-                    searchIndex === 0
-                      ? 'text-gray-300! cursor-not-allowed!'
-                      : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
-                  }`}
+                  className={`p-4! rounded! transition-colors! ${searchIndex === 0
+                    ? 'text-gray-300! cursor-not-allowed!'
+                    : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
+                    }`}
                 >
                   <ChevronUp size={16} />
                 </div>
                 <div
                   onClick={goNext}
-                  className={`p-4! rounded! transition-colors! ${
-                    searchIndex === searchResults.length - 1
-                      ? 'text-gray-300! cursor-not-allowed!'
-                      : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
-                  }`}
+                  className={`p-4! rounded! transition-colors! ${searchIndex === searchResults.length - 1
+                    ? 'text-gray-300! cursor-not-allowed!'
+                    : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
+                    }`}
                 >
                   <ChevronDown size={16} />
                 </div>
@@ -191,8 +189,10 @@ const ChatSearchPanel = () => {
       <div className="flex-1 overflow-y-auto">
         {!searchQuery.trim() ? (
           <Flex vertical align="center" justify="center" className="h-full! py-40! px-16! text-center!">
-            <Search size={40} className="text-gray-300! mb-12!" />
-            <Typography.Text className="text-gray-400! text-sm!">
+            <div className="w-160 max-w-[80%] mb-16!">
+              <Image src='/search-empty.svg' preview={false} style={{ width: '100%', height: 'auto' }} wrapperStyle={{ width: '100%' }} />
+            </div>
+            <Typography.Text className="text-gray-500! text-[14px]!">
               Nhập từ khóa để tìm kiếm tin nhắn trong trò chuyện
             </Typography.Text>
           </Flex>
@@ -200,7 +200,9 @@ const ChatSearchPanel = () => {
           <SearchResultSkeleton rows={3} avatarSize={36} />
         ) : searchResults.length === 0 ? (
           <Flex vertical align="center" justify="center" className="py-40! px-16! text-center!">
-            <Search size={36} className="text-gray-300! mb-12!" />
+            <div className="w-160 max-w-[80%] mb-16!">
+              <Image src='/search-empty.svg' preview={false} style={{ width: '100%', height: 'auto' }} wrapperStyle={{ width: '100%' }} />
+            </div>
             <Typography.Text className="text-gray-400! text-sm!">
               Không tìm thấy tin nhắn nào khớp với "{searchQuery}"
             </Typography.Text>
@@ -220,10 +222,13 @@ const ChatSearchPanel = () => {
                 onClick={() => {
                   setSearchIndex(idx);
                   jumpToResult(idx);
+                  // Đóng search panel trên màn hình < xl (1280px) vì lúc này panel đang che khung chat
+                  if (window.innerWidth < 1280) {
+                    setSearchOpen(false);
+                  }
                 }}
-                className={`px-14! py-10! cursor-pointer! border-b! border-gray-100! transition-colors! ${
-                  isActive ? 'bg-blue-50!' : 'hover:bg-gray-50!'
-                }`}
+                className={`px-14! py-10! cursor-pointer! border-b! border-gray-100! transition-colors! ${isActive ? 'bg-blue-50!' : 'hover:bg-gray-50!'
+                  }`}
               >
                 <Flex align="center" gap={10}>
                   <Avatar

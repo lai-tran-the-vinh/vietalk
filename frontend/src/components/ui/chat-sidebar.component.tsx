@@ -1,4 +1,4 @@
-import { Badge, Input, Layout, Typography, Flex, Skeleton, Dropdown } from 'antd';
+import { Badge, Input, Layout, Typography, Flex, Dropdown } from 'antd';
 import {
   SearchOutlined,
   UserAddOutlined,
@@ -24,6 +24,7 @@ import database from '@/database/index.database';
 import type { MessageInterface } from '@/interfaces/message.interface';
 import type { ChatStoreInterface } from '@/interfaces/chat.interface';
 import { removeAccents, HighlightText } from '@/helpers/text.helper';
+import SearchResultSkeleton from './search-result-skeleton.component';
 const { Sider } = Layout;
 
 
@@ -222,17 +223,7 @@ const Sidebar = ({ className }: SidebarProps) => {
         {/* Sidebar body */}
         <Flex vertical className="p-6! overflow-y-auto! custom-scrollbar flex-1!">
           {loading && conversations.length === 0 ? (
-            <div className="flex flex-col gap-20 p-10">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <Flex key={i} gap={12} align="center" className="py-8">
-                  <Skeleton.Avatar active size={50} shape="circle" />
-                  <div className="flex flex-col gap-2 flex-1">
-                    <Skeleton.Input active style={{ width: '60%', height: 16 }} size="small" />
-                    <Skeleton.Input active style={{ width: '90%', height: 14 }} size="small" />
-                  </div>
-                </Flex>
-              ))}
-            </div>
+            <SearchResultSkeleton rows={6} avatarSize={50} />
           ) : (
             <>
               {searchQuery.trim() === '' && conversations.length === 0 && (
@@ -356,25 +347,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                       : ''}
                   </Typography.Text>
                   {searching ? (
-                    <div className="flex flex-col gap-10 p-10">
-                      {[1, 2].map((i) => (
-                        <Flex key={i} gap={12} align="center">
-                          <Skeleton.Avatar active size={40} shape="circle" />
-                          <div className="flex flex-col gap-2 flex-1">
-                            <Skeleton.Input
-                              active
-                              style={{ width: '60%', height: 14 }}
-                              size="small"
-                            />
-                            <Skeleton.Input
-                              active
-                              style={{ width: '90%', height: 12 }}
-                              size="small"
-                            />
-                          </div>
-                        </Flex>
-                      ))}
-                    </div>
+                    <SearchResultSkeleton rows={2} avatarSize={40} />
                   ) : searchMessages.length === 0 ? (
                     <Typography.Text className="text-gray-500! px-10 py-5 block">
                       Không tìm thấy tin nhắn
@@ -445,25 +418,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                         Liên hệ {combinedContacts.length > 0 ? `(${combinedContacts.length})` : ''}
                       </Typography.Text>
                       {searching ? (
-                        <div className="flex flex-col gap-10 p-10">
-                          {[1, 2].map((i) => (
-                            <Flex key={i} gap={12} align="center">
-                              <Skeleton.Avatar active size={40} shape="circle" />
-                              <div className="flex flex-col gap-2 flex-1">
-                                <Skeleton.Input
-                                  active
-                                  style={{ width: '60%', height: 14 }}
-                                  size="small"
-                                />
-                                <Skeleton.Input
-                                  active
-                                  style={{ width: '90%', height: 12 }}
-                                  size="small"
-                                />
-                              </div>
-                            </Flex>
-                          ))}
-                        </div>
+                        <SearchResultSkeleton rows={2} avatarSize={40} />
                       ) : combinedContacts.length === 0 ? (
                         <Typography.Text className="text-gray-500! px-10 py-5 block">
                           Không tìm thấy liên hệ
@@ -562,25 +517,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             Cá nhân {searchUsers.length > 0 ? `(${searchUsers.length})` : ''}
                           </Typography.Text>
                           {searching ? (
-                            <div className="flex flex-col gap-10 p-10">
-                              {[1, 2].map((i) => (
-                                <Flex key={i} gap={12} align="center">
-                                  <Skeleton.Avatar active size={40} shape="circle" />
-                                  <div className="flex flex-col gap-2 flex-1">
-                                    <Skeleton.Input
-                                      active
-                                      style={{ width: '60%', height: 14 }}
-                                      size="small"
-                                    />
-                                    <Skeleton.Input
-                                      active
-                                      style={{ width: '90%', height: 12 }}
-                                      size="small"
-                                    />
-                                  </div>
-                                </Flex>
-                              ))}
-                            </div>
+                            <SearchResultSkeleton rows={2} avatarSize={40} />
                           ) : searchUsers.length === 0 ? (
                             <Typography.Text className="text-gray-500! px-10 py-5 block">
                               Không tìm thấy cá nhân
@@ -632,18 +569,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             Nhóm {searchGroups.length > 0 ? `(${searchGroups.length})` : ''}
                           </Typography.Text>
                           {searching ? (
-                            <div className="flex flex-col gap-10 p-10">
-                              <Flex gap={12} align="center">
-                                <Skeleton.Avatar active size={40} shape="circle" />
-                                <div className="flex flex-col gap-2 flex-1">
-                                  <Skeleton.Input
-                                    active
-                                    style={{ width: '60%', height: 14 }}
-                                    size="small"
-                                  />
-                                </div>
-                              </Flex>
-                            </div>
+                            <SearchResultSkeleton rows={1} avatarSize={40} />
                           ) : searchGroups.length === 0 ? (
                             <Typography.Text className="text-gray-500! px-10 py-5 block">
                               Không tìm thấy nhóm
