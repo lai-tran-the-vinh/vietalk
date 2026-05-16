@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router';
+import { Typography } from 'antd';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { useEffect, useState } from 'react';
 import { initSocket } from '@/socket';
@@ -37,7 +38,13 @@ const ProtectedRoute = () => {
   }, [accessToken, initSocketListeners]);
 
   if (starting || loading) {
-    return <div className="flex h-svh items-center justify-center">Đang tải trang...</div>;
+    return (
+      <div className="flex w-screen h-svh bg-primary items-center justify-center">
+        <Typography.Text className="text-white! font-bold! text-5xl! md:text-7xl! tracking-tight! animate-pulse">
+          Vietalk
+        </Typography.Text>
+      </div>
+    );
   }
 
   if (!accessToken) {

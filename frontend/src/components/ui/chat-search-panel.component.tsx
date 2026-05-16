@@ -128,8 +128,8 @@ const ChatSearchPanel = () => {
         justify="space-between"
         className="px-14! py-12! border-b! border-gray-200! shrink-0!"
       >
-        <Typography.Text className="font-semibold! text-gray-800! text-[15px]!">
-          Tìm trong trò chuyện
+        <Typography.Text className="text-gray-800! text-[15px]!">
+          Tìm trong cuộc trò chuyện
         </Typography.Text>
         <div
           onClick={() => setSearchOpen(false)}
