@@ -34,6 +34,9 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
   const [hasSearched, setHasSearched] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
+  const [requestUser, setRequestUser] = useState<any>(null);
+  const [requestMessage, setRequestMessage] = useState<string>('Xin chào, mình kết bạn nhé!');
+
   const handleSearch = async () => {
     if (!keyword.trim()) return;
 
@@ -55,22 +58,39 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
     setUsers((prev) => prev.map((u) => (u._id === id ? { ...u, ...data } : u)));
   };
 
+  const handleSendRequest = async () => {
+    if (!requestUser) return;
+    try {
+      setActionLoadingId(requestUser._id);
+      const res = await FriendService.sendFriendRequest({
+        to: requestUser._id,
+        message: requestMessage.trim(),
+      });
+
+      message.success('Đã gửi lời mời');
+
+      updateUser(requestUser._id, {
+        status: FriendRequestStatus.SENT,
+        requestId: res.friendRequest._id,
+      });
+      setRequestUser(null);
+      setRequestMessage('Xin chào, mình kết bạn nhé!');
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Lỗi gửi lời mời');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
   const handleAction = async (user: any) => {
     try {
-      setActionLoadingId(user._id);
+      if (user.status !== FriendRequestStatus.NONE) {
+        setActionLoadingId(user._id);
+      }
 
       switch (user.status) {
         case FriendRequestStatus.NONE: {
-          const res = await FriendService.sendFriendRequest({
-            to: user._id,
-          });
-
-          message.success('Đã gửi lời mời');
-
-          updateUser(user._id, {
-            status: FriendRequestStatus.SENT,
-            requestId: res.friendRequest._id,
-          });
+          setRequestUser(user);
           break;
         }
 
@@ -144,7 +164,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
             }
           }}
           onPressEnter={handleSearch}
-          className="h-40! rounded-lg!"
+          className="h-40! rounded-lg! flex-1! min-w-0!"
         />
         <Button
           type="primary"
@@ -165,11 +185,11 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
             <List.Item
               actions={[<Skeleton.Button key="btn" active size="small" style={{ width: 80 }} />]}
             >
-              <Flex align="center" gap={12}>
-                <Skeleton.Avatar active size={48} shape="circle" />
-                <Flex vertical gap={4}>
-                  <Skeleton.Input active size="small" style={{ width: 120, height: 18 }} />
-                  <Skeleton.Input active size="small" style={{ width: 80, height: 14 }} />
+              <Flex align="center" gap={12} className="flex-1 min-w-0 w-full">
+                <Skeleton.Avatar active size={48} shape="circle" className="shrink-0!" />
+                <Flex vertical gap={4} className="flex-1 min-w-0">
+                  <Skeleton.Input active size="small" style={{ width: '100%', maxWidth: 120, height: 18 }} />
+                  <Skeleton.Input active size="small" style={{ width: '80%', maxWidth: 80, height: 14 }} />
                 </Flex>
               </Flex>
             </List.Item>
@@ -179,7 +199,6 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
 
       {hasSearched && !loading && (
         <List<any>
-          bordered
           dataSource={users}
           locale={{
             emptyText: (
@@ -212,13 +231,13 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
                 </Button>,
               ]}
             >
-              <Flex align="center" gap={12}>
-                <Avatar size={40} src={user.avatarUrl} icon={<UserOutlined />} />
-                <Flex vertical gap={0}>
-                  <Typography.Text className="font-medium! text-[16px]! leading-tight!">
+              <Flex align="center" gap={12} className="flex-1 min-w-0 w-full">
+                <Avatar size={40} src={user.avatarUrl} icon={<UserOutlined />} className="shrink-0!" />
+                <Flex vertical gap={0} className="flex-1 min-w-0">
+                  <Typography.Text className="font-medium! text-[16px]! leading-tight! truncate!">
                     {user.displayName || user.username}
                   </Typography.Text>
-                  <Typography.Text className="text-gray-500! text-sm!">
+                  <Typography.Text className="text-gray-500! text-sm! truncate!">
                     @{user.username}
                   </Typography.Text>
                 </Flex>
@@ -245,6 +264,32 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
           </Typography.Text>
         </div>
       )}
+
+      {/* Secondary modal for friend request message */}
+      <Modal
+        title={<Typography.Text className="text-base! font-medium!">Lời nhắn kết bạn</Typography.Text>}
+        open={!!requestUser}
+        onCancel={() => setRequestUser(null)}
+        onOk={handleSendRequest}
+        okText="Gửi"
+        cancelText="Hủy"
+        okButtonProps={{ className: 'shadow-none!' }}
+      >
+        <div className="py-10">
+          <Typography.Text className="block mb-8 text-gray-600!">
+            Bạn muốn gửi lời nhắn gì đến <strong>{requestUser?.displayName || requestUser?.username}</strong>?
+          </Typography.Text>
+          <Input.TextArea
+            value={requestMessage}
+            onChange={(e) => setRequestMessage(e.target.value)}
+            rows={4}
+            maxLength={300}
+            showCount
+            placeholder="Xin chào, mình kết bạn nhé!"
+            className="rounded-lg!"
+          />
+        </div>
+      </Modal>
     </Modal>
   );
 };

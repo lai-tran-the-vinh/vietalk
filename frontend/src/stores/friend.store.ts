@@ -10,6 +10,7 @@ export interface FriendRequest {
   _id: string;
   from?: FriendType | string;
   to?: FriendType | string;
+  message?: string;
   createdAt?: Date | string | number;
 }
 

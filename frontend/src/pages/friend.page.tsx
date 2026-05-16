@@ -296,6 +296,13 @@ const Friend: React.FC = () => {
                             {(request.to as Partial<UserInterface>)?.displayName}
                           </Typography.Text>
                         }
+                        description={
+                          request.message ? (
+                            <Typography.Text className="text-gray-500! text-sm! mt-4! block!">
+                              "{request.message}"
+                            </Typography.Text>
+                          ) : null
+                        }
                       />
                       <div className="hidden sm:flex gap-10">
                         <Button
@@ -374,6 +381,13 @@ const Friend: React.FC = () => {
                           <Typography.Text>
                             {(request.from as Partial<UserInterface>)?.displayName}
                           </Typography.Text>
+                        }
+                        description={
+                          request.message ? (
+                            <Typography.Text className="text-gray-500! text-sm! mt-4! block!">
+                              "{request.message}"
+                            </Typography.Text>
+                          ) : null
                         }
                       />
                       <div className="hidden sm:flex gap-10">
