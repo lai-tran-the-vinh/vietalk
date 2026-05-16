@@ -7,7 +7,7 @@ import {
 } from '@ant-design/icons';
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
-import useChatStore, { type ChatStoreInterface } from '@/stores/chat.store';
+import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import type {
   ConversationInterface,
@@ -22,6 +22,7 @@ import UserService, { type UserSearchItem } from '@/services/user.service';
 import MessageService from '@/services/message.service';
 import database from '@/database/index.database';
 import type { MessageInterface } from '@/interfaces/message.interface';
+import type { ChatStoreInterface } from '@/interfaces/chat.interface';
 const { Sider } = Layout;
 
 const removeAccents = (str: string) => {

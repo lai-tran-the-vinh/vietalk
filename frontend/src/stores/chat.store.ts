@@ -576,8 +576,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     }
 
     if (!conversationExists) {
-      await get().getAllConversations();
-      return;
+      // Force refresh — bypass isInitialized guard vì conversation chưa có trong local DB
+      set({ isInitialized: false });
+      get().getAllConversations(); // fire-and-forget, không block UI update
+      // KHÔNG return sớm — vẫn cần update messages state bên dưới
     }
 
     if (message.conversationId === get().selectedConversation?._id) {
@@ -746,6 +748,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
     if (!existing) {
       existing = await ConversationService.createConversation('direct', [friendId]);
+      // Ghi vào IndexedDB ngay để handleReceiveMessage tìm thấy khi nhận tin nhắn đầu tiên
+      await database.conversations.put(existing);
       set((state) => ({
         conversations: [existing, ...state.conversations],
       }));
