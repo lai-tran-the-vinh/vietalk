@@ -14,6 +14,7 @@ const friendRequestSchema = new mongoose.Schema(
         },
         message: {
             type: String,
+            required: true,
             maxlength: 300,
         },
     },

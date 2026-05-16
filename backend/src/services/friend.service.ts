@@ -10,6 +10,13 @@ class FriendService {
         to: string,
         message?: string
     ) => {
+        if (!message || message.trim() === '') {
+            throw Object.assign(
+                new Error('Vui lòng nhập lời nhắn kết bạn.'),
+                { statusCode: 400 }
+            );
+        }
+
         if (from?.toString() === to) {
             throw Object.assign(
                 new Error('Bạn không thể gửi lời mời kết bạn cho chính mình.'),
