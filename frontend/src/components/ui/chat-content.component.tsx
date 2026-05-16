@@ -5,7 +5,7 @@ import { useEffect, useRef, memo, useState, useMemo, useCallback } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { ArrowLeftOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
-import { Layout, Flex, Typography, Button, Modal, Image, Spin } from 'antd';
+import { Layout, Flex, Typography, Button, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
 import {
@@ -54,7 +54,6 @@ const ChatContent = () => {
   const user = useAuthenticationStore((store) => store.user);
   const nextCursor = useChatStore((store) => store.nextCursor);
   const messagesLoading = useChatStore((store) => store.messagesLoading);
-  const [viewMessageDetail, setViewMessageDetail] = useState<boolean>(false);
   const selectedConversation = useChatStore((store) => store.selectedConversation);
   const getConversationMessages = useChatStore((store) => store.getConversationMessages);
   const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
@@ -68,6 +67,8 @@ const ChatContent = () => {
   const [isAtBottom, setIsAtBottom] = useState<boolean>(true);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const lastMessageCountRef = useRef<number>(0);
+  const searchOpen = useChatStore((store) => store.searchOpen);
+  const setSearchOpen = useChatStore((store) => store.setSearchOpen);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -208,25 +209,30 @@ const ChatContent = () => {
                 <>
                   <div
                     onClick={handleVoiceCall}
-                    className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+                    className="text-gray-700! hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer!"
                   >
-                    <Phone strokeWidth="1.75" />
+                    <Phone strokeWidth="1.50" />
                   </div>
 
                   <div
                     onClick={handleVideoCall}
-                    className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!"
+                    className="text-gray-700! hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer!"
                   >
-                    <Video strokeWidth="1.75" />
+                    <Video strokeWidth="1.50" />
                   </div>
                 </>
               )}
-              <div className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!">
-                <Search strokeWidth="1.75" />
+              <div
+                onClick={() => setSearchOpen(true)}
+                className={`hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer! transition-colors! ${
+                  searchOpen ? 'text-primary! bg-blue-50!' : 'text-gray-700!'
+                }`}
+              >
+                <Search strokeWidth="1.50" />
               </div>
 
-              <div className="text-gray-700! hover:bg-gray-200! p-10! rounded-md! cursor-pointer!">
-                <Ellipsis strokeWidth="1.75" />
+              <div className="text-gray-700! hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer!">
+                <Ellipsis strokeWidth="1.50" />
               </div>
             </Flex>
           </Flex>
@@ -415,19 +421,7 @@ const ChatContent = () => {
                 </Typography.Text>
               </div>
             )}
-          </div>
-
-          <Modal
-            centered
-            title="Chi tiết tin nhắn"
-            open={viewMessageDetail}
-            keyboard
-            onCancel={() => {
-              setViewMessageDetail(false);
-            }}
-          >
-            Alo
-          </Modal>
+            </div>
 
           {!isAtBottom && (
             <div className="absolute right-8 bottom-100 z-50">

@@ -22,8 +22,10 @@ export interface ChatStoreInterface {
   selectedConversation: any | null;
   syncing: boolean;
   targetMessageId: string | null;
+  searchOpen: boolean;
 
   clearState: () => void;
+  setSearchOpen: (open: boolean) => void;
   setTargetMessageId: (id: string | null) => void;
   loadToMessage: (conversationId: string, messageId: string) => Promise<void>;
   setMessages: (messages: any[]) => void;

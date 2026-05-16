@@ -14,8 +14,10 @@ class MessageService {
     return response.data.message;
   };
 
-  static searchMessages = async (query: string) => {
-    const response = await api.get(`/message/search?q=${query}`, {
+  static searchMessages = async (query: string, conversationId?: string) => {
+    const params = new URLSearchParams({ q: query });
+    if (conversationId) params.append('conversationId', conversationId);
+    const response = await api.get(`/message/search?${params.toString()}`, {
       withCredentials: true,
     });
     return response.data;

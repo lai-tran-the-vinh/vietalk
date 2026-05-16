@@ -9,7 +9,7 @@ class TimeHelper {
     const days = Math.floor(hours / 24);
 
     if (seconds < 60) {
-      return `${seconds} giây`;
+      return seconds < 1 ? 'vừa mới' : `${seconds} giây`;
     }
 
     if (minutes < 60) {
@@ -49,7 +49,7 @@ class TimeHelper {
     const hours = Math.floor(minutes / 60);
 
     if (seconds < 60) {
-      return `${seconds} giây trước`;
+      return seconds < 1 ? 'vừa mới' : `${seconds} giây trước`;
     }
 
     if (minutes < 60) {

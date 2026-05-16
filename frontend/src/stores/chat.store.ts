@@ -28,6 +28,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   selectedConversation: null,
   isInitialized: false,
   syncing: false,
+  searchOpen: false,
 
   setSelectedConversation: async (conversation: ConversationInterface) => {
     if (!conversation) {
@@ -158,6 +159,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
   setNextCursor: (nextCursor: string | null) => {
     set({ nextCursor });
+  },
+
+  setSearchOpen: (open: boolean) => {
+    set({ searchOpen: open });
   },
 
   getAllConversations: async () => {

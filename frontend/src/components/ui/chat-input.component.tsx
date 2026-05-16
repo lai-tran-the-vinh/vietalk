@@ -161,21 +161,21 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
             onClick={() => imageInputRef.current?.click()}
             className="border-none! hover:bg-gray-200! shadow-none! px-4!"
           >
-            <LucideImage strokeWidth={1.75} className="text-gray-700!" />
+            <LucideImage strokeWidth={1.50} className="text-gray-700!" />
           </Button>
           <Button
             type="text"
             onClick={() => videoInputRef.current?.click()}
             className="border-none! hover:bg-gray-200! shadow-none! px-4!"
           >
-            <FileVideoCamera strokeWidth={1.75} className="text-gray-700!" />
+            <FileVideoCamera strokeWidth={1.50} className="text-gray-700!" />
           </Button>
           <Button
             type="text"
             onClick={startRecording}
             className="border-none! hover:bg-gray-200! shadow-none! px-4!"
           >
-            <Mic strokeWidth={1.75} className="text-gray-700!" />
+            <Mic strokeWidth={1.50} className="text-gray-700!" />
           </Button>
         </Flex>
       )}
@@ -189,7 +189,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                 {formatRecordingTime(recordingSeconds)}
               </span>
             </div>
-            <Button type="text" onClick={stopRecording} className="text-indigo-600! font-medium!">
+            <Button type="text" onClick={stopRecording} className="text-primary! font-medium!">
               Gửi
             </Button>
           </div>
@@ -212,7 +212,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               disabled={!newMessage.trim()}
               icon={
                 <SendHorizontal
-                  strokeWidth={1.75}
+                  strokeWidth={1.50}
                   fill="var(--color-primary)"
                   className="text-primary!"
                 />

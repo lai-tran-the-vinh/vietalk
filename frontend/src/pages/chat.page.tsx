@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import Sidebar from '@/components/ui/chat-sidebar.component';
 import useChatStore from '@/stores/chat.store';
 import ChatContent from '@/components/ui/chat-content.component';
+import ChatSearchPanel from '@/components/ui/chat-search-panel.component';
 
 const Chat = () => {
   const socket = getSocket();
@@ -70,6 +71,7 @@ const Chat = () => {
     <div className="flex w-full h-svh overflow-hidden">
       <Sidebar />
       <ChatContent />
+      <ChatSearchPanel />
     </div>
   );
 };

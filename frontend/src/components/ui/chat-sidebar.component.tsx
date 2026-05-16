@@ -23,56 +23,9 @@ import MessageService from '@/services/message.service';
 import database from '@/database/index.database';
 import type { MessageInterface } from '@/interfaces/message.interface';
 import type { ChatStoreInterface } from '@/interfaces/chat.interface';
+import { removeAccents, HighlightText } from '@/helpers/text.helper';
 const { Sider } = Layout;
 
-const removeAccents = (str: string) => {
-  return str
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D');
-};
-
-const HighlightText = ({ text, highlight }: { text: string; highlight: string }) => {
-  if (!highlight.trim()) return <span>{text}</span>;
-
-  const normalizedText = removeAccents(text).toLowerCase();
-  const normalizedHighlight = removeAccents(highlight).toLowerCase();
-
-  const parts: React.ReactNode[] = [];
-  let currentPos = 0;
-
-  while (currentPos < text.length) {
-    const remainingNormalized = normalizedText.substring(currentPos);
-    const subIndex = remainingNormalized.indexOf(normalizedHighlight);
-
-    if (subIndex === -1) {
-      parts.push(text.substring(currentPos));
-      break;
-    }
-
-    const matchStart = currentPos + subIndex;
-
-    // Calculate the actual length in the original string
-    let matchEnd = matchStart;
-    let currentNormalizedMatch = '';
-    while (matchEnd < text.length && currentNormalizedMatch.length < normalizedHighlight.length) {
-      currentNormalizedMatch += removeAccents(text[matchEnd]).toLowerCase();
-      matchEnd++;
-    }
-
-    parts.push(text.substring(currentPos, matchStart));
-    parts.push(
-      <span key={matchStart} className="text-primary! font-bold!">
-        {text.substring(matchStart, matchEnd)}
-      </span>,
-    );
-
-    currentPos = matchEnd;
-  }
-
-  return <span>{parts}</span>;
-};
 
 interface SidebarProps {
   className?: string;
