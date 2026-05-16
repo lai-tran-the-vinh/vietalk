@@ -21,8 +21,11 @@ export interface ChatStoreInterface {
   nextCursor: string | null;
   selectedConversation: any | null;
   syncing: boolean;
+  targetMessageId: string | null;
 
   clearState: () => void;
+  setTargetMessageId: (id: string | null) => void;
+  loadToMessage: (conversationId: string, messageId: string) => Promise<void>;
   setMessages: (messages: any[]) => void;
   setHasMore: (hasMore: boolean) => void;
   getAllConversations: () => Promise<void>;
@@ -33,7 +36,8 @@ export interface ChatStoreInterface {
   handleMarkAsRead: (conversationId: string) => Promise<void>;
   updateConversationSidebar: (conversationNeedToUpdate: any) => void;
   openOrCreateDirectConversation: (friendId: string) => Promise<void>;
-  handleMessageSeen: (data: { messageId: string; conversationId: string }) => void;
+  handleMessageSeen: (data: { messageId: string; conversationId: string; seenBy?: any[] }) => void;
+  handleDeleteConversation: (conversationId: string) => Promise<void>;
   updateUserStatus: (userId: string, isOnline: boolean, lastOnlineAt?: Date) => void;
   updateUploadProgress: (tempId: string, progress: number) => void;
   getConversationMessages: (conversationId: string, cursor: string | null) => Promise<void>;

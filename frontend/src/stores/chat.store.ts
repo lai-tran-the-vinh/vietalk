@@ -8,69 +8,13 @@ import type {
 import useAuthenticationStore from './authentication.store';
 import database from '@/database/index.database';
 import type { MessageInterface } from '@/interfaces/message.interface';
-import type { MessageType } from '@/types/message.type';
+import type { ChatStoreInterface } from '@/interfaces/chat.interface';
 import {
   compressImage,
   getVideoDuration,
   getAudioDuration,
   cacheMediaBlob,
 } from '@/helpers/media.utils';
-
-// ─── Interfaces ───────────────────────────────────────────────────────────────
-
-export interface SendMediaOptions {
-  file: File;
-  type: MessageType;
-  /** Upload URL (endpoint REST hoặc Cloud storage signed URL) */
-  uploadUrl: string;
-  conversationId: string;
-  recipientId: string;
-  caption?: string;
-}
-
-export interface ChatStoreInterface {
-  hasMore: boolean;
-  loading: boolean;
-  messagesLoading: boolean;
-  messages: any[];
-  lastMessageRef: any;
-  newMessage: string;
-  conversations: any[];
-  nextCursor: string | null;
-  selectedConversation: any | null;
-  isInitialized: boolean;
-  syncing: boolean;
-  targetMessageId: string | null;
-  setTargetMessageId: (id: string | null) => void;
-  loadToMessage: (conversationId: string, messageId: string) => Promise<void>;
-
-  setMessages: (messages: any[]) => void;
-  setNewMessage: (newMessage: string) => void;
-  setHasMore: (hasMore: boolean) => void;
-  setNextCursor: (nextCursor: string | null) => void;
-  setSelectedConversation: (conversation: any) => void;
-  getAllConversations: () => Promise<void>;
-  updateUserStatus: (userId: string, isOnline: boolean, lastOnlineAt?: Date) => void;
-  getConversationMessages: (conversationId: string, cursor: string | null) => Promise<void>;
-  handleSendDirectMessage: (
-    recipientId: string,
-    content: string,
-    conversationId: string,
-  ) => Promise<void>;
-  /** Gửi media (ảnh/video/voice) với optimistic UI + progress bar */
-  handleSendMedia: (options: SendMediaOptions) => Promise<void>;
-  handleReceiveMessage: (message: any) => void;
-  handleMarkAsRead: (conversationId: string) => Promise<void>;
-  handleMessageSeen: (data: { messageId: string; conversationId: string; seenBy?: any[] }) => void;
-  updateConversationSidebar: (conversationNeedToUpdate: any) => void;
-  handleDeleteConversation: (conversationId: string) => Promise<void>;
-  openOrCreateDirectConversation: (friendId: string) => Promise<void>;
-  /** Cập nhật tiến trình upload của một tin nhắn tạm */
-  updateUploadProgress: (tempId: string, progress: number) => void;
-  clearState: () => void;
-}
-
-// ─── Store ────────────────────────────────────────────────────────────────────
 
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
   hasMore: true,
@@ -138,10 +82,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     set({
       selectedConversation: conversation,
       messages: normalizedLocal,
-      nextCursor: isLocalUpToDate ? (() => {
-        const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
-        return d && !isNaN(d.getTime()) ? d.toISOString() : null;
-      })() : apiNextCursor,
+      nextCursor: isLocalUpToDate
+        ? (() => {
+            const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
+            return d && !isNaN(d.getTime()) ? d.toISOString() : null;
+          })()
+        : apiNextCursor,
       hasMore: isLocalUpToDate ? localMessages.length >= 20 : apiHasMore,
       syncing: false,
       messagesLoading: false,
@@ -802,12 +748,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
       await database.transaction('rw', [database.messages, database.conversations], async () => {
         await database.conversations.delete(conversationId);
-        const messages = await database.messages
-          .where('conversationId')
-          .equals(conversationId)
-          .toArray();
-        const messageIds = messages.map((m) => m._id);
-        await database.messages.bulkDelete(messageIds);
+        await database.messages.where('conversationId').equals(conversationId).delete();
       });
 
       set((state) => ({
