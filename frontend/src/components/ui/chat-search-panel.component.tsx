@@ -227,13 +227,13 @@ const ChatSearchPanel = () => {
                     setSearchOpen(false);
                   }
                 }}
-                className={`px-14! py-10! cursor-pointer! border-b! border-gray-100! transition-colors! ${isActive ? 'bg-blue-50!' : 'hover:bg-gray-50!'
+                className={`px-14! py-12! xl:py-10! cursor-pointer! border-b! border-gray-100! transition-colors! ${isActive ? 'bg-blue-50!' : 'hover:bg-gray-50!'
                   }`}
               >
-                <Flex align="center" gap={10}>
+                <Flex align="center" gap={12}>
                   <Avatar
                     name={senderName}
-                    size="36"
+                    size="40"
                     round={true}
                     maxInitials={2}
                     src={avatarUrl}
@@ -241,14 +241,14 @@ const ChatSearchPanel = () => {
                   />
                   <div className="flex-1 min-w-0">
                     <Flex align="center" justify="space-between" className="mb-2!">
-                      <Typography.Text className="text-[14px]! text-gray-700!">
+                      <Typography.Text className="font-medium! text-[15px]! xl:text-[14px]! text-gray-800!">
                         {senderName}
                       </Typography.Text>
-                      <Typography.Text className="text-xs! text-gray-400! shrink-0! ml-8!">
+                      <Typography.Text className="text-[12px]! xl:text-[11px]! text-gray-400! shrink-0! ml-8!">
                         {TimeHelper.formatMongoDateToVNTime(msg.createdAt)}
                       </Typography.Text>
                     </Flex>
-                    <Typography.Text className="text-sm! text-gray-600! line-clamp-2! block!">
+                    <Typography.Text className="text-[14px]! xl:text-[13px]! text-gray-600! line-clamp-2! block!">
                       <HighlightText text={msg.content || ''} highlight={searchQuery} />
                     </Typography.Text>
                   </div>
