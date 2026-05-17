@@ -1,4 +1,5 @@
 import useAuthenticationStore from '@/stores/authentication.store';
+import useMessageStore from '@/stores/message.store';
 import axios from 'axios';
 
 const api = axios.create({
@@ -44,6 +45,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         useAuthenticationStore.getState().clearState();
+        useMessageStore.getState().error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
         return Promise.reject(refreshError);
       }
     }

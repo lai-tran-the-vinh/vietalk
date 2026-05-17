@@ -127,7 +127,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
         getUserInformation();
       }
     } catch (error) {
-      messageStore.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
+      // Không có session hợp lệ — clear state im lặng, không hiện thông báo lỗi
       get().clearState();
     } finally {
       set({ loading: false });
