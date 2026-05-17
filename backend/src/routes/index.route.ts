@@ -10,6 +10,7 @@ import protectedRoute from '../middlewares/authorization.middleware';
 const route = (app: Application) => {
     // Đường dẫn công khai
     app.use('/api/authentication', authenticationRoute);
+    app.use('/api/upload', uploadRouter);
 
     // Đường dẫn yêu cầu xác thực
     app.use(protectedRoute);
@@ -17,7 +18,6 @@ const route = (app: Application) => {
     app.use('/api/friend', friendRouter);
     app.use('/api/message', messageRouter);
     app.use('/api/conversation', conversationRouter);
-    app.use('/api/upload', uploadRouter);
 };
 
 export default route;

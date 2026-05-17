@@ -24,6 +24,7 @@ export interface AuthenticationStoreInterface {
     email: string,
     firstName: string,
     lastName: string,
+    avatarUrl?: string
   ) => Promise<void>;
 
   signin: (username: string, password: string) => Promise<void>;
@@ -54,10 +55,11 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     email: string,
     firstname: string,
     lastname: string,
+    avatarUrl?: string
   ) => {
     try {
       set({ loading: true });
-      await AuthenticationService.signup(username, password, email, firstname, lastname);
+      await AuthenticationService.signup(username, password, email, firstname, lastname, avatarUrl);
       messageStore.success('Đăng ký thành công!');
     } catch (error) {
       messageStore.error('Đăng ký không thành công!');

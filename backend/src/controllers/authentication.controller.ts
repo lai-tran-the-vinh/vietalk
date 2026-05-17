@@ -5,7 +5,7 @@ class AuthenticationController {
     // [POST] /authentication/signup
     static signup = async (request: Request, response: Response) => {
         try {
-            const { username, password, email, firstName, lastName } =
+            const { username, password, email, firstName, lastName, avatarUrl } =
                 request.body;
 
             if (!username || !password || !email || !firstName || !lastName) {
@@ -20,7 +20,8 @@ class AuthenticationController {
                 password,
                 email,
                 firstName,
-                lastName
+                lastName,
+                avatarUrl
             );
 
             return response.sendStatus(204);

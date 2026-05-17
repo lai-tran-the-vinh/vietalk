@@ -25,6 +25,9 @@ class UploadController {
             } else if (type === 'image') {
                 resourceType = 'image';
                 folderName = 'vietalk/image';
+            } else if (type === 'avatar') {
+                resourceType = 'image';
+                folderName = 'vietalk/avatar';
             }
 
             const uploadStream = cloudinary.uploader.upload_stream(

@@ -13,7 +13,8 @@ class AuthenticationService {
         password: string,
         email: string,
         firstName: string,
-        lastName: string
+        lastName: string,
+        avatarUrl?: string
     ) => {
         const duplicate = await UserModel.findOne({ username });
         if (duplicate) {
@@ -29,6 +30,7 @@ class AuthenticationService {
             hashedPassword,
             email,
             displayName: `${firstName} ${lastName}`,
+            avatarUrl,
         });
     };
 
