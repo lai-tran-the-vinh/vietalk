@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Typography, List, Button, Empty, Skeleton, Flex, Dropdown, Image, Tag } from 'antd';
+import { Typography, List, Button, Skeleton, Flex, Dropdown, Image, Tag } from 'antd';
 import Avatar from 'react-avatar';
 import { MoreHorizontal, Users } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
@@ -184,7 +184,18 @@ const Friend: React.FC = () => {
                   )}
                 />
               ) : (
-                <Empty description="Chưa có bạn bè" />
+                <div className="flex flex-col w-full h-full justify-center items-center">
+                  <Image
+                    src="/empty.svg"
+                    preview={false}
+                    alt="No friends"
+                    width={200}
+                    height={200}
+                  />
+                  <Typography.Text className="text-gray-700! text-[16px]!">
+                    Chưa có bạn bè
+                  </Typography.Text>
+                </div>
               )}
             </div>
           )}
@@ -264,7 +275,18 @@ const Friend: React.FC = () => {
                   )}
                 />
               ) : (
-                <Empty description="Chưa có nhóm nào" />
+                <div className="flex flex-col w-full h-full justify-center items-center">
+                  <Image
+                    src="/empty.svg"
+                    preview={false}
+                    alt="No groups"
+                    width={200}
+                    height={200}
+                  />
+                  <Typography.Text className="text-gray-700! text-[16px]!">
+                    Chưa có nhóm nào
+                  </Typography.Text>
+                </div>
               )}
             </div>
           )}

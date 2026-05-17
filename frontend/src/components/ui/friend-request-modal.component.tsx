@@ -245,7 +245,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
           ) : (
             <div className="flex flex-col w-full min-h-250 justify-center items-center">
               <Image src="/empty.svg" preview={false} alt="No conversation" width={150} />
-              <Typography.Text className="text-[16px]! text-primary! font-medium!">
+              <Typography.Text className="text-[16px]! text-primary!">
                 Không tìm thấy người dùng
               </Typography.Text>
               <Typography.Text className="text-gray-700! text-sm!">
