@@ -57,7 +57,7 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   const isUploading = message.status === 'uploading';
 
   return (
-    <div className={`relative overflow-hidden max-w-320 min-w-150 min-h-150 bg-black/5 rounded-2xl ${isMe ? 'ml-auto' : 'mr-auto'}`}>
+    <div className={`relative max-w-xs ${isMe ? 'ml-auto' : 'mr-auto'} ${!isLoaded ? 'min-w-150 min-h-150' : ''}`}>
       {src ? (
         <>
           {!isLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />}
@@ -65,7 +65,8 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
             src={src || undefined}
             alt={message.fileName ?? 'Ảnh'}
             onLoad={() => setIsLoaded(true)}
-            className={`w-full! h-full! object-cover! cursor-pointer! max-h-300! transition-opacity! duration-200! relative! z-10! ${isLoaded ? 'opacity-100!' : 'opacity-0!'}`}
+            rootClassName="!block w-full h-full"
+            className={`block! w-full! h-full! cursor-pointer! object-cover! max-h-300! transition-opacity! duration-200! relative! z-10! ${isLoaded ? 'opacity-100!' : 'opacity-0!'}`}
             loading="lazy"
             decoding="async"
             fetchPriority="high"
@@ -299,7 +300,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   return (
     <>
       <div
-        className={`relative overflow-hidden max-w-320 min-w-150 min-h-150 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        className={`relative overflow-hidden max-w-xs min-w-150 min-h-150 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
         onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
       >
         {src ? (

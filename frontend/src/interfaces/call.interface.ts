@@ -10,7 +10,7 @@ export interface CallRequestData {
 }
 
 export interface CallResponseData {
-  response: 'accepted' | 'rejected' | 'busy';
+  response: 'accepted' | 'rejected' | 'busy' | 'offline';
   answer?: RTCSessionDescriptionInit;
 }
 
