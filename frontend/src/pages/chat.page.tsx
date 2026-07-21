@@ -42,6 +42,23 @@ const Chat = () => {
   }, [socket, handleReceiveMessage]);
 
   useEffect(() => {
+    if (!socket) return;
+
+    const onConnect = () => {
+      const currentConversation = useChatStore.getState().selectedConversation;
+      if (currentConversation) {
+        socket.emit('join_room', currentConversation._id);
+      }
+    };
+
+    socket.on('connect', onConnect);
+
+    return () => {
+      socket.off('connect', onConnect);
+    };
+  }, [socket]);
+
+  useEffect(() => {
     getAllConversations();
   }, []);
 

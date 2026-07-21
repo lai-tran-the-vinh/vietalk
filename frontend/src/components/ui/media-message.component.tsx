@@ -26,7 +26,7 @@ const UploadProgressBar = ({ progress }: { progress: number }) => (
   </div>
 );
 
-const ImageMessage = ({ message }: MediaMessageProps) => {
+const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   const [src, setSrc] = useState<string | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const blobUrlRef = useRef<string | null>(null);
@@ -57,7 +57,7 @@ const ImageMessage = ({ message }: MediaMessageProps) => {
   const isUploading = message.status === 'uploading';
 
   return (
-    <>
+    <div className={`relative overflow-hidden max-w-320 min-w-150 min-h-150 bg-black/5 rounded-2xl ${isMe ? 'ml-auto' : 'mr-auto'}`}>
       {src ? (
         <>
           {!isLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />}
@@ -65,19 +65,19 @@ const ImageMessage = ({ message }: MediaMessageProps) => {
             src={src || undefined}
             alt={message.fileName ?? 'Ảnh'}
             onLoad={() => setIsLoaded(true)}
-            className={`w-full! cursor-pointer! object-cover! max-h-300! transition-opacity! duration-200! relative! z-10! ${isLoaded ? 'opacity-100!' : 'opacity-0!'}`}
+            className={`w-full! h-full! object-cover! cursor-pointer! max-h-300! transition-opacity! duration-200! relative! z-10! ${isLoaded ? 'opacity-100!' : 'opacity-0!'}`}
             loading="lazy"
             decoding="async"
             fetchPriority="high"
           />
         </>
       ) : (
-        <div className="w-200 h-150 bg-gray-200 rounded-xl animate-pulse" />
+        <div className="absolute inset-0 bg-gray-200 animate-pulse" />
       )}
 
       {/* Overlay khi compressing */}
       {isCompressing && (
-        <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center">
+        <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center z-20">
           <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
           <span className="text-white text-xs">Đang tối ưu...</span>
         </div>
@@ -85,11 +85,11 @@ const ImageMessage = ({ message }: MediaMessageProps) => {
 
       {/* Progress overlay khi uploading */}
       {isUploading && src && (
-        <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2">
+        <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 z-20">
           <UploadProgressBar progress={message.uploadProgress ?? 0} />
         </div>
       )}
-    </>
+    </div>
   );
 };
 

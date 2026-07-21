@@ -527,6 +527,17 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }
 
       // 4. Gửi qua socket với Cloud URL
+      const sendingMsg = {
+        status: 'sending' as const,
+        uploadProgress: undefined,
+      };
+      await database.messages.update(tempId, sendingMsg);
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m._id === tempId ? { ...m, ...sendingMsg } : m,
+        ),
+      }));
+
       socket?.emit('send_message', {
         recipientId,
         conversationId,
@@ -559,10 +570,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     let conversationExists = true;
 
     await database.transaction('rw', [database.messages, database.conversations], async () => {
+      let tempMsg = undefined;
       if (tempId) {
+        tempMsg = await database.messages.get(tempId);
         await database.messages.delete(tempId);
       }
-      await database.messages.put({ ...realMessage, status: 'sent' });
+      await database.messages.put({ ...tempMsg, ...realMessage, status: 'sent' });
 
       const conversation = await database.conversations.get(message.conversationId);
       if (conversation) {
@@ -596,7 +609,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
         if (hasTempMessage) {
           newMessages = state.messages.map((m: any) =>
-            m._id === tempId ? { ...realMessage, status: 'sent' } : m,
+            m._id === tempId ? { ...m, ...realMessage, status: 'sent' } : m,
           );
         } else if (!hasRealMessage) {
           newMessages = [...state.messages, realMessage];

@@ -252,6 +252,9 @@ export const useCallStore = create<CallStoreInterface>()(
           }
         } else {
           if (data.response === 'rejected' && !!get().recipientId) get().sendCallLog('rejected');
+          else if (data.response === 'offline') {
+            set({ mediaError: 'Người dùng hiện không online.' });
+          }
           setTimeout(() => get().resetCall(), 300);
         }
       };

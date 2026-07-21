@@ -193,6 +193,17 @@ const runSocket = (server: any) => {
          */
         socket.on('call:request', (data) => {
             const { to, ...rest } = data;
+            
+            // Kiểm tra xem người nhận có đang online không
+            const isOffline = !onlineUsers.has(to);
+            if (isOffline) {
+                socket.emit('call:response', {
+                    from: to,
+                    response: 'offline'
+                });
+                return;
+            }
+
             io.to(`user_${to}`).emit('call:request', {
                 from: (socket as any).userId,
                 ...rest,
