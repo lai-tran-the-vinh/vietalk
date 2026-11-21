@@ -85,12 +85,19 @@ const Friend: React.FC = () => {
           >
             Lời mời đã gửi
           </Typography.Text>
-          <Typography.Text
+          <div
             onClick={() => setActiveTab('received-requests')}
-            className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+            className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 flex items-center justify-between gap-8 ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
           >
-            Lời mời đã nhận
-          </Typography.Text>
+            <Typography.Text className={activeTab === 'received-requests' ? 'text-primary! font-medium!' : ''}>
+              Lời mời đã nhận
+            </Typography.Text>
+            {receivedRequests.length > 0 && (
+              <span className="min-w-[18px] h-[18px] px-[5px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
+                {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-20">

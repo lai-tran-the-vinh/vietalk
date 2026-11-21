@@ -76,9 +76,14 @@ const AppLayout: React.FC = () => {
     {
       key: 'chat',
       icon: (
-        <Badge count={totalUnreadMessages} size="small" offset={[2, -2]} overflowCount={99}>
+        <div className="relative inline-flex items-center justify-center">
           <MessageCircle strokeWidth={1.75} />
-        </Badge>
+          {totalUnreadMessages > 0 && (
+            <span className="absolute -top-[6px] -right-[10px] min-w-[19px] h-[19px] px-[4px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+              {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
+            </span>
+          )}
+        </div>
       ),
       label: 'Đoạn chat',
       active: isChat,
@@ -87,9 +92,14 @@ const AppLayout: React.FC = () => {
     {
       key: 'friends',
       icon: (
-        <Badge count={totalFriendRequests} size="small" offset={[2, -2]} overflowCount={99}>
+        <div className="relative inline-flex items-center justify-center">
           <BookUser strokeWidth={1.75} />
-        </Badge>
+          {totalFriendRequests > 0 && (
+            <span className="absolute -top-[6px] -right-[10px] min-w-[19px] h-[19px] px-[4px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+              {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
+            </span>
+          )}
+        </div>
       ),
       label: 'Bạn bè',
       active: isFriends,
@@ -147,28 +157,40 @@ const AppLayout: React.FC = () => {
           </div>
         </Dropdown>
 
-        <div className="flex flex-col gap-8 items-center">
-          <Badge count={totalUnreadMessages} offset={[-4, 4]} size="small" overflowCount={99}>
+        <div className="flex flex-col gap-10 items-center">
+          {/* Icon Đoạn chat */}
+          <div className="relative">
             <div
-              className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${
+              className={`w-44 h-44 cursor-pointer text-primary rounded-md transition-all flex items-center justify-center ${
                 isChat ? 'bg-primary/15' : 'hover:bg-gray-100'
               }`}
               onClick={() => navigate('/chat')}
             >
               <MessageCircle size={25} strokeWidth={1.75} />
             </div>
-          </Badge>
+            {totalUnreadMessages > 0 && (
+              <span className="absolute -top-[4px] -right-[4px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+                {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
+              </span>
+            )}
+          </div>
 
-          <Badge count={totalFriendRequests} offset={[-4, 4]} size="small" overflowCount={99}>
+          {/* Icon Bạn bè */}
+          <div className="relative">
             <div
-              className={`px-14 text-xl py-10 cursor-pointer text-primary border-primary/20 rounded-md transition-all ${
+              className={`w-44 h-44 cursor-pointer text-primary rounded-md transition-all flex items-center justify-center ${
                 isFriends ? 'bg-primary/15' : 'hover:bg-gray-100'
               }`}
               onClick={() => navigate('/friends')}
             >
               <BookUser size={25} strokeWidth={1.75} />
             </div>
-          </Badge>
+            {totalFriendRequests > 0 && (
+              <span className="absolute -top-[4px] -right-[4px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+                {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
