@@ -6,6 +6,12 @@ import UserModel from '../models/user.model';
 import MessageModel from '../models/message.model';
 import type { MediaPayload } from '../services/message.service';
 
+let ioInstance: Server | null = null;
+
+export const getIO = (): Server | null => {
+    return ioInstance;
+};
+
 const runSocket = (server: any) => {
     const io = new Server(server, {
         cors: {
@@ -14,6 +20,7 @@ const runSocket = (server: any) => {
         },
         maxHttpBufferSize: 1e6, // 1MB
     });
+    ioInstance = io;
 
     io.use((socket: any, next) => {
         try {

@@ -15,6 +15,27 @@ const CONVERSATION_POPULATE_OPTIONS = [
 ];
 
 class ConversationService {
+    static formatConversation = (conversation: any) => {
+        const participants = (conversation.participants || []).map(
+            (participant: any) => ({
+                _id: participant.userId?._id || participant.userId,
+                displayName: participant.userId?.displayName || '',
+                avatarUrl: participant.userId?.avatarUrl ?? null,
+                joinedAt: participant.joinedAt,
+                lastOnlineAt: participant.userId?.lastOnlineAt,
+            })
+        );
+        const convObj =
+            typeof conversation.toObject === 'function'
+                ? conversation.toObject()
+                : conversation;
+        return {
+            ...convObj,
+            unreadCount: convObj.unreadCount || {},
+            participants,
+        };
+    };
+
     static createConversation = async (
         userId: Types.ObjectId | string | undefined,
         type: string,
@@ -146,7 +167,7 @@ class ConversationService {
                     displayName: participant.userId?.displayName,
                     avatarUrl: participant.userId?.avatarUrl ?? null,
                     joinedAt: participant.joinedAt,
-                    lastOnlineAt: participant.userId.lastOnlineAt,
+                    lastOnlineAt: participant.userId?.lastOnlineAt,
                 })
             );
             return {

@@ -24,6 +24,7 @@ export interface AcceptFriendResponse {
     displayName?: string;
     avatarUrl?: string;
   };
+  conversation?: any;
 }
 
 export interface GetAllFriendsResponse {

@@ -14,6 +14,7 @@ import Avatar from 'react-avatar';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import UserService, { type UserSearchItem } from '@/services/user.service';
 import FriendService from '@/services/friend.service';
+import useChatStore from '@/stores/chat.store';
 
 interface FriendRequestModalProps {
   open: boolean;
@@ -112,7 +113,10 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
         }
 
         case FriendRequestStatus.RECEIVED: {
-          await FriendService.acceptRequest(user.requestId);
+          const res = await FriendService.acceptRequest(user.requestId);
+          if (res.conversation) {
+            await useChatStore.getState().addNewConversation(res.conversation);
+          }
 
           message.success('Đã trở thành bạn bè');
 

@@ -11,6 +11,7 @@ const Chat = () => {
   const updateConversationSidebar = useChatStore((store) => store.updateConversationSidebar);
   const handleReceiveMessage = useChatStore((store) => store.handleReceiveMessage);
   const handleMessageSeen = useChatStore((store) => store.handleMessageSeen);
+  const addNewConversation = useChatStore((store) => store.addNewConversation);
 
   // Reset unread count
   useEffect(() => {
@@ -19,13 +20,15 @@ const Chat = () => {
     socket.on('marked_as_read', updateConversationSidebar);
     socket.on('new_message_notification', updateConversationSidebar);
     socket.on('message_seen', handleMessageSeen);
+    socket.on('new_conversation', addNewConversation);
 
     return () => {
       socket.off('marked_as_read', updateConversationSidebar);
       socket.off('new_message_notification', updateConversationSidebar);
       socket.off('message_seen', handleMessageSeen);
+      socket.off('new_conversation', addNewConversation);
     };
-  }, [socket, updateConversationSidebar, handleMessageSeen]);
+  }, [socket, updateConversationSidebar, handleMessageSeen, addNewConversation]);
 
   useEffect(() => {
     if (!socket) return;
@@ -59,7 +62,8 @@ const Chat = () => {
   }, [socket]);
 
   useEffect(() => {
-    getAllConversations();
+    const currentConversations = useChatStore.getState().conversations;
+    getAllConversations(currentConversations.length === 0);
   }, []);
 
   useEffect(() => {

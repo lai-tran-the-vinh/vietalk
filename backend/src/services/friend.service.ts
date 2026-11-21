@@ -108,7 +108,7 @@ class FriendService {
         await conversation.populate([
             {
                 path: 'participants.userId',
-                select: 'displayName avatarUrl',
+                select: 'displayName avatarUrl lastOnlineAt',
             },
         ]);
 
@@ -122,7 +122,13 @@ class FriendService {
             });
         }
 
-        return { friend, conversation, fromUser };
+        return {
+            friend,
+            conversation,
+            fromUser,
+            fromId: requestData.from,
+            toId: requestData.to,
+        };
     };
 
     static declineFriendRequest = async (
@@ -145,6 +151,7 @@ class FriendService {
         }
 
         await FriendRequestModel.findByIdAndDelete(requestId);
+        return { fromId: requestData.from, toId: requestData.to };
     };
 
     static cancelFriendRequest = async (
@@ -167,6 +174,7 @@ class FriendService {
         }
 
         await FriendRequestModel.findByIdAndDelete(requestId);
+        return { fromId: requestData.from, toId: requestData.to };
     };
 
     static removeFriend = async (

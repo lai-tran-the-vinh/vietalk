@@ -192,8 +192,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     set({ searchOpen: open });
   },
 
-  getAllConversations: async () => {
-    if (get().isInitialized) return;
+  getAllConversations: async (force = false) => {
+    if (get().isInitialized && !force) return;
     try {
       const localConversations = await database.conversations
         .orderBy('lastMessageAt')
@@ -228,6 +228,47 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     } finally {
       set({ loading: false, isInitialized: true });
     }
+  },
+
+  addNewConversation: async (conversation: any) => {
+    if (!conversation?._id) return;
+
+    if (
+      conversation.lastMessage?.content &&
+      (conversation.lastMessage.isEncrypted ||
+        conversation.lastMessage.content.includes('-----BEGIN PGP MESSAGE-----')) &&
+      E2EEService.isInitialized()
+    ) {
+      conversation.lastMessage.content = await E2EEService.decryptMessage(
+        conversation.lastMessage.content,
+      );
+      conversation.lastMessage.isEncrypted = false;
+    }
+
+    await database.conversations.put(conversation);
+
+    set((state) => {
+      let isExist = false;
+      const updatedConversations = state.conversations.map((c: any) => {
+        if (c._id === conversation._id) {
+          isExist = true;
+          return conversation;
+        }
+        return c;
+      });
+
+      if (!isExist) {
+        updatedConversations.unshift(conversation);
+      }
+
+      return {
+        conversations: updatedConversations.sort(
+          (a: any, b: any) =>
+            new Date(b.lastMessageAt || b.updatedAt).getTime() -
+            new Date(a.lastMessageAt || a.updatedAt).getTime(),
+        ),
+      };
+    });
   },
 
   updateUserStatus: (userId, isOnline, lastOnlineAt) => {

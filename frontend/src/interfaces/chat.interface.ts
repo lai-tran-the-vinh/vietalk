@@ -30,7 +30,8 @@ export interface ChatStoreInterface {
   loadToMessage: (conversationId: string, messageId: string) => Promise<void>;
   setMessages: (messages: any[]) => void;
   setHasMore: (hasMore: boolean) => void;
-  getAllConversations: () => Promise<void>;
+  getAllConversations: (force?: boolean) => Promise<void>;
+  addNewConversation: (conversation: any) => Promise<void>;
   setNewMessage: (newMessage: string) => void;
   handleReceiveMessage: (message: any) => void;
   setNextCursor: (nextCursor: string | null) => void;

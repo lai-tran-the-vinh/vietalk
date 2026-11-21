@@ -3,6 +3,7 @@ import FriendService from '@/services/friend.service';
 import database from '@/database/index.database';
 import type { UserInterface } from '@/interfaces/user.interface';
 import useMessageStore from './message.store';
+import useChatStore from './chat.store';
 
 export type FriendType = Partial<UserInterface>;
 
@@ -157,8 +158,11 @@ const useFriendStore = create<FriendStoreInterface>((set, get) => ({
     const message = useMessageStore.getState();
     try {
       set({ actionLoadingId: requestId });
-      await FriendService.acceptRequest(requestId);
+      const res = await FriendService.acceptRequest(requestId);
       await database.friendRequests.delete(requestId);
+      if (res.conversation) {
+        await useChatStore.getState().addNewConversation(res.conversation);
+      }
       message.success('Đã chấp nhận lời mời');
       await get().fetchData({ silent: true });
     } catch (error) {

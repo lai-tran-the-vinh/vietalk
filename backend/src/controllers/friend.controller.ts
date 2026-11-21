@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import FriendService from '../services/friend.service';
+import ConversationService from '../services/conversation.service';
+import { getIO } from '../sockets/index.socket';
 
 class FriendController {
     // [POST] /api/friend/request
@@ -13,6 +15,18 @@ class FriendController {
                 to,
                 message
             );
+
+            try {
+                const io = getIO();
+                if (io) {
+                    io.to(`user_${to}`).emit(
+                        'friend_request_received',
+                        friendRequest
+                    );
+                }
+            } catch (socketErr) {
+                console.error('Lỗi bắn socket friend_request_received:', socketErr);
+            }
 
             return response
                 .status(201)
@@ -37,12 +51,31 @@ class FriendController {
             const { requestId } = request.params;
             const userId = request.user?._id;
 
-            const { fromUser } = await FriendService.acceptFriendRequest(
-                requestId,
-                userId
-            );
+            const { fromUser, conversation, fromId, toId } =
+                await FriendService.acceptFriendRequest(requestId, userId);
 
             const user = fromUser as any;
+            const formattedConversation =
+                ConversationService.formatConversation(conversation);
+
+            // Bắn socket thông báo cuộc hội thoại mới cho cả 2 người dùng
+            try {
+                const io = getIO();
+                if (io) {
+                    io.to(`user_${fromId}`).emit(
+                        'new_conversation',
+                        formattedConversation
+                    );
+                    io.to(`user_${toId}`).emit(
+                        'new_conversation',
+                        formattedConversation
+                    );
+                    io.to(`user_${fromId}`).emit('friend_request_updated');
+                    io.to(`user_${toId}`).emit('friend_request_updated');
+                }
+            } catch (socketErr) {
+                console.error('Lỗi bắn socket new_conversation:', socketErr);
+            }
 
             return response.status(200).json({
                 message: 'Đã chấp nhận lời mời kết bạn.',
@@ -51,6 +84,7 @@ class FriendController {
                     displayName: user.displayName,
                     avatarUrl: user.avatarUrl,
                 },
+                conversation: formattedConversation,
             });
         } catch (error: any) {
             if (error.statusCode) {
@@ -72,7 +106,20 @@ class FriendController {
             const { requestId } = request.params;
             const userId = request.user?._id;
 
-            await FriendService.declineFriendRequest(requestId, userId);
+            const { fromId, toId } = await FriendService.declineFriendRequest(
+                requestId,
+                userId
+            );
+
+            try {
+                const io = getIO();
+                if (io) {
+                    io.to(`user_${fromId}`).emit('friend_request_updated');
+                    io.to(`user_${toId}`).emit('friend_request_updated');
+                }
+            } catch (socketErr) {
+                console.error('Lỗi bắn socket friend_request_updated:', socketErr);
+            }
 
             return response.sendStatus(204);
         } catch (error: any) {
@@ -95,7 +142,20 @@ class FriendController {
             const { requestId } = request.params;
             const userId = request.user?._id;
 
-            await FriendService.cancelFriendRequest(requestId, userId);
+            const { fromId, toId } = await FriendService.cancelFriendRequest(
+                requestId,
+                userId
+            );
+
+            try {
+                const io = getIO();
+                if (io) {
+                    io.to(`user_${fromId}`).emit('friend_request_updated');
+                    io.to(`user_${toId}`).emit('friend_request_updated');
+                }
+            } catch (socketErr) {
+                console.error('Lỗi bắn socket friend_request_updated:', socketErr);
+            }
 
             return response
                 .status(200)
