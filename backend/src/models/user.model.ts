@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema<UserInterface>(
         avatarId: { type: String },
         bio: { type: String, maxLength: 500 },
         phone: { type: String, sparse: true },
+        pgpPublicKey: { type: String },
     },
     { timestamps: true }
 );

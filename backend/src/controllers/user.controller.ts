@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import UserService from '../services/user.service';
+import UserModel from '../models/user.model';
 
 class UserController {
     static getInformation = async (request: Request, response: Response) => {
@@ -57,6 +58,31 @@ class UserController {
 
     static test = async (_: Request, response: Response) => {
         return response.sendStatus(204);
+    };
+
+    static savePgpKey = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            const { pgpPublicKey } = request.body;
+            if (!pgpPublicKey) return response.status(400).json({ message: 'pgpPublicKey là bắt buộc.' });
+            await UserModel.findByIdAndUpdate(userId, { pgpPublicKey });
+            return response.status(200).json({ success: true, message: 'Public key đã được lưu.' });
+        } catch (error) {
+            console.error('Lỗi lưu PGP key:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống.' });
+        }
+    };
+
+    static getPgpKey = async (request: Request, response: Response) => {
+        try {
+            const { userId } = request.params;
+            const user = await UserModel.findById(userId).select('pgpPublicKey displayName').lean();
+            if (!user) return response.status(404).json({ message: 'Người dùng không tồn tại.' });
+            return response.status(200).json({ success: true, data: { pgpPublicKey: (user as any).pgpPublicKey || null } });
+        } catch (error) {
+            console.error('Lỗi lấy PGP key:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống.' });
+        }
     };
 }
 

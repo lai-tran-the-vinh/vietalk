@@ -61,6 +61,7 @@ const runSocket = (server: any) => {
                     fileSize,
                     mimeType,
                     duration,
+                    isEncrypted,
                 } = data;
 
                 let media: MediaPayload | undefined;
@@ -81,7 +82,8 @@ const runSocket = (server: any) => {
                     content ?? '',
                     conversationId,
                     media,
-                    type
+                    type,
+                    isEncrypted
                 );
 
                 // Gửi về room (bao gồm người gửi & nhận)

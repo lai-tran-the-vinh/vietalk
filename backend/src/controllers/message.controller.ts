@@ -17,6 +17,7 @@ class MessageController {
                 fileSize,
                 mimeType,
                 duration,
+                isEncrypted,
             } = request.body;
 
             const senderId = request.user?._id;
@@ -45,7 +46,9 @@ class MessageController {
                 recipientId,
                 content ?? '',
                 conversationId,
-                media
+                media,
+                type,
+                isEncrypted
             );
 
             return response.status(201).json({ message });

@@ -21,6 +21,8 @@ export interface MessageInterface {
   status: MessageStatusType;
   /** Tiến trình upload 0-100 */
   uploadProgress?: number;
+  /** Tin nhắn đã được mã hóa E2EE */
+  isEncrypted?: boolean;
   createdAt: Date | string | number;
   updatedAt?: Date | string | number;
 }

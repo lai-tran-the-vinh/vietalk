@@ -318,6 +318,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                               if (msg.type === 'image') return `${prefix}Hình ảnh`;
                               if (msg.type === 'video') return `${prefix}Video`;
                               if (msg.type === 'voice') return `${prefix}Tin nhắn thoại`;
+                              if (msg.content?.includes('-----BEGIN PGP MESSAGE-----'))
+                                return `${prefix}🔒 [Tin nhắn được mã hóa]`;
                               return `${prefix}${msg.content || 'Chưa có tin nhắn'}`;
                             })()}
                           </Typography.Text>

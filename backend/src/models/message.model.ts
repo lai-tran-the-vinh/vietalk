@@ -24,6 +24,10 @@ const messageSchema = new mongoose.Schema<MessageInterface>(
             enum: ['sending', 'sent', 'seen', 'failed'],
             default: 'sending',
         },
+        isEncrypted: {
+            type: Boolean,
+            default: false,
+        },
         content: {
             type: String,
             trim: true,

@@ -15,6 +15,29 @@ import {
   getAudioDuration,
   cacheMediaBlob,
 } from '@/helpers/media.utils';
+import E2EEService from '@/services/e2ee.service';
+
+const decryptMessageIfNeeded = async (msg: any): Promise<any> => {
+  if (
+    msg &&
+    msg.content &&
+    (msg.isEncrypted || msg.content.includes('-----BEGIN PGP MESSAGE-----')) &&
+    E2EEService.isInitialized()
+  ) {
+    try {
+      const decrypted = await E2EEService.decryptMessage(msg.content);
+      return { ...msg, content: decrypted, isEncrypted: false };
+    } catch {
+      return msg;
+    }
+  }
+  return msg;
+};
+
+const decryptMessages = async (msgs: any[]): Promise<any[]> => {
+  if (!E2EEService.isInitialized() || !msgs || msgs.length === 0) return msgs;
+  return Promise.all(msgs.map((m) => decryptMessageIfNeeded(m)));
+};
 
 const useChatStore = create<ChatStoreInterface>((set, get) => ({
   hasMore: true,
@@ -46,7 +69,9 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       .limit(20)
       .toArray();
 
-    const normalizedLocal = localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' }));
+    const normalizedLocal = await decryptMessages(
+      localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
+    );
 
     const localNextCursor = (() => {
       const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
@@ -70,10 +95,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
     try {
       const data = await ConversationService.getConversationMessages(conversationId, null);
-      const normalizedRemote = data.messages.map((m: any) => ({
-        ...m,
-        type: m.type || 'text',
-      }));
+      const normalizedRemote = await decryptMessages(
+        data.messages.map((m: any) => ({
+          ...m,
+          type: m.type || 'text',
+        })),
+      );
 
       if (normalizedRemote.length > 0) {
         await database.messages.bulkPut(normalizedRemote);
@@ -180,6 +207,18 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }
 
       const remoteConversations = await ConversationService.getAllConversations();
+      if (E2EEService.isInitialized()) {
+        for (const conv of remoteConversations) {
+          if (
+            conv.lastMessage?.content &&
+            (conv.lastMessage.isEncrypted ||
+              conv.lastMessage.content.includes('-----BEGIN PGP MESSAGE-----'))
+          ) {
+            conv.lastMessage.content = await E2EEService.decryptMessage(conv.lastMessage.content);
+            conv.lastMessage.isEncrypted = false;
+          }
+        }
+      }
 
       set({ conversations: remoteConversations });
       await database.conversations.clear();
@@ -255,9 +294,9 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }
 
       if (localMessages.length > 0) {
-        const normalizedLocal = localMessages
-          .reverse()
-          .map((m) => ({ ...m, type: m.type || 'text' }));
+        const normalizedLocal = await decryptMessages(
+          localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
+        );
         const newMessages = cursor ? [...normalizedLocal, ...get().messages] : normalizedLocal;
 
         set({
@@ -277,10 +316,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         if (!cursor) {
           try {
             const data = await ConversationService.getConversationMessages(conversationId, null);
-            const normalizedRemote = data.messages.map((m: any) => ({
-              ...m,
-              type: m.type || 'text',
-            }));
+            const normalizedRemote = await decryptMessages(
+              data.messages.map((m: any) => ({
+                ...m,
+                type: m.type || 'text',
+              })),
+            );
             set({
               messages: normalizedRemote,
               nextCursor: data.nextCursor,
@@ -304,10 +345,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       }
 
       const data = await ConversationService.getConversationMessages(conversationId, cursor);
-      const normalizedMessages = data.messages.map((m: any) => ({
-        ...m,
-        type: m.type || 'text',
-      }));
+      const normalizedMessages = await decryptMessages(
+        data.messages.map((m: any) => ({
+          ...m,
+          type: m.type || 'text',
+        })),
+      );
 
       const newMessages = cursor ? [...normalizedMessages, ...get().messages] : normalizedMessages;
 
@@ -372,12 +415,22 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     }));
 
     try {
+      // Encrypt content if E2EE available (only for direct messages - recipientId exists)
+      let encryptedContent = content;
+      let isEncrypted = false;
+      if (recipientId && E2EEService.isInitialized()) {
+        const currentUser = useAuthenticationStore.getState().user;
+        const result = await E2EEService.encryptMessage(content, recipientId, currentUser?._id || '');
+        encryptedContent = result.ciphertext;
+        isEncrypted = result.isEncrypted;
+      }
       socket?.emit('send_message', {
         recipientId,
-        content,
+        content: encryptedContent,
         conversationId,
         tempId,
         type: 'text',
+        isEncrypted,
       });
     } catch (error) {
       console.error('Không thể gửi tin nhắn:', error);
@@ -567,6 +620,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     // Normalize type
     if (!realMessage.type) realMessage.type = 'text';
 
+    // Decrypt E2EE content
+    if (
+      realMessage.content &&
+      (realMessage.isEncrypted || realMessage.content.includes('-----BEGIN PGP MESSAGE-----')) &&
+      E2EEService.isInitialized()
+    ) {
+      realMessage.content = await E2EEService.decryptMessage(realMessage.content);
+      realMessage.isEncrypted = false; // mark as decrypted for display
+    }
+
     let conversationExists = true;
 
     await database.transaction('rw', [database.messages, database.conversations], async () => {
@@ -699,6 +762,15 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     // Ghi lastMessage vào database.messages ngay khi nhận notification
     const lastMsg = conversationNeedToUpdate?.lastMessage;
     if (lastMsg?._id) {
+      if (
+        lastMsg.content &&
+        (lastMsg.isEncrypted || lastMsg.content.includes('-----BEGIN PGP MESSAGE-----')) &&
+        E2EEService.isInitialized()
+      ) {
+        lastMsg.content = await E2EEService.decryptMessage(lastMsg.content);
+        lastMsg.isEncrypted = false;
+      }
+
       await database.messages.put({
         ...lastMsg,
         conversationId: lastMsg.conversationId || conversationNeedToUpdate._id,

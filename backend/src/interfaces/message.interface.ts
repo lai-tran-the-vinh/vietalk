@@ -14,6 +14,7 @@ interface MessageInterface extends Document {
     mimeType?: string;
     duration?: number;
     status: 'sending' | 'sent' | 'seen' | 'failed';
+    isEncrypted?: boolean;
     createdAt: Date;
     updatedAt: Date;
 }

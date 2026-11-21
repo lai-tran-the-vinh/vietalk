@@ -6,6 +6,7 @@ import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service.ts';
 import database from '@/database/index.database';
 import { disconnectSocket } from '@/socket';
+import E2EEService from '@/services/e2ee.service';
 
 const messageStore = useMessageStore.getState();
 
@@ -74,6 +75,10 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       const { accessToken } = await AuthenticationService.signin(username, password);
       get().setAccessToken(accessToken);
       await get().getUserInformation();
+      const userInfo = get().user;
+      if (userInfo) {
+        await E2EEService.initialize(userInfo._id, userInfo.email, userInfo.displayName);
+      }
       messageStore.success('Chào mừng bạn quay lại với Vietalk.');
     } catch (error) {
       messageStore.error('Đăng nhập không thành công.');
@@ -84,6 +89,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
 
   signout: async () => {
     try {
+      E2EEService.clearSession();
       get().clearState();
       useChatStore.getState().clearState();
       disconnectSocket();
@@ -125,6 +131,11 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       get().setAccessToken(accessToken);
       if (!user) {
         getUserInformation();
+      }
+      // Always try to init E2EE after refresh
+      const latestUser = get().user;
+      if (latestUser) {
+        E2EEService.initialize(latestUser._id, latestUser.email, latestUser.displayName).catch(console.error);
       }
     } catch (error) {
       // Không có session hợp lệ — clear state im lặng, không hiện thông báo lỗi

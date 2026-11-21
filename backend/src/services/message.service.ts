@@ -19,7 +19,8 @@ class MessageService {
         content: string,
         conversationId: string,
         media?: MediaPayload,
-        type?: MessageType
+        type?: MessageType,
+        isEncrypted?: boolean
     ) => {
         let conversation;
 
@@ -46,6 +47,7 @@ class MessageService {
             type: type ?? media?.type ?? 'text',
             content,
             status: 'sent',
+            isEncrypted: !!isEncrypted,
         };
 
         if (media) {

@@ -16,8 +16,10 @@ import {
   PhoneIncoming,
   PhoneOutgoing,
   Video as VideoIcon,
+  ShieldCheck,
 } from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
+import E2EEService from '@/services/e2ee.service';
 
 const COLORS = [
   '#e91e63',
@@ -190,11 +192,22 @@ const ChatContent = () => {
               onClick={() => setSelectedConversation(null)}
             />
             <Flex vertical justify="center" className="flex-1!">
-              <Typography.Title className="font-normal! text-base! md:text-lg! mb-0!">
-                {selectedConversation.type === 'group'
-                  ? selectedConversation.group?.name
-                  : friend?.displayName}
-              </Typography.Title>
+              <Flex align="center" gap={8}>
+                <Typography.Title className="font-normal! text-base! md:text-lg! mb-0!">
+                  {selectedConversation.type === 'group'
+                    ? selectedConversation.group?.name
+                    : friend?.displayName}
+                </Typography.Title>
+                {selectedConversation.type === 'direct' && E2EEService.isInitialized() && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[11px] font-normal text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 select-none"
+                    title="Được bảo vệ bằng mã hóa đầu cuối OpenPGP"
+                  >
+                    <ShieldCheck size={12} className="text-emerald-600" />
+                    E2EE
+                  </span>
+                )}
+              </Flex>
               <Typography.Text className="text-gray-500! text-xs! md:text-sm!">
                 {selectedConversation.type === 'group'
                   ? `${selectedConversation.participants?.length || 0} thành viên`
