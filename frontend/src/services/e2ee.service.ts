@@ -128,9 +128,7 @@ class E2EEService {
     const senderPubKey =
       E2EEService.ownPublicKey ||
       (senderUserId ? await E2EEService.getPublicKeyOfUser(senderUserId) : null);
-    const encryptionKeys = senderPubKey
-      ? [recipientPubKey, senderPubKey]
-      : [recipientPubKey];
+    const encryptionKeys = senderPubKey ? [recipientPubKey, senderPubKey] : [recipientPubKey];
 
     const message = await openpgp.createMessage({ text: plaintext });
     const ciphertext = (await openpgp.encrypt({

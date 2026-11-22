@@ -15,12 +15,7 @@ import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
-import {
-  PhoneIncoming,
-  PhoneOutgoing,
-  Video as VideoIcon,
-  ShieldCheck,
-} from 'lucide-react';
+import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon, ShieldCheck } from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
 import E2EEService from '@/services/e2ee.service';
 
@@ -205,16 +200,8 @@ const ChatContent = () => {
                   size="44"
                   round={true}
                   maxInitials={2}
-                  src={
-                    selectedConversation.type === 'group'
-                      ? undefined
-                      : friend?.avatarUrl
-                  }
-                  color={
-                    selectedConversation.type === 'group'
-                      ? 'var(--color-primary)'
-                      : undefined
-                  }
+                  src={selectedConversation.type === 'group' ? undefined : friend?.avatarUrl}
+                  color={selectedConversation.type === 'group' ? 'var(--color-primary)' : undefined}
                 />
                 {selectedConversation.type === 'direct' && friend?.isOnline && (
                   <span className="w-[12px] h-[12px] bg-green-500 border-2 border-white rounded-full absolute bottom-0 right-0" />
@@ -464,7 +451,7 @@ const ChatContent = () => {
                 </Typography.Text>
               </div>
             )}
-            </div>
+          </div>
 
           {!isAtBottom && (
             <div className="absolute right-8 bottom-100 z-50">

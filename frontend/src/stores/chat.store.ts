@@ -84,14 +84,13 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       messages: normalizedLocal,
       nextCursor: localNextCursor,
       hasMore: localMessages.length >= 20,
-      syncing: true,      // indicator nhỏ để biết đang sync ngầm
+      syncing: true, // indicator nhỏ để biết đang sync ngầm
       messagesLoading: false,
     });
 
     // 2. Sync API ngầm — không block UI
     const lastMessageId = conversation.lastMessage?._id;
-    const isLocalUpToDate =
-      !lastMessageId || normalizedLocal.some((m) => m._id === lastMessageId);
+    const isLocalUpToDate = !lastMessageId || normalizedLocal.some((m) => m._id === lastMessageId);
 
     try {
       const data = await ConversationService.getConversationMessages(conversationId, null);
@@ -461,7 +460,11 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       let isEncrypted = false;
       if (recipientId && E2EEService.isInitialized()) {
         const currentUser = useAuthenticationStore.getState().user;
-        const result = await E2EEService.encryptMessage(content, recipientId, currentUser?._id || '');
+        const result = await E2EEService.encryptMessage(
+          content,
+          recipientId,
+          currentUser?._id || '',
+        );
         encryptedContent = result.ciphertext;
         isEncrypted = result.isEncrypted;
       }
@@ -627,9 +630,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       };
       await database.messages.update(tempId, sendingMsg);
       set((state) => ({
-        messages: state.messages.map((m) =>
-          m._id === tempId ? { ...m, ...sendingMsg } : m,
-        ),
+        messages: state.messages.map((m) => (m._id === tempId ? { ...m, ...sendingMsg } : m)),
       }));
 
       socket?.emit('send_message', {

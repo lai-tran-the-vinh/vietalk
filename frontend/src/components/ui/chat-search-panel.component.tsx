@@ -56,13 +56,14 @@ const ChatSearchPanel = () => {
         const normalizedKeyword = removeAccents(searchQuery.trim()).toLowerCase();
 
         // 1. Tìm trong local DB trước
-        const all = await database.messages
-          .where('conversationId')
-          .equals(convId)
-          .toArray();
+        const all = await database.messages.where('conversationId').equals(convId).toArray();
 
         let matched = all
-          .filter((m) => removeAccents(m.content || '').toLowerCase().includes(normalizedKeyword))
+          .filter((m) =>
+            removeAccents(m.content || '')
+              .toLowerCase()
+              .includes(normalizedKeyword),
+          )
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
         // 2. Nếu local rỗng → gọi API để đảm bảo không bỏ sót tin nhắn mới
@@ -163,19 +164,21 @@ const ChatSearchPanel = () => {
               <Flex gap={2}>
                 <div
                   onClick={goPrev}
-                  className={`p-4! rounded! transition-colors! ${searchIndex === 0
-                    ? 'text-gray-300! cursor-not-allowed!'
-                    : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
-                    }`}
+                  className={`p-4! rounded! transition-colors! ${
+                    searchIndex === 0
+                      ? 'text-gray-300! cursor-not-allowed!'
+                      : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
+                  }`}
                 >
                   <ChevronUp size={16} />
                 </div>
                 <div
                   onClick={goNext}
-                  className={`p-4! rounded! transition-colors! ${searchIndex === searchResults.length - 1
-                    ? 'text-gray-300! cursor-not-allowed!'
-                    : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
-                    }`}
+                  className={`p-4! rounded! transition-colors! ${
+                    searchIndex === searchResults.length - 1
+                      ? 'text-gray-300! cursor-not-allowed!'
+                      : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
+                  }`}
                 >
                   <ChevronDown size={16} />
                 </div>
@@ -188,9 +191,19 @@ const ChatSearchPanel = () => {
       {/* Results */}
       <div className="flex-1 overflow-y-auto">
         {!searchQuery.trim() ? (
-          <Flex vertical align="center" justify="center" className="h-full! py-40! px-16! text-center!">
+          <Flex
+            vertical
+            align="center"
+            justify="center"
+            className="h-full! py-40! px-16! text-center!"
+          >
             <div className="w-160 max-w-[80%] mb-16!">
-              <Image src='/search-empty.svg' preview={false} style={{ width: '100%', height: 'auto' }} wrapperStyle={{ width: '100%' }} />
+              <Image
+                src="/search-empty.svg"
+                preview={false}
+                style={{ width: '100%', height: 'auto' }}
+                wrapperStyle={{ width: '100%' }}
+              />
             </div>
             <Typography.Text className="text-gray-500! text-[14px]!">
               Nhập từ khóa để tìm kiếm tin nhắn trong trò chuyện
@@ -201,7 +214,12 @@ const ChatSearchPanel = () => {
         ) : searchResults.length === 0 ? (
           <Flex vertical align="center" justify="center" className="py-40! px-16! text-center!">
             <div className="w-160 max-w-[80%] mb-16!">
-              <Image src='/search-empty.svg' preview={false} style={{ width: '100%', height: 'auto' }} wrapperStyle={{ width: '100%' }} />
+              <Image
+                src="/search-empty.svg"
+                preview={false}
+                style={{ width: '100%', height: 'auto' }}
+                wrapperStyle={{ width: '100%' }}
+              />
             </div>
             <Typography.Text className="text-gray-400! text-sm!">
               Không tìm thấy tin nhắn nào khớp với "{searchQuery}"
@@ -227,8 +245,9 @@ const ChatSearchPanel = () => {
                     setSearchOpen(false);
                   }
                 }}
-                className={`px-14! py-12! xl:py-10! cursor-pointer! border-b! border-gray-100! transition-colors! ${isActive ? 'bg-blue-50!' : 'hover:bg-gray-50!'
-                  }`}
+                className={`px-14! py-12! xl:py-10! cursor-pointer! border-b! border-gray-100! transition-colors! ${
+                  isActive ? 'bg-blue-50!' : 'hover:bg-gray-50!'
+                }`}
               >
                 <Flex align="center" gap={12}>
                   <Avatar

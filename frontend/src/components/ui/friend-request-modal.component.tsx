@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  Input,
-  Button,
-  List,
-  message,
-  Typography,
-  Image,
-  Skeleton,
-  Flex,
-} from 'antd';
+import { Modal, Input, Button, List, message, Typography, Image, Skeleton, Flex } from 'antd';
 import Avatar from 'react-avatar';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import UserService, { type UserSearchItem } from '@/services/user.service';
@@ -65,7 +55,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
       message.warning('Vui lòng nhập lời nhắn kết bạn');
       return;
     }
-    
+
     try {
       setActionLoadingId(requestUser._id);
       const res = await FriendService.sendFriendRequest({
@@ -178,7 +168,12 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
       footer={
         requestUser ? (
           <Flex justify="end" gap={12} className="mt-20">
-            <Button onClick={() => setRequestUser(null)} className="shadow-none! min-w-100! h-40! rounded-lg!">Hủy</Button>
+            <Button
+              onClick={() => setRequestUser(null)}
+              className="shadow-none! min-w-100! h-40! rounded-lg!"
+            >
+              Hủy
+            </Button>
             <Button
               type="primary"
               onClick={handleSendRequest}
@@ -195,140 +190,152 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
       {!requestUser ? (
         <>
           <div className="flex gap-8 my-20">
-        <Input
-          placeholder="Nhập tên người dùng"
-          allowClear
-          onClear={() => {
-            setUsers([]);
-            setKeyword('');
-            setHasSearched(false);
-          }}
-          value={keyword}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-            const value = e.target.value;
-            setKeyword(value);
+            <Input
+              placeholder="Nhập tên người dùng"
+              allowClear
+              onClear={() => {
+                setUsers([]);
+                setKeyword('');
+                setHasSearched(false);
+              }}
+              value={keyword}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                const value = e.target.value;
+                setKeyword(value);
 
-            if (!value.trim()) {
-              setHasSearched(false);
-              setUsers([]);
-            }
-          }}
-          onPressEnter={handleSearch}
-          className="h-40! rounded-lg! flex-1! min-w-0!"
-        />
-        <Button
-          type="primary"
-          onClick={handleSearch}
-          loading={loading}
-          disabled={loading || !keyword.trim()}
-          className="shadow-none! px-20! h-40! rounded-lg!"
-        >
-          Tìm kiếm
-        </Button>
-      </div>
-
-      <List<any>
-        dataSource={hasSearched && loading ? [1, 2, 3] : users}
-        locale={{
-          emptyText: !hasSearched ? (
-            <div className="flex flex-col w-full min-h-250 justify-center items-center">
-              <Image
-                src="/add-friend.svg"
-                preview={false}
-                alt="No conversation"
-                width={150}
-                className="my-16!"
-              />
-              <Typography.Text className="text-[16px]! text-primary!">
-                Kết nối thêm nhiều bạn mới
-              </Typography.Text>
-              <Typography.Text className="text-gray-700! text-sm!">
-                Hãy tìm bạn bè bằng cách nhập tên người dùng
-              </Typography.Text>
-            </div>
-          ) : (
-            <div className="flex flex-col w-full min-h-250 justify-center items-center">
-              <Image src="/empty.svg" preview={false} alt="No conversation" width={150} />
-              <Typography.Text className="text-[16px]! text-primary!">
-                Không tìm thấy người dùng
-              </Typography.Text>
-              <Typography.Text className="text-gray-700! text-sm!">
-                Rất tiếc, không có người dùng nào phù hợp với từ khóa của bạn
-              </Typography.Text>
-            </div>
-          ),
-        }}
-        renderItem={(item) => {
-          if (hasSearched && loading) {
-            return (
-              <List.Item
-                actions={[<Skeleton.Button key="btn" active size="small" style={{ width: 80 }} />]}
-              >
-                <Flex align="center" gap={12} className="flex-1 min-w-0 w-full">
-                  <Skeleton.Avatar active size={48} shape="circle" className="shrink-0!" />
-                  <Flex vertical gap={4} className="flex-1 min-w-0">
-                    <Skeleton.Input active size="small" style={{ width: '100%', maxWidth: 120, height: 18 }} />
-                    <Skeleton.Input active size="small" style={{ width: '80%', maxWidth: 80, height: 14 }} />
-                  </Flex>
-                </Flex>
-              </List.Item>
-            );
-          }
-
-          const user = item;
-          return (
-            <List.Item
-              actions={[
-                <Button
-                  className={`shadow-none! min-w-110! h-36! rounded-lg! ${
-                    user.status === 'friend' || user.status === 'sent' ? 'border-none! hover:bg-red-50!' : ''
-                  }`}
-                  key={user._id}
-                  loading={actionLoadingId === user._id}
-                  type={user.status === 'none' ? 'primary' : 'default'}
-                  danger={user.status === 'friend' || user.status === 'sent'}
-                  onClick={() => handleAction(user)}
-                >
-                  {user.status === 'none' && 'Kết bạn'}
-                  {user.status === 'sent' && 'Hủy lời mời'}
-                  {user.status === 'received' && 'Chấp nhận'}
-                  {user.status === 'friend' && 'Hủy kết bạn'}
-                </Button>,
-              ]}
+                if (!value.trim()) {
+                  setHasSearched(false);
+                  setUsers([]);
+                }
+              }}
+              onPressEnter={handleSearch}
+              className="h-40! rounded-lg! flex-1! min-w-0!"
+            />
+            <Button
+              type="primary"
+              onClick={handleSearch}
+              loading={loading}
+              disabled={loading || !keyword.trim()}
+              className="shadow-none! px-20! h-40! rounded-lg!"
             >
-              <Flex align="center" gap={12} className="flex-1 min-w-0 w-full">
-                <Avatar 
-                  name={user.displayName || user.username} 
-                  size="40" 
-                  src={user.avatarUrl} 
-                  round={true} 
-                  maxInitials={2} 
-                  className="shrink-0!" 
-                />
-                <Flex vertical gap={0} className="flex-1 min-w-0">
-                  <Typography.Text className="font-medium! text-[16px]! leading-tight! truncate!">
-                    {user.displayName || user.username}
+              Tìm kiếm
+            </Button>
+          </div>
+
+          <List<any>
+            dataSource={hasSearched && loading ? [1, 2, 3] : users}
+            locale={{
+              emptyText: !hasSearched ? (
+                <div className="flex flex-col w-full min-h-250 justify-center items-center">
+                  <Image
+                    src="/add-friend.svg"
+                    preview={false}
+                    alt="No conversation"
+                    width={150}
+                    className="my-16!"
+                  />
+                  <Typography.Text className="text-[16px]! text-primary!">
+                    Kết nối thêm nhiều bạn mới
                   </Typography.Text>
-                  <Typography.Text className="text-gray-500! text-sm! truncate!">
-                    @{user.username}
+                  <Typography.Text className="text-gray-700! text-sm!">
+                    Hãy tìm bạn bè bằng cách nhập tên người dùng
                   </Typography.Text>
-                </Flex>
-              </Flex>
-            </List.Item>
-          );
-        }}
-      />
+                </div>
+              ) : (
+                <div className="flex flex-col w-full min-h-250 justify-center items-center">
+                  <Image src="/empty.svg" preview={false} alt="No conversation" width={150} />
+                  <Typography.Text className="text-[16px]! text-primary!">
+                    Không tìm thấy người dùng
+                  </Typography.Text>
+                  <Typography.Text className="text-gray-700! text-sm!">
+                    Rất tiếc, không có người dùng nào phù hợp với từ khóa của bạn
+                  </Typography.Text>
+                </div>
+              ),
+            }}
+            renderItem={(item) => {
+              if (hasSearched && loading) {
+                return (
+                  <List.Item
+                    actions={[
+                      <Skeleton.Button key="btn" active size="small" style={{ width: 80 }} />,
+                    ]}
+                  >
+                    <Flex align="center" gap={12} className="flex-1 min-w-0 w-full">
+                      <Skeleton.Avatar active size={48} shape="circle" className="shrink-0!" />
+                      <Flex vertical gap={4} className="flex-1 min-w-0">
+                        <Skeleton.Input
+                          active
+                          size="small"
+                          style={{ width: '100%', maxWidth: 120, height: 18 }}
+                        />
+                        <Skeleton.Input
+                          active
+                          size="small"
+                          style={{ width: '80%', maxWidth: 80, height: 14 }}
+                        />
+                      </Flex>
+                    </Flex>
+                  </List.Item>
+                );
+              }
+
+              const user = item;
+              return (
+                <List.Item
+                  actions={[
+                    <Button
+                      className={`shadow-none! min-w-110! h-36! rounded-lg! ${
+                        user.status === 'friend' || user.status === 'sent'
+                          ? 'border-none! hover:bg-red-50!'
+                          : ''
+                      }`}
+                      key={user._id}
+                      loading={actionLoadingId === user._id}
+                      type={user.status === 'none' ? 'primary' : 'default'}
+                      danger={user.status === 'friend' || user.status === 'sent'}
+                      onClick={() => handleAction(user)}
+                    >
+                      {user.status === 'none' && 'Kết bạn'}
+                      {user.status === 'sent' && 'Hủy lời mời'}
+                      {user.status === 'received' && 'Chấp nhận'}
+                      {user.status === 'friend' && 'Hủy kết bạn'}
+                    </Button>,
+                  ]}
+                >
+                  <Flex align="center" gap={12} className="flex-1 min-w-0 w-full">
+                    <Avatar
+                      name={user.displayName || user.username}
+                      size="40"
+                      src={user.avatarUrl}
+                      round={true}
+                      maxInitials={2}
+                      className="shrink-0!"
+                    />
+                    <Flex vertical gap={0} className="flex-1 min-w-0">
+                      <Typography.Text className="font-medium! text-[16px]! leading-tight! truncate!">
+                        {user.displayName || user.username}
+                      </Typography.Text>
+                      <Typography.Text className="text-gray-500! text-sm! truncate!">
+                        @{user.username}
+                      </Typography.Text>
+                    </Flex>
+                  </Flex>
+                </List.Item>
+              );
+            }}
+          />
         </>
       ) : (
         <div className="py-20">
           <Flex align="center" gap={12} className="mb-20">
-            <Avatar 
-              name={requestUser.displayName || requestUser.username} 
-              size="48" 
-              src={requestUser.avatarUrl} 
-              round={true} 
-              maxInitials={2} 
-              className="shrink-0!" 
+            <Avatar
+              name={requestUser.displayName || requestUser.username}
+              size="48"
+              src={requestUser.avatarUrl}
+              round={true}
+              maxInitials={2}
+              className="shrink-0!"
             />
             <Flex vertical gap={0} className="flex-1 min-w-0">
               <Typography.Text className="font-medium! text-[16px]! leading-tight! truncate!">
@@ -340,7 +347,8 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
             </Flex>
           </Flex>
           <Typography.Text className="block mb-8 text-gray-600!">
-            Bạn muốn gửi lời nhắn gì đến <strong>{requestUser?.displayName || requestUser?.username}</strong>?
+            Bạn muốn gửi lời nhắn gì đến{' '}
+            <strong>{requestUser?.displayName || requestUser?.username}</strong>?
           </Typography.Text>
           <Input.TextArea
             value={requestMessage}

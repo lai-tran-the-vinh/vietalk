@@ -1,10 +1,17 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Typography, List, Button, Skeleton, Flex, Dropdown, Image, Tag, Input, Select } from 'antd';
 import {
-  EllipsisOutlined,
-  TeamOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
+  Typography,
+  List,
+  Button,
+  Skeleton,
+  Flex,
+  Dropdown,
+  Image,
+  Tag,
+  Input,
+  Select,
+} from 'antd';
+import { EllipsisOutlined, TeamOutlined, SearchOutlined } from '@ant-design/icons';
 import Avatar from 'react-avatar';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
@@ -122,9 +129,7 @@ const Friend: React.FC = () => {
                 onClick={() => setActiveTab('received-requests')}
                 className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 flex items-center justify-between gap-8 ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
               >
-                <Typography.Text>
-                  Lời mời đã nhận
-                </Typography.Text>
+                <Typography.Text>Lời mời đã nhận</Typography.Text>
                 {receivedRequests.length > 0 && (
                   <span className="min-w-[18px] h-[18px] px-[5px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
                     {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
@@ -258,9 +263,7 @@ const Friend: React.FC = () => {
                     height={200}
                   />
                   <Typography.Text className="text-gray-700! text-[16px]!">
-                    {searchFriend.trim()
-                      ? 'Không tìm thấy bạn bè phù hợp'
-                      : 'Chưa có bạn bè'}
+                    {searchFriend.trim() ? 'Không tìm thấy bạn bè phù hợp' : 'Chưa có bạn bè'}
                   </Typography.Text>
                 </div>
               )}

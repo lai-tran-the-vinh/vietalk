@@ -7,7 +7,7 @@ class AuthenticationService {
     email: string,
     firstName: string,
     lastName: string,
-    avatarUrl?: string
+    avatarUrl?: string,
   ) => {
     const response = await api.post(
       '/authentication/signup',

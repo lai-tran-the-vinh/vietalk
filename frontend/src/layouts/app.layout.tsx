@@ -103,7 +103,11 @@ const AppLayout: React.FC = () => {
       key: 'friends',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          {isFriends ? <ContactsFilled className="text-xl" /> : <ContactsOutlined className="text-xl" />}
+          {isFriends ? (
+            <ContactsFilled className="text-xl" />
+          ) : (
+            <ContactsOutlined className="text-xl" />
+          )}
           {totalFriendRequests > 0 && (
             <span className="absolute -top-[6px] -right-[10px] min-w-[19px] h-[19px] px-[4px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
@@ -183,9 +187,7 @@ const AppLayout: React.FC = () => {
           <div className="relative">
             <div
               className={`w-50 h-50 cursor-pointer rounded-lg transition-all flex items-center justify-center text-white ${
-                isChat
-                  ? 'bg-black/25'
-                  : 'hover:bg-black/12'
+                isChat ? 'bg-black/25' : 'hover:bg-black/12'
               }`}
               onClick={() => navigate('/chat')}
               title="Đoạn chat"
@@ -207,9 +209,7 @@ const AppLayout: React.FC = () => {
           <div className="relative">
             <div
               className={`w-50 h-50 cursor-pointer rounded-lg transition-all flex items-center justify-center text-white ${
-                isFriends
-                  ? 'bg-black/25'
-                  : 'hover:bg-black/12'
+                isFriends ? 'bg-black/25' : 'hover:bg-black/12'
               }`}
               onClick={() => navigate('/friends')}
               title="Danh bạ bạn bè"

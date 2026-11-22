@@ -1,10 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Flex, Input, Typography } from 'antd';
-import {
-  SearchOutlined,
-  UserAddOutlined,
-  UsergroupAddOutlined,
-} from '@ant-design/icons';
+import { SearchOutlined, UserAddOutlined, UsergroupAddOutlined } from '@ant-design/icons';
 import Avatar from 'react-avatar';
 import { useNavigate } from 'react-router';
 import useChatStore from '@/stores/chat.store';
@@ -194,7 +190,10 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children }) => {
           {(searchTab === 'all' || searchTab === 'messages') && (
             <div className="mt-10">
               <Typography.Text className="text-gray-400! text-[12px] font-semibold px-10 py-5 uppercase">
-                Tin nhắn {searchTab === 'all' && searchMessages.length > 0 ? `(${searchMessages.length})` : ''}
+                Tin nhắn{' '}
+                {searchTab === 'all' && searchMessages.length > 0
+                  ? `(${searchMessages.length})`
+                  : ''}
               </Typography.Text>
               {searching ? (
                 <SearchResultSkeleton rows={2} avatarSize={40} />
@@ -204,46 +203,48 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children }) => {
                 </Typography.Text>
               ) : (
                 <>
-                  {(searchTab === 'all' ? searchMessages.slice(0, 3) : searchMessages).map((msg) => {
-                    const conv = conversations.find((c) => c._id === msg.conversationId);
-                    const friend = conv?.participants.find((p: any) => p._id !== user?._id);
+                  {(searchTab === 'all' ? searchMessages.slice(0, 3) : searchMessages).map(
+                    (msg) => {
+                      const conv = conversations.find((c) => c._id === msg.conversationId);
+                      const friend = conv?.participants.find((p: any) => p._id !== user?._id);
 
-                    return (
-                      <Flex
-                        key={msg._id}
-                        className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
-                        align="center"
-                        onClick={() => {
-                          if (conv) {
-                            setSelectedConversation(conv);
-                            setTargetMessageId(msg._id);
-                            navigate('/chat');
-                          }
-                        }}
-                      >
-                        <Avatar
-                          name={friend?.displayName || 'Chat'}
-                          size="40"
-                          round={true}
-                          maxInitials={2}
-                          src={friend?.avatarUrl}
-                        />
-                        <Flex vertical className="ml-10! flex-1!">
-                          <Flex justify="space-between" className="w-full!">
-                            <Typography.Text className="block! text-[14px]">
-                              {friend?.displayName || 'Trò chuyện'}
-                            </Typography.Text>
-                            <Typography.Text className="text-gray-400! text-[11px]!">
-                              {TimeHelper.timeAgo(msg.createdAt)}
+                      return (
+                        <Flex
+                          key={msg._id}
+                          className="w-full! p-10! rounded-lg! cursor-pointer hover:bg-gray-50!"
+                          align="center"
+                          onClick={() => {
+                            if (conv) {
+                              setSelectedConversation(conv);
+                              setTargetMessageId(msg._id);
+                              navigate('/chat');
+                            }
+                          }}
+                        >
+                          <Avatar
+                            name={friend?.displayName || 'Chat'}
+                            size="40"
+                            round={true}
+                            maxInitials={2}
+                            src={friend?.avatarUrl}
+                          />
+                          <Flex vertical className="ml-10! flex-1!">
+                            <Flex justify="space-between" className="w-full!">
+                              <Typography.Text className="block! text-[14px]">
+                                {friend?.displayName || 'Trò chuyện'}
+                              </Typography.Text>
+                              <Typography.Text className="text-gray-400! text-[11px]!">
+                                {TimeHelper.timeAgo(msg.createdAt)}
+                              </Typography.Text>
+                            </Flex>
+                            <Typography.Text className="text-gray-500! text-[13px]! line-clamp-1">
+                              <HighlightText text={msg.content || ''} highlight={searchQuery} />
                             </Typography.Text>
                           </Flex>
-                          <Typography.Text className="text-gray-500! text-[13px]! line-clamp-1">
-                            <HighlightText text={msg.content || ''} highlight={searchQuery} />
-                          </Typography.Text>
                         </Flex>
-                      </Flex>
-                    );
-                  })}
+                      );
+                    },
+                  )}
                   {searchTab === 'all' && searchMessages.length > 3 && (
                     <div
                       className="text-gray-700! text-[13px]! py-8 bg-gray-100! rounded-md! mx-10! mt-8! cursor-pointer hover:bg-gray-200! text-center font-medium! transition-colors"
@@ -300,10 +301,7 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children }) => {
                             </Typography.Text>
                             <Typography.Text className="text-gray-400! text-[12px]!">
                               @
-                              <HighlightText
-                                text={searchUser.username}
-                                highlight={searchQuery}
-                              />
+                              <HighlightText text={searchUser.username} highlight={searchQuery} />
                             </Typography.Text>
                           </Flex>
                         </Flex>
@@ -398,10 +396,7 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children }) => {
                             </Typography.Text>
                             <Typography.Text className="text-gray-400! text-[12px]!">
                               @
-                              <HighlightText
-                                text={searchUser.username}
-                                highlight={searchQuery}
-                              />
+                              <HighlightText text={searchUser.username} highlight={searchQuery} />
                             </Typography.Text>
                           </Flex>
                         </Flex>

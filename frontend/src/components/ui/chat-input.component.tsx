@@ -218,9 +218,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
             <Button
               type="text"
               disabled={!newMessage.trim()}
-              icon={
-                <SendOutlined className="text-primary text-base" />
-              }
+              icon={<SendOutlined className="text-primary text-base" />}
               className="shrink-0 h-full! px-4! font-bold! text-[14px]!"
               onClick={onSend}
             />

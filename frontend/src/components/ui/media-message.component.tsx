@@ -57,7 +57,9 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
   const isUploading = message.status === 'uploading';
 
   return (
-    <div className={`relative max-w-xs ${isMe ? 'ml-auto' : 'mr-auto'} ${!isLoaded ? 'min-w-150 min-h-150' : ''}`}>
+    <div
+      className={`relative max-w-xs ${isMe ? 'ml-auto' : 'mr-auto'} ${!isLoaded ? 'min-w-150 min-h-150' : ''}`}
+    >
       {src ? (
         <>
           {!isLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse z-0" />}

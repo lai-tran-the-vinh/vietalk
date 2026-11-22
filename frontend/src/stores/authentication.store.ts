@@ -25,7 +25,7 @@ export interface AuthenticationStoreInterface {
     email: string,
     firstName: string,
     lastName: string,
-    avatarUrl?: string
+    avatarUrl?: string,
   ) => Promise<void>;
 
   signin: (username: string, password: string) => Promise<void>;
@@ -56,7 +56,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     email: string,
     firstname: string,
     lastname: string,
-    avatarUrl?: string
+    avatarUrl?: string,
   ) => {
     try {
       set({ loading: true });
@@ -135,7 +135,9 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       // Always try to init E2EE after refresh
       const latestUser = get().user;
       if (latestUser) {
-        E2EEService.initialize(latestUser._id, latestUser.email, latestUser.displayName).catch(console.error);
+        E2EEService.initialize(latestUser._id, latestUser.email, latestUser.displayName).catch(
+          console.error,
+        );
       }
     } catch (error) {
       // Không có session hợp lệ — clear state im lặng, không hiện thông báo lỗi

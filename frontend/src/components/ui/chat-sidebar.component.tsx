@@ -163,15 +163,13 @@ const Sidebar = ({ className }: SidebarProps) => {
                             return `${prefix}${msg.content || 'Chưa có tin nhắn'}`;
                           })()}
                         </Typography.Text>
-                        {user &&
-                          conversation?._id !== selectedConversation?._id &&
-                          unread > 0 && (
-                            <div className="shrink-0 ml-8 flex items-center justify-center">
-                              <span className="min-w-[20px] h-[20px] px-[6px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
-                                {unread > 99 ? '99+' : unread}
-                              </span>
-                            </div>
-                          )}
+                        {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
+                          <div className="shrink-0 ml-8 flex items-center justify-center">
+                            <span className="min-w-[20px] h-[20px] px-[6px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
+                              {unread > 99 ? '99+' : unread}
+                            </span>
+                          </div>
+                        )}
                       </Flex>
                     </Flex>
                   </Flex>
