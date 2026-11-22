@@ -1,18 +1,27 @@
-import { useEffect, useState } from 'react';
-import { Typography, List, Button, Skeleton, Flex, Dropdown, Image, Tag } from 'antd';
+import { useEffect, useState, useMemo } from 'react';
+import { Typography, List, Button, Skeleton, Flex, Dropdown, Image, Tag, Input, Select } from 'antd';
+import {
+  EllipsisOutlined,
+  TeamOutlined,
+  SearchOutlined,
+} from '@ant-design/icons';
 import Avatar from 'react-avatar';
-import { MoreHorizontal, Users } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import { useNavigate } from 'react-router';
 import type { UserInterface } from '@/interfaces/user.interface';
 import type { ChatStoreInterface } from '@/interfaces/chat.interface';
+import { removeAccents } from '@/helpers/text.helper';
+import SidebarSearch from '@/components/ui/sidebar-search.component';
 
 type TabType = 'friends-list' | 'groups-list' | 'sent-requests' | 'received-requests';
 
 const Friend: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('friends-list');
+  const [searchFriend, setSearchFriend] = useState('');
+  const [sortOrder, setSortOrder] = useState<'A-Z' | 'Z-A'>('A-Z');
+
   const {
     friendsList,
     sentRequests,
@@ -39,6 +48,29 @@ const Friend: React.FC = () => {
     fetchData();
   }, []);
 
+  // Filter & sort cho danh sách bạn bè ở nội dung bên phải
+  const filteredFriends = useMemo(() => {
+    let list = [...friendsList];
+    const query = removeAccents(searchFriend.toLowerCase().trim());
+    if (query) {
+      list = list.filter((f) => {
+        const name = removeAccents((f.displayName || '').toLowerCase());
+        const username = removeAccents((f.username || '').toLowerCase());
+        return name.includes(query) || username.includes(query);
+      });
+    }
+    list.sort((a, b) => {
+      const nameA = a.displayName || '';
+      const nameB = b.displayName || '';
+      if (sortOrder === 'A-Z') {
+        return nameA.localeCompare(nameB, 'vi', { sensitivity: 'base' });
+      } else {
+        return nameB.localeCompare(nameA, 'vi', { sensitivity: 'base' });
+      }
+    });
+    return list;
+  }, [friendsList, searchFriend, sortOrder]);
+
   const SkeletonLoader = () => (
     <div className="flex flex-col gap-12 mt-10">
       {[1, 2, 3, 4, 5].map((i) => (
@@ -61,56 +93,82 @@ const Friend: React.FC = () => {
     </div>
   );
 
-  if (sentRequests.length > 0) console.log('Sent request:', sentRequests);
-
   return (
     <div className="w-full h-full flex flex-col bg-white">
       <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-        <div className="flex flex-row md:flex-col gap-4 md:gap-10 border-b md:border-b-0 md:border-r border-gray-300 w-full md:w-300 py-10 md:py-30 px-4 md:px-10 overflow-x-auto scrollbar-hide shrink-0">
-          <Typography.Text
-            onClick={() => setActiveTab('friends-list')}
-            className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
-          >
-            Danh sách bạn bè
-          </Typography.Text>
-          <Typography.Text
-            onClick={() => setActiveTab('groups-list')}
-            className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'groups-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
-          >
-            Danh sách nhóm
-          </Typography.Text>
-          <Typography.Text
-            onClick={() => setActiveTab('sent-requests')}
-            className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
-          >
-            Lời mời đã gửi
-          </Typography.Text>
-          <div
-            onClick={() => setActiveTab('received-requests')}
-            className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 flex items-center justify-between gap-8 ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
-          >
-            <Typography.Text className={activeTab === 'received-requests' ? 'text-primary! font-medium!' : ''}>
-              Lời mời đã nhận
-            </Typography.Text>
-            {receivedRequests.length > 0 && (
-              <span className="min-w-[18px] h-[18px] px-[5px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
-                {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
-              </span>
-            )}
-          </div>
+        {/* Cột trái: Sử dụng SidebarSearch dùng chung */}
+        <div className="flex flex-col border-b md:border-b-0 md:border-r border-gray-300 w-full md:w-300 shrink-0 bg-white h-full overflow-hidden">
+          <SidebarSearch>
+            <div className="flex flex-row md:flex-col gap-4 md:gap-10 py-10 md:py-20 px-4 md:px-10 overflow-x-auto scrollbar-hide flex-1">
+              <Typography.Text
+                onClick={() => setActiveTab('friends-list')}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+              >
+                Danh sách bạn bè
+              </Typography.Text>
+              <Typography.Text
+                onClick={() => setActiveTab('groups-list')}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'groups-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+              >
+                Danh sách nhóm
+              </Typography.Text>
+              <Typography.Text
+                onClick={() => setActiveTab('sent-requests')}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+              >
+                Lời mời đã gửi
+              </Typography.Text>
+              <div
+                onClick={() => setActiveTab('received-requests')}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 flex items-center justify-between gap-8 ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+              >
+                <Typography.Text>
+                  Lời mời đã nhận
+                </Typography.Text>
+                {receivedRequests.length > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-[5px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
+                    {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
+                  </span>
+                )}
+              </div>
+            </div>
+          </SidebarSearch>
         </div>
 
+        {/* Cột nội dung bên phải */}
         <div className="flex-1 overflow-y-auto p-20">
           {activeTab === 'friends-list' && (
             <div>
               <Typography.Text className="text-[16px]! mb-16! block!">
                 Danh sách bạn bè ({friendsList.length})
               </Typography.Text>
+
+              {/* Ô tìm bạn và bộ lọc sắp xếp A-Z */}
+              <Flex gap={12} className="mb-16! max-w-xl" align="center">
+                <Input
+                  placeholder="Tìm bạn"
+                  prefix={<SearchOutlined className="text-gray-400" />}
+                  className="h-34! flex-1"
+                  allowClear
+                  value={searchFriend}
+                  onChange={(e) => setSearchFriend(e.target.value)}
+                />
+                <Select
+                  value={sortOrder}
+                  onChange={(val) => setSortOrder(val)}
+                  className="h-34! w-120!"
+                  options={[
+                    { value: 'A-Z', label: 'Tên (A-Z)' },
+                    { value: 'Z-A', label: 'Tên (Z-A)' },
+                  ]}
+                />
+              </Flex>
+
               {loading ? (
                 <SkeletonLoader />
-              ) : friendsList.length > 0 ? (
+              ) : filteredFriends.length > 0 ? (
                 <List
-                  dataSource={friendsList}
+                  dataSource={filteredFriends}
                   renderItem={(friend) => (
                     <List.Item className="border-b pb-4 mb-4 items-center">
                       <List.Item.Meta
@@ -183,7 +241,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
                           />
                         </Dropdown>
                       </div>
@@ -200,7 +258,9 @@ const Friend: React.FC = () => {
                     height={200}
                   />
                   <Typography.Text className="text-gray-700! text-[16px]!">
-                    Chưa có bạn bè
+                    {searchFriend.trim()
+                      ? 'Không tìm thấy bạn bè phù hợp'
+                      : 'Chưa có bạn bè'}
                   </Typography.Text>
                 </div>
               )}
@@ -231,7 +291,7 @@ const Friend: React.FC = () => {
                           <Flex vertical gap={2}>
                             <Typography.Text>{group.group?.name}</Typography.Text>
                             <Flex gap={6} align="center">
-                              <Users className="text-gray-400" size={14} />
+                              <TeamOutlined className="text-gray-400 text-xs" />
                               <Typography.Text className="text-gray-400! text-xs!">
                                 {group.participants.length} thành viên
                               </Typography.Text>
@@ -274,7 +334,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
                           />
                         </Dropdown>
                       </div>
@@ -360,7 +420,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
                           />
                         </Dropdown>
                       </div>
@@ -459,7 +519,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<MoreHorizontal className="w-5 h-5 text-gray-600" />}
+                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
                           />
                         </Dropdown>
                       </div>

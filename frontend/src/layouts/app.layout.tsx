@@ -6,7 +6,14 @@ import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import { getSocket } from '@/socket';
-import { BookUser, MessageCircle, SquareArrowRightEnter, User } from 'lucide-react';
+import {
+  MessageOutlined,
+  MessageFilled,
+  ContactsOutlined,
+  ContactsFilled,
+  UserOutlined,
+  LogoutOutlined,
+} from '@ant-design/icons';
 import CallOverlay from '@/components/ui/call-overlay.component';
 
 const AppLayout: React.FC = () => {
@@ -77,7 +84,7 @@ const AppLayout: React.FC = () => {
       key: 'chat',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          <MessageCircle strokeWidth={1.75} />
+          {isChat ? <MessageFilled className="text-xl" /> : <MessageOutlined className="text-xl" />}
           {totalUnreadMessages > 0 && (
             <span className="absolute -top-[6px] -right-[10px] min-w-[19px] h-[19px] px-[4px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
@@ -93,7 +100,7 @@ const AppLayout: React.FC = () => {
       key: 'friends',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          <BookUser strokeWidth={1.75} />
+          {isFriends ? <ContactsFilled className="text-xl" /> : <ContactsOutlined className="text-xl" />}
           {totalFriendRequests > 0 && (
             <span className="absolute -top-[6px] -right-[10px] min-w-[19px] h-[19px] px-[4px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
@@ -126,7 +133,7 @@ const AppLayout: React.FC = () => {
     {
       key: 'profile',
       label: 'Xem trang cá nhân',
-      icon: <User strokeWidth={1.75} />,
+      icon: <UserOutlined />,
       onClick: () => navigate('/profile'),
     },
     {
@@ -135,7 +142,7 @@ const AppLayout: React.FC = () => {
     {
       key: 'logout',
       label: 'Đăng xuất',
-      icon: <SquareArrowRightEnter strokeWidth={1.75} />,
+      icon: <LogoutOutlined />,
       danger: true,
       onClick: signout,
     },
@@ -144,12 +151,12 @@ const AppLayout: React.FC = () => {
   return (
     <div className="flex flex-col md:flex-row h-svh w-full overflow-hidden bg-white">
       {/* Sidebar cho Desktop */}
-      <div className="hidden md:flex shrink-0 w-65 bg-white border-r border-gray-300 flex-col items-center py-10">
+      <div className="hidden md:flex shrink-0 w-65 bg-primary flex-col items-center py-12 select-none z-20">
         <Dropdown menu={{ items: profileMenuItems }} trigger={['click']} placement="bottomRight">
-          <div className="flex flex-col items-center cursor-pointer mb-30">
+          <div className="flex flex-col items-center cursor-pointer mb-24 hover:opacity-90 transition-opacity">
             <Avatar
               name={user?.displayName}
-              size="40"
+              size="42"
               round={true}
               maxInitials={2}
               src={user?.avatarUrl}
@@ -157,19 +164,26 @@ const AppLayout: React.FC = () => {
           </div>
         </Dropdown>
 
-        <div className="flex flex-col gap-10 items-center">
+        <div className="flex flex-col gap-8 items-center">
           {/* Icon Đoạn chat */}
           <div className="relative">
             <div
-              className={`w-44 h-44 cursor-pointer text-primary rounded-md transition-all flex items-center justify-center ${
-                isChat ? 'bg-primary/15' : 'hover:bg-gray-100'
+              className={`w-50 h-50 cursor-pointer rounded-lg transition-all flex items-center justify-center text-white ${
+                isChat
+                  ? 'bg-black/25'
+                  : 'hover:bg-black/12'
               }`}
               onClick={() => navigate('/chat')}
+              title="Đoạn chat"
             >
-              <MessageCircle size={25} strokeWidth={1.75} />
+              {isChat ? (
+                <MessageFilled style={{ fontSize: 26, color: '#ffffff' }} />
+              ) : (
+                <MessageOutlined style={{ fontSize: 26, color: '#ffffff' }} />
+              )}
             </div>
             {totalUnreadMessages > 0 && (
-              <span className="absolute -top-[4px] -right-[4px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-[3px] -right-[3px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
               </span>
             )}
@@ -178,15 +192,22 @@ const AppLayout: React.FC = () => {
           {/* Icon Bạn bè */}
           <div className="relative">
             <div
-              className={`w-44 h-44 cursor-pointer text-primary rounded-md transition-all flex items-center justify-center ${
-                isFriends ? 'bg-primary/15' : 'hover:bg-gray-100'
+              className={`w-50 h-50 cursor-pointer rounded-lg transition-all flex items-center justify-center text-white ${
+                isFriends
+                  ? 'bg-black/25'
+                  : 'hover:bg-black/12'
               }`}
               onClick={() => navigate('/friends')}
+              title="Danh bạ bạn bè"
             >
-              <BookUser size={25} strokeWidth={1.75} />
+              {isFriends ? (
+                <ContactsFilled style={{ fontSize: 26, color: '#ffffff' }} />
+              ) : (
+                <ContactsOutlined style={{ fontSize: 26, color: '#ffffff' }} />
+              )}
             </div>
             {totalFriendRequests > 0 && (
-              <span className="absolute -top-[4px] -right-[4px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-[3px] -right-[3px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
               </span>
             )}

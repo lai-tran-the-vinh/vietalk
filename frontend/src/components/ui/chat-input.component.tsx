@@ -1,6 +1,11 @@
 import React, { useRef, useState, useCallback, memo } from 'react';
 import { Flex, Input, Button } from 'antd';
-import { FileVideoCamera, Image as LucideImage, Mic, SendHorizontal } from 'lucide-react';
+import {
+  PictureOutlined,
+  VideoCameraOutlined,
+  AudioOutlined,
+  SendOutlined,
+} from '@ant-design/icons';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 
@@ -160,22 +165,25 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
             type="text"
             onClick={() => imageInputRef.current?.click()}
             className="border-none! hover:bg-gray-200! shadow-none! px-4!"
+            title="Gửi hình ảnh"
           >
-            <LucideImage strokeWidth={1.50} className="text-gray-700!" />
+            <PictureOutlined className="text-gray-700 text-lg" />
           </Button>
           <Button
             type="text"
             onClick={() => videoInputRef.current?.click()}
             className="border-none! hover:bg-gray-200! shadow-none! px-4!"
+            title="Gửi video"
           >
-            <FileVideoCamera strokeWidth={1.50} className="text-gray-700!" />
+            <VideoCameraOutlined className="text-gray-700 text-lg" />
           </Button>
           <Button
             type="text"
             onClick={startRecording}
             className="border-none! hover:bg-gray-200! shadow-none! px-4!"
+            title="Tin nhắn thoại"
           >
-            <Mic strokeWidth={1.50} className="text-gray-700!" />
+            <AudioOutlined className="text-gray-700 text-lg" />
           </Button>
         </Flex>
       )}
@@ -211,11 +219,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               type="text"
               disabled={!newMessage.trim()}
               icon={
-                <SendHorizontal
-                  strokeWidth={1.50}
-                  fill="var(--color-primary)"
-                  className="text-primary!"
-                />
+                <SendOutlined className="text-primary text-base" />
               }
               className="shrink-0 h-full! px-4! font-bold! text-[14px]!"
               onClick={onSend}

@@ -148,7 +148,7 @@ const ChatSearchPanel = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           allowClear
-          size="middle"
+          size="medium"
         />
         {searchQuery.trim() && (
           <Flex align="center" justify="space-between" className="mt-8!">

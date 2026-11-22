@@ -3,16 +3,19 @@ import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { useEffect, useRef, memo, useState, useMemo, useCallback } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
-import { ArrowLeftOutlined, ArrowDownOutlined } from '@ant-design/icons';
+import {
+  ArrowLeftOutlined,
+  ArrowDownOutlined,
+  PhoneOutlined,
+  VideoCameraOutlined,
+  SearchOutlined,
+  EllipsisOutlined,
+} from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
 import {
-  Ellipsis,
-  Phone,
-  Search,
-  Video,
   PhoneIncoming,
   PhoneOutgoing,
   Video as VideoIcon,
@@ -217,35 +220,43 @@ const ChatContent = () => {
               </Typography.Text>
             </Flex>
 
-            <Flex gap={2} align="center">
+            <Flex gap={4} align="center">
               {selectedConversation.type === 'direct' && (
                 <>
                   <div
                     onClick={handleVoiceCall}
-                    className="text-gray-700! hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer!"
+                    className="w-32 h-32 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                    title="Cuộc gọi thoại"
                   >
-                    <Phone strokeWidth="1.50" />
+                    <PhoneOutlined style={{ fontSize: 17 }} />
                   </div>
 
                   <div
                     onClick={handleVideoCall}
-                    className="text-gray-700! hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer!"
+                    className="w-32 h-32 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                    title="Cuộc gọi video"
                   >
-                    <Video strokeWidth="1.50" />
+                    <VideoCameraOutlined style={{ fontSize: 17 }} />
                   </div>
                 </>
               )}
               <div
                 onClick={() => setSearchOpen(true)}
-                className={`hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer! transition-colors! ${
-                  searchOpen ? 'text-primary! bg-blue-50!' : 'text-gray-700!'
+                className={`w-32 h-32 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                  searchOpen
+                    ? 'text-primary bg-primary/10'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
+                title="Tìm kiếm tin nhắn"
               >
-                <Search strokeWidth="1.50" />
+                <SearchOutlined style={{ fontSize: 17 }} />
               </div>
 
-              <div className="text-gray-700! hover:bg-gray-200! px-10! py-8! rounded-md! cursor-pointer!">
-                <Ellipsis strokeWidth="1.50" />
+              <div
+                className="w-32 h-32 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                title="Tùy chọn khác"
+              >
+                <EllipsisOutlined style={{ fontSize: 18 }} />
               </div>
             </Flex>
           </Flex>
