@@ -186,38 +186,57 @@ const ChatContent = () => {
             align="center"
             justify="space-between"
             id="conversation-header"
-            className="absolute px-10! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-52 z-10!"
+            className="absolute px-16! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-[64px] z-10!"
           >
             <Button
               type="text"
               icon={<ArrowLeftOutlined />}
-              className="md:hidden! mr-4!"
+              className="md:hidden! mr-8!"
               onClick={() => setSelectedConversation(null)}
             />
-            <Flex vertical justify="center" className="flex-1!">
-              <Flex align="center" gap={8}>
-                <Typography.Title className="font-normal! text-base! md:text-lg! mb-0!">
-                  {selectedConversation.type === 'group'
-                    ? selectedConversation.group?.name
-                    : friend?.displayName}
-                </Typography.Title>
-                {selectedConversation.type === 'direct' && E2EEService.isInitialized() && (
-                  <span
-                    className="inline-flex items-center gap-1 text-[11px] font-normal text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 select-none"
-                    title="Được bảo vệ bằng mã hóa đầu cuối OpenPGP"
-                  >
-                    <ShieldCheck size={12} className="text-emerald-600" />
-                    E2EE
-                  </span>
+            <Flex align="center" className="flex-1! min-w-0 mr-8">
+              <div className="relative mr-12 shrink-0">
+                <Avatar
+                  name={
+                    selectedConversation.type === 'group'
+                      ? selectedConversation.group?.name
+                      : friend?.displayName || friend?.username
+                  }
+                  size="44"
+                  round={true}
+                  maxInitials={2}
+                  src={
+                    selectedConversation.type === 'group'
+                      ? undefined
+                      : friend?.avatarUrl
+                  }
+                  color={
+                    selectedConversation.type === 'group'
+                      ? 'var(--color-primary)'
+                      : undefined
+                  }
+                />
+                {selectedConversation.type === 'direct' && friend?.isOnline && (
+                  <span className="w-[12px] h-[12px] bg-green-500 border-2 border-white rounded-full absolute bottom-0 right-0" />
                 )}
+              </div>
+
+              <Flex vertical justify="center" className="min-w-0 flex-1">
+                <Flex align="center" gap={8}>
+                  <Typography.Text className="font-medium! text-[18px]! text-gray-900! truncate block! leading-snug!">
+                    {selectedConversation.type === 'group'
+                      ? selectedConversation.group?.name
+                      : friend?.displayName}
+                  </Typography.Text>
+                </Flex>
+                <Typography.Text className="text-gray-500! text-[13px]! truncate block! leading-snug! mt-2!">
+                  {selectedConversation.type === 'group'
+                    ? `${selectedConversation.participants?.length || 0} thành viên`
+                    : friend?.isOnline
+                      ? 'Đang hoạt động'
+                      : `Truy cập ${TimeHelper.formatMongoDateToVNTime(friend?.lastOnlineAt)}`}
+                </Typography.Text>
               </Flex>
-              <Typography.Text className="text-gray-500! text-xs! md:text-sm!">
-                {selectedConversation.type === 'group'
-                  ? `${selectedConversation.participants?.length || 0} thành viên`
-                  : friend?.isOnline
-                    ? 'Đang hoạt động'
-                    : `Truy cập ${TimeHelper.formatMongoDateToVNTime(friend?.lastOnlineAt)}`}
-              </Typography.Text>
             </Flex>
 
             <Flex gap={4} align="center">
@@ -225,38 +244,38 @@ const ChatContent = () => {
                 <>
                   <div
                     onClick={handleVoiceCall}
-                    className="w-32 h-32 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                    className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
                     title="Cuộc gọi thoại"
                   >
-                    <PhoneOutlined style={{ fontSize: 17 }} />
+                    <PhoneOutlined style={{ fontSize: 18 }} />
                   </div>
 
                   <div
                     onClick={handleVideoCall}
-                    className="w-32 h-32 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                    className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
                     title="Cuộc gọi video"
                   >
-                    <VideoCameraOutlined style={{ fontSize: 17 }} />
+                    <VideoCameraOutlined style={{ fontSize: 18 }} />
                   </div>
                 </>
               )}
               <div
                 onClick={() => setSearchOpen(true)}
-                className={`w-32 h-32 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                className={`w-34 h-34 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
                   searchOpen
                     ? 'text-primary bg-primary/10'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
                 title="Tìm kiếm tin nhắn"
               >
-                <SearchOutlined style={{ fontSize: 17 }} />
+                <SearchOutlined style={{ fontSize: 18 }} />
               </div>
 
               <div
-                className="w-32 h-32 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
                 title="Tùy chọn khác"
               >
-                <EllipsisOutlined style={{ fontSize: 18 }} />
+                <EllipsisOutlined style={{ fontSize: 19 }} />
               </div>
             </Flex>
           </Flex>
@@ -264,7 +283,7 @@ const ChatContent = () => {
             key={selectedConversation._id}
             ref={chatContainerRef}
             id="conversation-body"
-            className="flex-1 overflow-y-scroll custom-scrollbar mt-52 bg-gray-100 p-10 flex flex-col-reverse relative"
+            className="flex-1 overflow-y-scroll custom-scrollbar mt-[64px] bg-gray-100 p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
 

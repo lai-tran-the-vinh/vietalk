@@ -1,6 +1,6 @@
 import { Flex, Typography, Dropdown, Badge, type MenuProps } from 'antd';
 import { Outlet, useNavigate, useMatch } from 'react-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
@@ -13,6 +13,8 @@ import {
   ContactsFilled,
   UserOutlined,
   LogoutOutlined,
+  SettingOutlined,
+  SettingFilled,
 } from '@ant-design/icons';
 import CallOverlay from '@/components/ui/call-overlay.component';
 
@@ -21,6 +23,7 @@ const AppLayout: React.FC = () => {
   const isChat = useMatch('/chat') !== null;
   const isFriends = useMatch('/friends') !== null;
   const isProfile = useMatch('/profile') !== null;
+  const [settingOpen, setSettingOpen] = useState(false);
   const user = useAuthenticationStore((store: any) => store.user);
   const signout = useAuthenticationStore((store: any) => store.signout);
   const selectedConversation = useChatStore((store) => store.selectedConversation);
@@ -129,12 +132,15 @@ const AppLayout: React.FC = () => {
     },
   ];
 
-  const profileMenuItems: MenuProps['items'] = [
+  const settingMenuItems: MenuProps['items'] = [
     {
       key: 'profile',
-      label: 'Xem trang cá nhân',
+      label: 'Thông tin tài khoản',
       icon: <UserOutlined />,
-      onClick: () => navigate('/profile'),
+      onClick: () => {
+        setSettingOpen(false);
+        navigate('/profile');
+      },
     },
     {
       type: 'divider',
@@ -144,7 +150,10 @@ const AppLayout: React.FC = () => {
       label: 'Đăng xuất',
       icon: <LogoutOutlined />,
       danger: true,
-      onClick: signout,
+      onClick: () => {
+        setSettingOpen(false);
+        signout();
+      },
     },
   ];
 
@@ -152,17 +161,22 @@ const AppLayout: React.FC = () => {
     <div className="flex flex-col md:flex-row h-svh w-full overflow-hidden bg-white">
       {/* Sidebar cho Desktop */}
       <div className="hidden md:flex shrink-0 w-65 bg-primary flex-col items-center py-12 select-none z-20">
-        <Dropdown menu={{ items: profileMenuItems }} trigger={['click']} placement="bottomRight">
-          <div className="flex flex-col items-center cursor-pointer mb-24 hover:opacity-90 transition-opacity">
-            <Avatar
-              name={user?.displayName}
-              size="42"
-              round={true}
-              maxInitials={2}
-              src={user?.avatarUrl}
-            />
-          </div>
-        </Dropdown>
+        {/* Avatar người dùng trên cùng */}
+        <div
+          className={`flex flex-col items-center cursor-pointer mb-24 transition-all rounded-full p-[2px] ${
+            isProfile ? 'ring-2 ring-white' : 'hover:opacity-90'
+          }`}
+          onClick={() => navigate('/profile')}
+          title="Trang cá nhân"
+        >
+          <Avatar
+            name={user?.displayName}
+            size="42"
+            round={true}
+            maxInitials={2}
+            src={user?.avatarUrl}
+          />
+        </div>
 
         <div className="flex flex-col gap-8 items-center">
           {/* Icon Đoạn chat */}
@@ -212,6 +226,30 @@ const AppLayout: React.FC = () => {
               </span>
             )}
           </div>
+        </div>
+
+        {/* Nút Cài đặt ở dưới cùng giống Zalo */}
+        <div className="mt-auto">
+          <Dropdown
+            menu={{ items: settingMenuItems }}
+            trigger={['click']}
+            placement="topLeft"
+            open={settingOpen}
+            onOpenChange={setSettingOpen}
+          >
+            <div
+              className={`w-50 h-50 cursor-pointer rounded-lg transition-all flex items-center justify-center text-white ${
+                settingOpen || isProfile ? 'bg-black/25' : 'hover:bg-black/12'
+              }`}
+              title="Cài đặt"
+            >
+              {settingOpen || isProfile ? (
+                <SettingFilled style={{ fontSize: 26, color: '#ffffff' }} />
+              ) : (
+                <SettingOutlined style={{ fontSize: 26, color: '#ffffff' }} />
+              )}
+            </div>
+          </Dropdown>
         </div>
       </div>
 
