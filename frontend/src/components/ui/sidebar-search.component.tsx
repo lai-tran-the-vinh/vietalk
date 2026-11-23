@@ -19,9 +19,10 @@ import CreateGroupModal from './create-group-modal.component';
 
 interface SidebarSearchProps {
   children: React.ReactNode;
+  onSearchChange?: (isSearching: boolean) => void;
 }
 
-const SidebarSearch: React.FC<SidebarSearchProps> = ({ children }) => {
+const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange }) => {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
@@ -117,6 +118,10 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children }) => {
   }, [searchQuery]);
 
   const isSearching = searchQuery.trim() !== '';
+
+  useEffect(() => {
+    onSearchChange?.(isSearching);
+  }, [isSearching, onSearchChange]);
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden">

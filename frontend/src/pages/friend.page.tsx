@@ -28,6 +28,7 @@ const Friend: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('friends-list');
   const [searchFriend, setSearchFriend] = useState('');
   const [sortOrder, setSortOrder] = useState<'A-Z' | 'Z-A'>('A-Z');
+  const [isGlobalSearching, setIsGlobalSearching] = useState(false);
 
   const {
     friendsList,
@@ -102,36 +103,44 @@ const Friend: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col bg-white">
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
         {/* Cột trái: Sử dụng SidebarSearch dùng chung */}
-        <div className="flex flex-col border-b md:border-b-0 md:border-r border-gray-300 w-full md:w-300 shrink-0 bg-white h-full overflow-hidden">
-          <SidebarSearch>
-            <div className="flex flex-row md:flex-col gap-4 md:gap-10 py-10 md:py-20 px-4 md:px-10 overflow-x-auto scrollbar-hide flex-1">
+        <div
+          className={`flex flex-col border-b md:border-b-0 md:border-r border-gray-300 w-full md:w-300 shrink-0 bg-white overflow-hidden ${
+            isGlobalSearching ? 'flex-1 md:flex-none h-full' : 'h-auto md:h-full'
+          }`}
+        >
+          <SidebarSearch onSearchChange={setIsGlobalSearching}>
+            <div className="flex flex-row md:flex-col gap-6 md:gap-10 py-8 md:py-20 px-10 overflow-x-auto scrollbar-hide md:flex-1">
               <Typography.Text
                 onClick={() => setActiveTab('friends-list')}
-                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'friends-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'friends-list' ? 'bg-primary/15 text-primary! font-medium!' : 'hover:bg-gray-100'}`}
               >
                 Danh sách bạn bè
               </Typography.Text>
               <Typography.Text
                 onClick={() => setActiveTab('groups-list')}
-                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'groups-list' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'groups-list' ? 'bg-primary/15 text-primary! font-medium!' : 'hover:bg-gray-100'}`}
               >
                 Danh sách nhóm
               </Typography.Text>
               <Typography.Text
                 onClick={() => setActiveTab('sent-requests')}
-                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'sent-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 ${activeTab === 'sent-requests' ? 'bg-primary/15 text-primary! font-medium!' : 'hover:bg-gray-100'}`}
               >
                 Lời mời đã gửi
               </Typography.Text>
               <div
                 onClick={() => setActiveTab('received-requests')}
-                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 flex items-center justify-between gap-8 ${activeTab === 'received-requests' ? 'bg-primary/15' : 'hover:bg-gray-100'}`}
+                className={`cursor-pointer py-8 md:py-12 px-12 md:px-16 rounded-lg whitespace-nowrap text-sm md:text-base shrink-0 flex items-center justify-between gap-8 ${activeTab === 'received-requests' ? 'bg-primary/15 font-medium!' : 'hover:bg-gray-100'}`}
               >
-                <Typography.Text>Lời mời đã nhận</Typography.Text>
+                <Typography.Text
+                  className={activeTab === 'received-requests' ? 'text-primary!' : ''}
+                >
+                  Lời mời đã nhận
+                </Typography.Text>
                 {receivedRequests.length > 0 && (
-                  <span className="min-w-[18px] h-[18px] px-[5px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
+                  <span className="min-w-18 h-18 px-5 bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
                     {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
                   </span>
                 )}
@@ -141,19 +150,23 @@ const Friend: React.FC = () => {
         </div>
 
         {/* Cột nội dung bên phải */}
-        <div className="flex-1 overflow-y-auto p-20">
+        <div
+          className={`flex-1 min-h-0 overflow-y-auto p-12 sm:p-16 md:p-20 ${
+            isGlobalSearching ? 'hidden md:block' : 'block'
+          }`}
+        >
           {activeTab === 'friends-list' && (
             <div>
-              <Typography.Text className="text-[16px]! mb-16! block!">
+              <Typography.Text className="text-[16px]! font-medium! mb-12! md:mb-16! block!">
                 Danh sách bạn bè ({friendsList.length})
               </Typography.Text>
 
               {/* Ô tìm bạn và bộ lọc sắp xếp A-Z */}
-              <Flex gap={12} className="mb-16! max-w-xl" align="center">
+              <Flex gap={8} className="mb-16! w-full max-w-xl" align="center">
                 <Input
                   placeholder="Tìm bạn"
                   prefix={<SearchOutlined className="text-gray-400" />}
-                  className="h-34! flex-1"
+                  className="h-36! flex-1 min-w-0"
                   allowClear
                   value={searchFriend}
                   onChange={(e) => setSearchFriend(e.target.value)}
@@ -161,7 +174,7 @@ const Friend: React.FC = () => {
                 <Select
                   value={sortOrder}
                   onChange={(val) => setSortOrder(val)}
-                  className="h-34! w-120!"
+                  className="h-36! w-115! sm:w-130! shrink-0"
                   options={[
                     { value: 'A-Z', label: 'Tên (A-Z)' },
                     { value: 'Z-A', label: 'Tên (Z-A)' },
