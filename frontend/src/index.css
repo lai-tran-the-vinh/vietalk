@@ -7,11 +7,15 @@
 @theme {
   --font-sf: 'SF Pro Display', sans-serif;
   --font-inter: 'Inter', sans-serif;
-  /* --font-roboto: 'Roboto', sans-serif; */
+  --font-roboto: 'Roboto', sans-serif;
   --spacing: 1px;
   --color-primary: #007e6e;
   --color-error: #ba1b1b;
   /* --color-primary: #005993; */
+}
+
+body {
+  font-family: var(--font-sf), 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* Custom auto-hide scrollbar (Zalo style) */

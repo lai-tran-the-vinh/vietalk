@@ -10,7 +10,7 @@ export interface CallRequestData {
 }
 
 export interface CallResponseData {
-  response: 'accepted' | 'rejected' | 'busy' | 'offline';
+  response: 'accepted' | 'rejected' | 'busy' | 'offline' | 'ringing';
   answer?: RTCSessionDescriptionInit;
 }
 
@@ -36,12 +36,18 @@ export interface CallStoreInterface {
   callDuration: number;
   isConnecting: boolean;
   mediaError: string | null;
+  ringProgress: number; // 0 → 100 trong 20s, dùng để vẽ vòng tròn countdown
+  isRinging: boolean; // false = Đang kết nối..., true = Đang đổ chuông...
+  isCallFailed: boolean; // true khi gọi không được, để hiện nút "Gọi lại" & "Kết thúc"
+  currentUser: UserInterface | null;
 
   // WebRTC & Signaling internals (Stored in state but not for UI)
   pc: RTCPeerConnection | null;
   pendingOffer: RTCSessionDescriptionInit | null;
   iceCandidatesQueue: RTCIceCandidateInit[];
   timerId: ReturnType<typeof setInterval> | null;
+  ringTimerId: ReturnType<typeof setTimeout> | null;
+  ringProgressId: ReturnType<typeof setInterval> | null;
 
   // Actions
   setIncomingCall: (
@@ -60,9 +66,19 @@ export interface CallStoreInterface {
   acceptCall: () => Promise<void>;
   rejectCall: () => void;
   endCall: () => void;
+  redial: () => Promise<void>;
   toggleMic: () => void;
   toggleCam: () => void;
   resetCall: () => void;
+
+  // Audio helpers (quản lý trong store)
+  startConnectingTone: () => void;
+  stopConnectingTone: () => void;
+  startDialingTone: () => void;
+  stopDialingTone: () => void;
+  startRingtone: () => void;
+  stopRingtone: () => void;
+  speakMessage: (text: string) => void;
 
   // Internal Helpers
   setupMedia: (type: CallType) => Promise<MediaStream | null>;

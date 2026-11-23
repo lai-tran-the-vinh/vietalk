@@ -8,6 +8,117 @@ import type {
   CallStoreInterface,
 } from '../interfaces/call.interface';
 
+// ─── Web Audio API: quản lý toàn bộ âm thanh cuộc gọi trong store ───────────
+let _audioCtx: AudioContext | null = null;
+let _connectingIntervalId: ReturnType<typeof setInterval> | null = null;
+let _dialingIntervalId: ReturnType<typeof setInterval> | null = null;
+let _ringtoneIntervalId: ReturnType<typeof setInterval> | null = null;
+let _unavailableAudio: HTMLAudioElement | null = null;
+
+const getOrCreateAudioCtx = () => {
+  if (typeof window === 'undefined') return null;
+  if (!_audioCtx || _audioCtx.state === 'closed') {
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (AudioContextClass) {
+      _audioCtx = new AudioContextClass();
+    }
+  }
+  if (_audioCtx && _audioCtx.state === 'suspended') {
+    _audioCtx.resume().catch(() => {});
+  }
+  return _audioCtx;
+};
+
+// 1. Âm khi "Đang kết nối...": tiếng bíp điện tử nhẹ, thanh thoát
+const _playOneConnectingTone = () => {
+  const ctx = getOrCreateAudioCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+
+  // Pulse 1: 520Hz
+  const osc1 = ctx.createOscillator();
+  const gain1 = ctx.createGain();
+  osc1.frequency.value = 520;
+  osc1.type = 'sine';
+  osc1.connect(gain1);
+  gain1.connect(ctx.destination);
+  gain1.gain.setValueAtTime(0, t);
+  gain1.gain.linearRampToValueAtTime(0.18, t + 0.02);
+  gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  osc1.start(t);
+  osc1.stop(t + 0.12);
+
+  // Pulse 2: 650Hz
+  const osc2 = ctx.createOscillator();
+  const gain2 = ctx.createGain();
+  osc2.frequency.value = 650;
+  osc2.type = 'sine';
+  osc2.connect(gain2);
+  gain2.connect(ctx.destination);
+  gain2.gain.setValueAtTime(0, t + 0.12);
+  gain2.gain.linearRampToValueAtTime(0.18, t + 0.14);
+  gain2.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  osc2.start(t + 0.12);
+  osc2.stop(t + 0.24);
+};
+
+// 2. Âm khi "Đang đổ chuông...": tiếng tút tút chuẩn chuông chờ điện thoại / Zalo
+const _playOneDialTone = () => {
+  const ctx = getOrCreateAudioCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.frequency.value = 425;
+  osc.type = 'sine';
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  // Tiếng tút 0.8s, êm ái không click, lặp lại
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.25, t + 0.04);
+  gain.gain.setValueAtTime(0.25, t + 0.76);
+  gain.gain.linearRampToValueAtTime(0, t + 0.8);
+  osc.start(t);
+  osc.stop(t + 0.82);
+};
+
+// 3. Chuông khi có cuộc gọi đến
+const _playOneRingtone = () => {
+  const ctx = getOrCreateAudioCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  // Tone 1 (C5 - 523Hz)
+  const osc1 = ctx.createOscillator();
+  const gain1 = ctx.createGain();
+  osc1.frequency.value = 523;
+  osc1.type = 'sine';
+  osc1.connect(gain1);
+  gain1.connect(ctx.destination);
+  gain1.gain.setValueAtTime(0, t);
+  gain1.gain.linearRampToValueAtTime(0.2, t + 0.03);
+  gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  osc1.start(t);
+  osc1.stop(t + 0.65);
+
+  // Tone 2 (E5 - 659Hz)
+  const osc2 = ctx.createOscillator();
+  const gain2 = ctx.createGain();
+  osc2.frequency.value = 659;
+  osc2.type = 'sine';
+  osc2.connect(gain2);
+  gain2.connect(ctx.destination);
+  gain2.gain.setValueAtTime(0, t + 0.2);
+  gain2.gain.linearRampToValueAtTime(0.22, t + 0.23);
+  gain2.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+  osc2.start(t + 0.2);
+  osc2.stop(t + 1.05);
+};
+
+// Thời gian vòng quay chờ phản hồi cuộc gọi: 20 giây
+const RING_DURATION = 20000;
+
 export const useCallStore = create<CallStoreInterface>()(
   subscribeWithSelector((set, get) => ({
     status: 'idle',
@@ -15,6 +126,7 @@ export const useCallStore = create<CallStoreInterface>()(
     caller: null,
     recipientId: null,
     conversationId: null,
+    currentUser: null,
     localStream: null,
     remoteStream: null,
     isMicMuted: false,
@@ -22,19 +134,97 @@ export const useCallStore = create<CallStoreInterface>()(
     callDuration: 0,
     isConnecting: false,
     mediaError: null,
+    ringProgress: 0,
+    isRinging: false,
+    isCallFailed: false,
     pc: null,
     pendingOffer: null,
     iceCandidatesQueue: [],
     timerId: null,
+    ringTimerId: null,
+    ringProgressId: null,
 
-    setIncomingCall: (caller, type, conversationId, signal) =>
+    // ── Audio helpers ───────────────────────────────────────────────────────────
+    startConnectingTone: () => {
+      if (_connectingIntervalId) return;
+      _playOneConnectingTone();
+      _connectingIntervalId = setInterval(_playOneConnectingTone, 1400);
+    },
+
+    stopConnectingTone: () => {
+      if (_connectingIntervalId) {
+        clearInterval(_connectingIntervalId);
+        _connectingIntervalId = null;
+      }
+    },
+
+    startDialingTone: () => {
+      if (_dialingIntervalId) return;
+      _playOneDialTone();
+      _dialingIntervalId = setInterval(_playOneDialTone, 2400);
+    },
+
+    stopDialingTone: () => {
+      if (_dialingIntervalId) {
+        clearInterval(_dialingIntervalId);
+        _dialingIntervalId = null;
+      }
+    },
+
+    startRingtone: () => {
+      if (_ringtoneIntervalId) return;
+      _playOneRingtone();
+      _ringtoneIntervalId = setInterval(_playOneRingtone, 2500);
+    },
+
+    stopRingtone: () => {
+      if (_ringtoneIntervalId) {
+        clearInterval(_ringtoneIntervalId);
+        _ringtoneIntervalId = null;
+      }
+    },
+
+    speakMessage: (text: string) => {
+      if (typeof window === 'undefined') return;
+      if (_unavailableAudio) {
+        _unavailableAudio.pause();
+        _unavailableAudio.currentTime = 0;
+      }
+      try {
+        // Ưu tiên phát file âm thanh giọng nữ Việt Nam cực kỳ dịu dàng chuẩn Microsoft HoaiMy
+        _unavailableAudio = new Audio('/sounds/call-unavailable.mp3');
+        _unavailableAudio.play().catch(() => {
+          // Fallback sang SpeechSynthesis nếu trình duyệt chặn phát audio
+          if (window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'vi-VN';
+            utter.rate = 0.95;
+            utter.pitch = 1;
+            const voices = window.speechSynthesis.getVoices();
+            const viVoice =
+              voices.find((v) => v.lang === 'vi-VN') ||
+              voices.find((v) => v.lang.startsWith('vi'));
+            if (viVoice) utter.voice = viVoice;
+            window.speechSynthesis.speak(utter);
+          }
+        });
+      } catch {
+        // Fallback
+      }
+    },
+
+    // ── Core call actions ───────────────────────────────────────────────────────
+    setIncomingCall: (caller, type, conversationId, signal) => {
       set({
         status: 'incoming',
         caller,
         callType: type,
         conversationId,
         pendingOffer: signal || null,
-      }),
+      });
+      get().startRingtone();
+    },
 
     setupMedia: async (type) => {
       try {
@@ -88,21 +278,33 @@ export const useCallStore = create<CallStoreInterface>()(
     processQueuedCandidates: () => {
       const { pc, iceCandidatesQueue } = get();
       if (pc && pc.remoteDescription) {
-        iceCandidatesQueue.forEach((candidate) =>
-          pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(console.error),
+        iceCandidatesQueue.forEach((c) =>
+          pc.addIceCandidate(new RTCIceCandidate(c)).catch(console.error),
         );
         set({ iceCandidatesQueue: [] });
       }
     },
 
     startCall: async (recipientId, type, conversationId, recipientInfo, currentUser) => {
+      // Dọn dẹp timer & progress cũ nếu có
+      const { ringTimerId, ringProgressId } = get();
+      if (ringTimerId) clearTimeout(ringTimerId);
+      if (ringProgressId) clearInterval(ringProgressId);
+
+      // Ban đầu luôn là "Đang kết nối..." (isRinging = false), progress = 0
       set({
         status: 'calling',
+        isRinging: false,
+        isCallFailed: false,
         recipientId,
         callType: type,
         conversationId,
         caller: recipientInfo,
+        currentUser,
+        ringProgress: 0,
+        mediaError: null,
       });
+
       const stream = await get().setupMedia(type);
       if (!stream) {
         get().resetCall();
@@ -119,16 +321,88 @@ export const useCallStore = create<CallStoreInterface>()(
         conversationId,
         signal: offer,
       });
+
+      // Bắt đầu phát âm thanh "Đang kết nối..."
+      get().startConnectingTone();
+
+      // Vòng tròn tiến trình chạy quanh avatar (cập nhật mỗi 100ms)
+      const TICK = 100;
+      const startTime = Date.now();
+      const progressId = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const pct = Math.min((elapsed / RING_DURATION) * 100, 100);
+        set({ ringProgress: pct });
+        if (pct >= 100) clearInterval(progressId);
+      }, TICK);
+      set({ ringProgressId: progressId });
+
+      // Khi vòng tròn chạy HẾT 100% (sau 20s): mới bắt đầu vang giọng đọc và hiện nút Gọi lại
+      const ringTimer = setTimeout(() => {
+        if (get().status === 'calling') {
+          const msg = 'Người nhận tạm thời không liên lạc được, vui lòng gọi lại sau.';
+          get().stopConnectingTone();
+          get().stopDialingTone();
+          set({
+            mediaError: msg,
+            isCallFailed: true,
+            ringProgress: 100, // Đảm bảo vòng tròn đã quay trọn 100%
+          });
+          get().speakMessage(msg);
+          get().sendCallLog('missed');
+          // Không tự ý resetCall() — giữ nguyên màn hình và hiện nút Gọi lại cạnh Kết thúc
+        }
+      }, RING_DURATION);
+      set({ ringTimerId: ringTimer });
+    },
+
+    // Gọi lại khi cuộc gọi trước thất bại
+    redial: async () => {
+      const { recipientId, callType, conversationId, caller, currentUser } = get();
+      if (!recipientId || !conversationId || !caller || !currentUser) return;
+
+      // Dọn dẹp kết nối cũ & audio
+      get().localStream?.getTracks().forEach((t) => t.stop());
+      get().remoteStream?.getTracks().forEach((t) => t.stop());
+      get().pc?.close();
+      if (get().timerId) clearInterval(get().timerId!);
+      if (get().ringTimerId) clearTimeout(get().ringTimerId!);
+      if (get().ringProgressId) clearInterval(get().ringProgressId!);
+
+      get().stopConnectingTone();
+      get().stopDialingTone();
+      get().stopRingtone();
+      if (_unavailableAudio) {
+        _unavailableAudio.pause();
+        _unavailableAudio.currentTime = 0;
+        _unavailableAudio = null;
+      }
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+
+      set({
+        localStream: null,
+        remoteStream: null,
+        pc: null,
+        pendingOffer: null,
+        iceCandidatesQueue: [],
+        mediaError: null,
+        isCallFailed: false,
+        ringProgress: 0,
+        isRinging: false,
+        callDuration: 0,
+      });
+
+      await get().startCall(recipientId, callType, conversationId, caller, currentUser);
     },
 
     acceptCall: async () => {
       const { caller, callType, pendingOffer } = get();
       if (!caller) return;
+      get().stopRingtone();
       set({ isConnecting: true });
-
       const stream = await get().setupMedia(callType);
       if (!stream) return;
-
       const peer = get().createPeerConnection(caller._id, stream);
       if (pendingOffer) {
         await peer.setRemoteDescription(new RTCSessionDescription(pendingOffer));
@@ -141,6 +415,7 @@ export const useCallStore = create<CallStoreInterface>()(
 
     rejectCall: () => {
       const { caller } = get();
+      get().stopRingtone();
       if (caller) getSocket()?.emit('call:response', { to: caller._id, response: 'rejected' });
       setTimeout(() => get().resetCall(), 300);
     },
@@ -149,31 +424,25 @@ export const useCallStore = create<CallStoreInterface>()(
       const { caller, recipientId, status, callDuration } = get();
       const targetId = caller?._id || recipientId;
       if (targetId) getSocket()?.emit('call:signal', { to: targetId, signal: { type: 'hangup' } });
-
-      if (status === 'connected' && !!recipientId) {
-        get().sendCallLog('success', callDuration);
-      } else if (status === 'calling') {
-        get().sendCallLog('missed');
-      }
-      setTimeout(() => get().resetCall(), 300);
+      if (status === 'connected' && !!recipientId) get().sendCallLog('success', callDuration);
+      else if (status === 'calling') get().sendCallLog('missed');
+      get().resetCall();
     },
 
     sendCallLog: (result, duration) => {
       const { caller, recipientId, conversationId, callType } = get();
       const targetId = caller?._id || recipientId;
       if (!targetId || !conversationId) return;
-
       let content = '';
       if (result === 'success') {
-        const minutes = Math.floor((duration || 0) / 60);
-        const seconds = (duration || 0) % 60;
-        content = `Cuộc gọi ${callType === 'video' ? 'video' : 'thoại'} (${minutes}:${seconds.toString().padStart(2, '0')})`;
+        const m = Math.floor((duration || 0) / 60);
+        const s = (duration || 0) % 60;
+        content = `Cuộc gọi ${callType === 'video' ? 'video' : 'thoại'} (${m}:${s.toString().padStart(2, '0')})`;
       } else if (result === 'missed') {
         content = `Cuộc gọi ${callType === 'video' ? 'video' : 'thoại'} nhỡ`;
       } else {
         content = `Cuộc gọi ${callType === 'video' ? 'video' : 'thoại'} bị từ chối`;
       }
-
       getSocket()?.emit('send_message', {
         conversationId,
         receiverId: targetId,
@@ -185,8 +454,8 @@ export const useCallStore = create<CallStoreInterface>()(
     toggleMic: () =>
       set((state) => {
         if (state.localStream) {
-          const audioTrack = state.localStream.getAudioTracks()[0];
-          if (audioTrack) audioTrack.enabled = !audioTrack.enabled;
+          const t = state.localStream.getAudioTracks()[0];
+          if (t) t.enabled = !t.enabled;
         }
         return { isMicMuted: !state.isMicMuted };
       }),
@@ -194,18 +463,32 @@ export const useCallStore = create<CallStoreInterface>()(
     toggleCam: () =>
       set((state) => {
         if (state.localStream) {
-          const videoTrack = state.localStream.getVideoTracks()[0];
-          if (videoTrack) videoTrack.enabled = !videoTrack.enabled;
+          const t = state.localStream.getVideoTracks()[0];
+          if (t) t.enabled = !t.enabled;
         }
         return { isCamOff: !state.isCamOff };
       }),
 
     resetCall: () => {
-      const { localStream, remoteStream, pc, timerId } = get();
+      const { localStream, remoteStream, pc, timerId, ringTimerId, ringProgressId } = get();
       localStream?.getTracks().forEach((t) => t.stop());
       remoteStream?.getTracks().forEach((t) => t.stop());
       pc?.close();
       if (timerId) clearInterval(timerId);
+      if (ringTimerId) clearTimeout(ringTimerId);
+      if (ringProgressId) clearInterval(ringProgressId);
+
+      get().stopConnectingTone();
+      get().stopDialingTone();
+      get().stopRingtone();
+      if (_unavailableAudio) {
+        _unavailableAudio.pause();
+        _unavailableAudio.currentTime = 0;
+        _unavailableAudio = null;
+      }
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
 
       set({
         status: 'idle',
@@ -213,6 +496,7 @@ export const useCallStore = create<CallStoreInterface>()(
         caller: null,
         recipientId: null,
         conversationId: null,
+        currentUser: null,
         localStream: null,
         remoteStream: null,
         isMicMuted: false,
@@ -220,10 +504,15 @@ export const useCallStore = create<CallStoreInterface>()(
         callDuration: 0,
         isConnecting: false,
         mediaError: null,
+        ringProgress: 0,
+        isRinging: false,
+        isCallFailed: false,
         pc: null,
         pendingOffer: null,
         iceCandidatesQueue: [],
         timerId: null,
+        ringTimerId: null,
+        ringProgressId: null,
       });
     },
 
@@ -231,17 +520,49 @@ export const useCallStore = create<CallStoreInterface>()(
       const socket = getSocket();
       if (!socket) return () => {};
 
+      // Khi người nhận nhận được cuộc gọi:
       const onCallRequest = (data: CallRequestData) => {
         if (get().status !== 'idle') {
           socket.emit('call:response', { to: data.from, response: 'busy' });
           return;
         }
+        // Phản hồi ngay cho người gọi biết máy mình đã nhận và bắt đầu đổ chuông!
+        socket.emit('call:response', { to: data.from, response: 'ringing' });
         get().setIncomingCall(data.caller, data.type, data.conversationId, data.signal);
       };
 
+      // Khi người gọi nhận được phản hồi từ server / người nhận:
       const onCallResponse = async (data: CallResponseData) => {
+        // 1. Phản hồi "ringing": Người nhận đang đổ chuông!
+        if (data.response === 'ringing') {
+          set({ isRinging: true });
+          get().stopConnectingTone();
+          get().startDialingTone(); // Chuyển sang âm tút tút chuông chờ
+          return;
+        }
+
+        // 2. Phản hồi "offline": Người nhận không online
+        // Tiếp tục giữ ở trạng thái "Đang kết nối..." cho đến khi vòng tròn quay đủ 100% rồi mới báo
+        if (data.response === 'offline') {
+          return;
+        }
+
+        // 3. Phản hồi accepted, rejected, busy
+        const { ringTimerId, ringProgressId } = get();
+        if (ringTimerId) {
+          clearTimeout(ringTimerId);
+          set({ ringTimerId: null });
+        }
+        if (ringProgressId) {
+          clearInterval(ringProgressId);
+          set({ ringProgressId: null });
+        }
+        get().stopConnectingTone();
+        get().stopDialingTone();
+        get().stopRingtone();
+
         if (data.response === 'accepted') {
-          set({ isConnecting: true });
+          set({ isConnecting: true, ringProgress: 0, isCallFailed: false });
           if (get().pc && data.answer) {
             try {
               await get().pc!.setRemoteDescription(new RTCSessionDescription(data.answer));
@@ -250,12 +571,13 @@ export const useCallStore = create<CallStoreInterface>()(
               console.error('[CallStore] onCallResponse error:', e);
             }
           }
-        } else {
-          if (data.response === 'rejected' && !!get().recipientId) get().sendCallLog('rejected');
-          else if (data.response === 'offline') {
-            set({ mediaError: 'Người dùng hiện không online.' });
-          }
-          setTimeout(() => get().resetCall(), 300);
+        } else if (data.response === 'rejected') {
+          const msg = 'Người nhận đã từ chối cuộc gọi.';
+          if (get().recipientId) get().sendCallLog('rejected');
+          set({ mediaError: msg, isCallFailed: true, ringProgress: 100 });
+        } else if (data.response === 'busy') {
+          const msg = 'Người nhận đang có cuộc gọi khác.';
+          set({ mediaError: msg, isCallFailed: true, ringProgress: 100 });
         }
       };
 
@@ -263,10 +585,9 @@ export const useCallStore = create<CallStoreInterface>()(
         if (data.signal?.type === 'hangup') {
           if (get().status === 'connected' && !!get().recipientId)
             get().sendCallLog('success', get().callDuration);
-          setTimeout(() => get().resetCall(), 300);
+          get().resetCall();
           return;
         }
-
         if (data.signal.candidate) {
           if (get().pc?.remoteDescription)
             get()
@@ -298,7 +619,6 @@ export const useCallStore = create<CallStoreInterface>()(
       socket.on('call:request', onCallRequest);
       socket.on('call:response', onCallResponse);
       socket.on('call:signal', onCallSignal);
-
       return () => {
         socket.off('call:request', onCallRequest);
         socket.off('call:response', onCallResponse);
@@ -308,14 +628,15 @@ export const useCallStore = create<CallStoreInterface>()(
   })),
 );
 
-// Quản lý Timer tách biệt để dễ handle
+// Quản lý Timer đếm giây khi connected
 useCallStore.subscribe(
   (state) => state.status,
   (status) => {
     if (status === 'connected') {
-      const id = setInterval(() => {
-        useCallStore.setState((s) => ({ callDuration: s.callDuration + 1 }));
-      }, 1000);
+      const id = setInterval(
+        () => useCallStore.setState((s) => ({ callDuration: s.callDuration + 1 })),
+        1000,
+      );
       useCallStore.setState({ timerId: id });
     } else {
       const { timerId } = useCallStore.getState();
