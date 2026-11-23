@@ -15,9 +15,8 @@ import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Image, Spin } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
-import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon, ShieldCheck } from 'lucide-react';
+import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
-import E2EEService from '@/services/e2ee.service';
 
 const COLORS = [
   '#e91e63',
@@ -181,7 +180,7 @@ const ChatContent = () => {
             align="center"
             justify="space-between"
             id="conversation-header"
-            className="absolute px-16! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-[64px] z-10!"
+            className="absolute px-16! top-0 left-0 right-0 border-b bg-white border-b-gray-200 h-64 z-10!"
           >
             <Button
               type="text"
@@ -204,7 +203,7 @@ const ChatContent = () => {
                   color={selectedConversation.type === 'group' ? 'var(--color-primary)' : undefined}
                 />
                 {selectedConversation.type === 'direct' && friend?.isOnline && (
-                  <span className="w-[12px] h-[12px] bg-green-500 border-2 border-white rounded-full absolute bottom-0 right-0" />
+                  <span className="w-12 h-12 bg-green-500 border-2 border-white rounded-full absolute bottom-0 right-0" />
                 )}
               </div>
 
@@ -270,7 +269,7 @@ const ChatContent = () => {
             key={selectedConversation._id}
             ref={chatContainerRef}
             id="conversation-body"
-            className="flex-1 overflow-y-scroll custom-scrollbar mt-[64px] bg-gray-100 p-10 flex flex-col-reverse relative"
+            className="flex-1 overflow-y-scroll custom-scrollbar mt-64 bg-gray-100 p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
 

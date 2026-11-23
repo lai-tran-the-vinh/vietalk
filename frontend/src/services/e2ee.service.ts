@@ -167,6 +167,10 @@ class E2EEService {
     return E2EEService.publicKeyArmored;
   }
 
+  static getPrivateKeyArmored(): string | null {
+    return E2EEService.privateKeyArmored;
+  }
+
   /** Xóa private key khỏi memory (khi logout) */
   static clearSession(): void {
     E2EEService.privateKey = null;

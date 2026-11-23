@@ -1,4 +1,4 @@
-import { Flex, Typography, Dropdown, Badge, type MenuProps } from 'antd';
+import { Flex, Typography, Dropdown, type MenuProps } from 'antd';
 import { Outlet, useNavigate, useMatch } from 'react-router';
 import { useEffect, useMemo, useState } from 'react';
 import Avatar from 'react-avatar';
@@ -89,7 +89,7 @@ const AppLayout: React.FC = () => {
         <div className="relative inline-flex items-center justify-center">
           {isChat ? <MessageFilled className="text-xl" /> : <MessageOutlined className="text-xl" />}
           {totalUnreadMessages > 0 && (
-            <span className="absolute -top-[6px] -right-[10px] min-w-[19px] h-[19px] px-[4px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
             </span>
           )}
@@ -109,7 +109,7 @@ const AppLayout: React.FC = () => {
             <ContactsOutlined className="text-xl" />
           )}
           {totalFriendRequests > 0 && (
-            <span className="absolute -top-[6px] -right-[10px] min-w-[19px] h-[19px] px-[4px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
             </span>
           )}
@@ -167,7 +167,7 @@ const AppLayout: React.FC = () => {
       <div className="hidden md:flex shrink-0 w-65 bg-primary flex-col items-center py-12 select-none z-20">
         {/* Avatar người dùng trên cùng */}
         <div
-          className={`flex flex-col items-center cursor-pointer mb-24 transition-all rounded-full p-[2px] ${
+          className={`flex flex-col items-center cursor-pointer mb-24 transition-all rounded-full p-2 ${
             isProfile ? 'ring-2 ring-white' : 'hover:opacity-90'
           }`}
           onClick={() => navigate('/profile')}
@@ -199,7 +199,7 @@ const AppLayout: React.FC = () => {
               )}
             </div>
             {totalUnreadMessages > 0 && (
-              <span className="absolute -top-[3px] -right-[3px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
               </span>
             )}
@@ -221,7 +221,7 @@ const AppLayout: React.FC = () => {
               )}
             </div>
             {totalFriendRequests > 0 && (
-              <span className="absolute -top-[3px] -right-[3px] min-w-[22px] h-[22px] px-[6px] bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
               </span>
             )}
