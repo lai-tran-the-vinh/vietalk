@@ -73,7 +73,7 @@ const CallOverlay = () => {
 
   return (
     <div
-      className="fixed! font-sf! inset-0! z-9999! flex! flex-col! justify-between! bg-[#007e6e]! text-white! overflow-hidden! select-none! animate-in! fade-in! duration-200!"
+      className="fixed! font-sf! inset-0! z-9999! flex! flex-col! justify-between! bg-primary! text-white! overflow-hidden! select-none! animate-in! fade-in! duration-200!"
       style={{ fontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
       {/* Video Call toàn màn hình khi đã kết nối */}
@@ -230,7 +230,7 @@ const CallOverlay = () => {
                 className="w-64! h-64! rounded-full! bg-red-500! hover:bg-red-600! active:scale-95! text-white! flex! items-center! justify-center! transition-all! cursor-pointer!"
                 title="Kết thúc"
               >
-                <Phone size={28} className="rotate-[135deg]!" fill="currentColor" />
+                <Phone size={28} className="rotate-135!" fill="currentColor" />
               </button>
               <span className="text-white/90! text-sm! font-medium!">Kết thúc</span>
             </div>
@@ -245,7 +245,7 @@ const CallOverlay = () => {
                 className="w-68! h-68! rounded-full! bg-red-500! hover:bg-red-600! active:scale-95! text-white! flex! items-center! justify-center! transition-all! cursor-pointer!"
                 title="Từ chối"
               >
-                <Phone size={30} className="rotate-[135deg]!" fill="currentColor" />
+                <Phone size={30} className="rotate-135!" fill="currentColor" />
               </button>
               <span className="text-white/90! text-sm! font-medium!">Từ chối</span>
             </div>
@@ -341,7 +341,7 @@ const CallOverlay = () => {
                 className="w-56! h-56! rounded-full! bg-red-500! hover:bg-red-600! active:scale-95! text-white! flex! items-center! justify-center! transition-all! cursor-pointer!"
                 title="Kết thúc cuộc gọi"
               >
-                <Phone size={26} className="rotate-[135deg]!" fill="currentColor" />
+                <Phone size={26} className="rotate-135!" fill="currentColor" />
               </button>
               <span className="text-white/80! text-xs! font-medium!">Kết thúc</span>
             </div>
