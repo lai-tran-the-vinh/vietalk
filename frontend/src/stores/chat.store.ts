@@ -458,12 +458,19 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       // Encrypt content if E2EE available (only for direct messages - recipientId exists)
       let encryptedContent = content;
       let isEncrypted = false;
+      const latestUser = useAuthenticationStore.getState().user;
+      if (recipientId && !E2EEService.isInitialized() && latestUser) {
+        await E2EEService.initialize(
+          latestUser._id,
+          latestUser.email,
+          latestUser.displayName,
+        ).catch(console.error);
+      }
       if (recipientId && E2EEService.isInitialized()) {
-        const currentUser = useAuthenticationStore.getState().user;
         const result = await E2EEService.encryptMessage(
           content,
           recipientId,
-          currentUser?._id || '',
+          latestUser?._id || '',
         );
         encryptedContent = result.ciphertext;
         isEncrypted = result.isEncrypted;

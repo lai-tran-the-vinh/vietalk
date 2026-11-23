@@ -189,7 +189,7 @@ const ChatContent = () => {
               onClick={() => setSelectedConversation(null)}
             />
             <Flex align="center" className="flex-1! min-w-0 mr-8">
-              <div className="relative mr-12 shrink-0">
+              <div className="hidden md:block relative mr-12 shrink-0">
                 <Avatar
                   name={
                     selectedConversation.type === 'group'

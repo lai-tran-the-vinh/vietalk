@@ -26,6 +26,13 @@ const App: React.FC = () => {
           colorPrimary: '#007E6E',
           colorError: '#BA1B1B',
         },
+        components: {
+          Select: {
+            optionSelectedBg: 'rgba(0, 126, 110, 0.15)',
+            optionSelectedColor: '#007E6E',
+            optionActiveBg: 'rgba(0, 0, 0, 0.04)',
+          },
+        },
       }}
     >
       {contextHolder}

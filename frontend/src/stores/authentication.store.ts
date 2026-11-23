@@ -130,14 +130,16 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       const accessToken = await AuthenticationService.refresh();
       get().setAccessToken(accessToken);
       if (!user) {
-        getUserInformation();
+        await getUserInformation();
       }
       // Always try to init E2EE after refresh
       const latestUser = get().user;
       if (latestUser) {
-        E2EEService.initialize(latestUser._id, latestUser.email, latestUser.displayName).catch(
-          console.error,
-        );
+        await E2EEService.initialize(
+          latestUser._id,
+          latestUser.email,
+          latestUser.displayName,
+        ).catch(console.error);
       }
     } catch (error) {
       // Không có session hợp lệ — clear state im lặng, không hiện thông báo lỗi

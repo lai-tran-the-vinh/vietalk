@@ -65,6 +65,10 @@ class E2EEService {
       E2EEService.publicKeyArmored = storedPubKey;
       E2EEService.privateKey = await openpgp.readPrivateKey({ armoredKey: storedPrivKey });
       E2EEService.ownPublicKey = await openpgp.readKey({ armoredKey: storedPubKey });
+      // Đảm bảo server luôn có public key tương ứng với thiết bị này
+      api
+        .post('/user/pgp-key', { pgpPublicKey: storedPubKey }, { withCredentials: true })
+        .catch(() => {});
       return;
     }
 
