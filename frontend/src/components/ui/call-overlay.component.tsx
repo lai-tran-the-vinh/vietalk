@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCallStore } from '../../stores/call.store';
-import { Video, VideoOff, Mic, MicOff, RefreshCw, Phone, Volume2, Volume1 } from 'lucide-react';
+import {
+  Video,
+  VideoOff,
+  Mic,
+  MicOff,
+  RefreshCw,
+  Phone,
+  Volume2,
+  Volume1,
+  SwitchCamera,
+} from 'lucide-react';
 import Avatar from 'react-avatar';
 
 const CallOverlay = () => {
@@ -12,6 +22,7 @@ const CallOverlay = () => {
     remoteStream,
     isMicMuted,
     isCamOff,
+    facingMode,
     callDuration,
     isConnecting,
     mediaError,
@@ -25,13 +36,31 @@ const CallOverlay = () => {
     resetCall,
     toggleMic,
     toggleCam,
+    switchCamera,
   } = useCallStore();
+
+  const isMobileOrTablet =
+    typeof window !== 'undefined' &&
+    (/Android|iPhone|iPad|iPod|Tablet/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent)));
 
   const [isSwapped, setIsSwapped] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
+  const previewVideoRef = useRef<HTMLVideoElement>(null);
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
+
+  const showVideoPreview =
+    callType === 'video' && status === 'calling' && !isCallFailed && !!localStream && !isCamOff;
+
+  // Gắn camera preview của bản thân ngay khi đang chờ gọi video (giống Zalo)
+  useEffect(() => {
+    if (showVideoPreview && previewVideoRef.current && localStream) {
+      previewVideoRef.current.srcObject = localStream;
+      previewVideoRef.current.play().catch(() => {});
+    }
+  }, [showVideoPreview, localStream]);
 
   // Gắn stream khi đã kết nối
   useEffect(() => {
@@ -43,7 +72,10 @@ const CallOverlay = () => {
         if (smallVideo.current)
           smallVideo.current.srcObject = isSwapped ? remoteStream : localStream;
       } else {
-        if (remoteAudioRef.current) remoteAudioRef.current.srcObject = remoteStream;
+        if (remoteAudioRef.current && remoteStream) {
+          remoteAudioRef.current.srcObject = remoteStream;
+          remoteAudioRef.current.play().catch(() => {});
+        }
       }
     }
   }, [status, callType, isSwapped, localStream, remoteStream]);
@@ -76,6 +108,20 @@ const CallOverlay = () => {
       className="fixed! font-sf! inset-0! z-9999! flex! flex-col! justify-between! bg-primary! text-white! overflow-hidden! select-none! animate-in! fade-in! duration-200!"
       style={{ fontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
+      {/* Camera preview của bản thân khi đang chờ gọi video (giống Zalo) */}
+      {showVideoPreview && (
+        <div className="absolute! inset-0! z-0! bg-black!">
+          <video
+            ref={previewVideoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`w-full! h-full! object-cover! ${facingMode === 'user' ? 'mirror!' : ''}`}
+          />
+          <div className="absolute! inset-0! bg-black/35!" />
+        </div>
+      )}
+
       {/* Video Call toàn màn hình khi đã kết nối */}
       {isFullScreenVideo && (
         <div className="absolute! inset-0! z-10! bg-black!">
@@ -84,7 +130,7 @@ const CallOverlay = () => {
             autoPlay
             playsInline
             muted={isSwapped}
-            className={`w-full! h-full! object-cover! ${isSwapped ? 'mirror!' : ''}`}
+            className={`w-full! h-full! object-cover! ${isSwapped && facingMode === 'user' ? 'mirror!' : ''}`}
           />
           {/* Khung video nhỏ người đối diện / bản thân */}
           <div
@@ -97,7 +143,7 @@ const CallOverlay = () => {
               autoPlay
               playsInline
               muted={!isSwapped}
-              className={`w-full! h-full! object-cover! ${!isSwapped ? 'mirror!' : ''}`}
+              className={`w-full! h-full! object-cover! ${!isSwapped && facingMode === 'user' ? 'mirror!' : ''}`}
             />
           </div>
 
@@ -194,7 +240,9 @@ const CallOverlay = () => {
               </p>
             ) : (
               <p className="text-white/85! text-base! font-normal!">
-                {status === 'incoming' && !isConnecting && 'Đang gọi đến...'}
+                {status === 'incoming' &&
+                  !isConnecting &&
+                  (callType === 'video' ? 'Cuộc gọi video đến...' : 'Cuộc gọi thoại đến...')}
                 {status === 'calling' && (isRinging ? 'Đang đổ chuông...' : 'Đang kết nối...')}
                 {isConnecting && 'Đang kết nối...'}
               </p>
@@ -207,7 +255,11 @@ const CallOverlay = () => {
       <audio ref={remoteAudioRef} autoPlay playsInline />
 
       {/* Bộ điều khiển nút bấm Zalo (không shadow, có viền) */}
-      <div className="relative! z-30! pb-60! md:pb-80! flex! flex-col! items-center! w-full!">
+      <div
+        className={`relative! z-30! mt-auto! flex! flex-col! items-center! w-full! ${
+          isFullScreenVideo ? 'pb-32! md:pb-44!' : 'pb-60! md:pb-80!'
+        }`}
+      >
         {/* 1. Màn hình khi cuộc gọi thất bại / không liên lạc được: Nút "Gọi lại" & "Kết thúc" */}
         {isCallFailed ? (
           <div className="flex! items-center! justify-center! gap-52! md:gap-72!">
@@ -254,10 +306,14 @@ const CallOverlay = () => {
             <div className="flex! flex-col! items-center! gap-8!">
               <button
                 onClick={acceptCall}
-                className="w-68! h-68! rounded-full! bg-emerald-500! hover:bg-emerald-600! active:scale-95! text-white! flex! items-center! justify-center! transition-all! cursor-pointer! animate-pulse!"
+                className="w-68! h-68! rounded-full! bg-emerald-500! hover:bg-emerald-600! active:scale-95! text-white! flex! items-center! justify-center! transition-all! cursor-pointer!"
                 title="Trả lời"
               >
-                <Phone size={30} fill="currentColor" />
+                {callType === 'video' ? (
+                  <Video size={30} fill="currentColor" />
+                ) : (
+                  <Phone size={30} fill="currentColor" />
+                )}
               </button>
               <span className="text-white/90! text-sm! font-medium!">Trả lời</span>
             </div>
@@ -317,6 +373,23 @@ const CallOverlay = () => {
                     {isCamOff ? 'Bật camera' : 'Tắt camera'}
                   </span>
                 </div>
+
+                {/* Nút Đổi camera trước/sau (chỉ hiển thị trên điện thoại / tablet) */}
+                {isMobileOrTablet && (
+                  <div className="flex! flex-col! items-center! gap-6!">
+                    <button
+                      onClick={switchCamera}
+                      disabled={isCamOff}
+                      className={`w-56! h-56! rounded-full! border! border-white/25! bg-black/35! hover:bg-black/45! text-white! flex! items-center! justify-center! transition-all! cursor-pointer! active:scale-95! ${
+                        isCamOff ? 'opacity-40! cursor-not-allowed!' : ''
+                      }`}
+                      title="Đổi camera trước/sau"
+                    >
+                      <SwitchCamera size={23} />
+                    </button>
+                    <span className="text-white/80! text-xs! font-medium!">Đổi cam</span>
+                  </div>
+                )}
 
                 {/* Nút Đổi góc nhìn */}
                 {status === 'connected' && (

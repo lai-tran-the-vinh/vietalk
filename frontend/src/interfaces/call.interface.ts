@@ -10,7 +10,8 @@ export interface CallRequestData {
 }
 
 export interface CallResponseData {
-  response: 'accepted' | 'rejected' | 'busy' | 'offline' | 'ringing';
+  response: 'accepted' | 'rejected' | 'busy' | 'offline' | 'ringing' | 'cancelled';
+  from?: string;
   answer?: RTCSessionDescriptionInit;
 }
 
@@ -18,7 +19,9 @@ export interface CallSignalData {
   from: string;
   signal: {
     type?: 'hangup' | 'offer' | 'answer';
-    candidate?: RTCIceCandidateInit;
+    candidate?: RTCIceCandidateInit | string;
+    sdpMid?: string | null;
+    sdpMLineIndex?: number | null;
     sdp?: string;
   };
 }
@@ -33,6 +36,7 @@ export interface CallStoreInterface {
   remoteStream: MediaStream | null;
   isMicMuted: boolean;
   isCamOff: boolean;
+  facingMode: 'user' | 'environment';
   callDuration: number;
   isConnecting: boolean;
   mediaError: string | null;
@@ -69,6 +73,7 @@ export interface CallStoreInterface {
   redial: () => Promise<void>;
   toggleMic: () => void;
   toggleCam: () => void;
+  switchCamera: () => Promise<void>;
   resetCall: () => void;
 
   // Audio helpers (quản lý trong store)

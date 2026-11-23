@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { getSocket } from '../socket';
+import useMessageStore from './message.store';
 import type {
   CallRequestData,
   CallResponseData,
@@ -131,6 +132,7 @@ export const useCallStore = create<CallStoreInterface>()(
     remoteStream: null,
     isMicMuted: false,
     isCamOff: false,
+    facingMode: 'user',
     callDuration: 0,
     isConnecting: false,
     mediaError: null,
@@ -229,9 +231,14 @@ export const useCallStore = create<CallStoreInterface>()(
     setupMedia: async (type) => {
       try {
         set({ mediaError: null });
+        if (!navigator.mediaDevices?.getUserMedia) {
+          const msg = 'Trình duyệt chặn Micro/Camera (cần mở bằng HTTPS hợp lệ và cấp quyền).';
+          set({ mediaError: msg, isConnecting: false });
+          return null;
+        }
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: true,
-          video: type === 'video',
+          video: type === 'video' ? { facingMode: get().facingMode } : false,
         });
         set({ localStream: stream });
         return stream;
@@ -241,8 +248,12 @@ export const useCallStore = create<CallStoreInterface>()(
         if (err instanceof Error) {
           if (err.name === 'NotReadableError' || err.name === 'TrackStartError')
             errorMsg = 'Camera/Micro đang bị ứng dụng khác sử dụng.';
-          else if (err.name === 'NotAllowedError')
-            errorMsg = 'Bạn đã chặn quyền truy cập Camera/Micro.';
+          else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')
+            errorMsg = 'Bạn đã chặn quyền truy cập Camera/Micro. Hãy cấp quyền trong cài đặt trình duyệt.';
+          else if (err.name === 'NotFoundError')
+            errorMsg = 'Không tìm thấy thiết bị Micro/Camera.';
+          else if (err.name === 'SecurityError')
+            errorMsg = 'Trình duyệt chặn Camera/Micro do chứng chỉ HTTPS không được tin cậy.';
         }
         set({ mediaError: errorMsg, isConnecting: false });
         return null;
@@ -258,6 +269,9 @@ export const useCallStore = create<CallStoreInterface>()(
       peer.ontrack = (event) => {
         if (event.streams && event.streams[0]) {
           set({ remoteStream: event.streams[0], status: 'connected', isConnecting: false });
+        } else if (event.track) {
+          const fallbackStream = new MediaStream([event.track]);
+          set({ remoteStream: fallbackStream, status: 'connected', isConnecting: false });
         }
       };
 
@@ -307,6 +321,8 @@ export const useCallStore = create<CallStoreInterface>()(
 
       const stream = await get().setupMedia(type);
       if (!stream) {
+        const err = get().mediaError || 'Không thể truy cập Camera/Micro.';
+        useMessageStore.getState().error(err);
         get().resetCall();
         return;
       }
@@ -342,6 +358,11 @@ export const useCallStore = create<CallStoreInterface>()(
           const msg = 'Người nhận tạm thời không liên lạc được, vui lòng gọi lại sau.';
           get().stopConnectingTone();
           get().stopDialingTone();
+          // Thông báo cho máy người nhận tắt màn hình đổ chuông
+          const targetId = get().recipientId;
+          if (targetId) {
+            getSocket()?.emit('call:response', { to: targetId, response: 'cancelled' });
+          }
           set({
             mediaError: msg,
             isCallFailed: true,
@@ -421,11 +442,11 @@ export const useCallStore = create<CallStoreInterface>()(
     },
 
     endCall: () => {
-      const { caller, recipientId, status, callDuration } = get();
+      const { caller, recipientId, status, callDuration, isCallFailed } = get();
       const targetId = caller?._id || recipientId;
       if (targetId) getSocket()?.emit('call:signal', { to: targetId, signal: { type: 'hangup' } });
       if (status === 'connected' && !!recipientId) get().sendCallLog('success', callDuration);
-      else if (status === 'calling') get().sendCallLog('missed');
+      else if (status === 'calling' && !isCallFailed) get().sendCallLog('missed');
       get().resetCall();
     },
 
@@ -469,6 +490,65 @@ export const useCallStore = create<CallStoreInterface>()(
         return { isCamOff: !state.isCamOff };
       }),
 
+    switchCamera: async () => {
+      const { localStream, pc, callType, facingMode, isCamOff } = get();
+      if (callType !== 'video' || !localStream || isCamOff) return;
+      if (!navigator.mediaDevices?.getUserMedia) return;
+
+      const nextFacing: 'user' | 'environment' =
+        facingMode === 'user' ? 'environment' : 'user';
+
+      // Dừng track camera cũ trước khi mở camera mới (bắt buộc trên nhiều máy Android/iOS)
+      localStream.getVideoTracks().forEach((track) => track.stop());
+
+      try {
+        const newVideoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: nextFacing } },
+          audio: false,
+        });
+        const newVideoTrack = newVideoStream.getVideoTracks()[0];
+        if (!newVideoTrack) return;
+
+        // Thay thế video track trực tiếp trong RTCPeerConnection mà không cần gọi lại
+        if (pc) {
+          const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
+          if (videoSender) {
+            await videoSender.replaceTrack(newVideoTrack);
+          }
+        }
+
+        const updatedStream = new MediaStream([
+          ...localStream.getAudioTracks(),
+          newVideoTrack,
+        ]);
+        set({ localStream: updatedStream, facingMode: nextFacing });
+      } catch (err) {
+        console.error('[CallStore] switchCamera error:', err);
+        useMessageStore.getState().error('Không thể chuyển đổi camera trên thiết bị này.');
+        // Thử mở lại camera cũ để không bị đen hình
+        try {
+          const fallbackStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode },
+            audio: false,
+          });
+          const fallbackTrack = fallbackStream.getVideoTracks()[0];
+          if (fallbackTrack) {
+            if (pc) {
+              const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
+              if (videoSender) await videoSender.replaceTrack(fallbackTrack);
+            }
+            const restored = new MediaStream([
+              ...localStream.getAudioTracks(),
+              fallbackTrack,
+            ]);
+            set({ localStream: restored });
+          }
+        } catch {
+          // Bỏ qua nếu không mở lại được
+        }
+      }
+    },
+
     resetCall: () => {
       const { localStream, remoteStream, pc, timerId, ringTimerId, ringProgressId } = get();
       localStream?.getTracks().forEach((t) => t.stop());
@@ -501,6 +581,7 @@ export const useCallStore = create<CallStoreInterface>()(
         remoteStream: null,
         isMicMuted: false,
         isCamOff: false,
+        facingMode: 'user',
         callDuration: 0,
         isConnecting: false,
         mediaError: null,
@@ -533,6 +614,19 @@ export const useCallStore = create<CallStoreInterface>()(
 
       // Khi người gọi nhận được phản hồi từ server / người nhận:
       const onCallResponse = async (data: CallResponseData) => {
+        // 0. Phản hồi "cancelled": Người gọi đã hết thời gian chờ / hủy cuộc gọi
+        if (data.response === 'cancelled') {
+          if (get().status === 'incoming') {
+            get().resetCall();
+          }
+          return;
+        }
+
+        // Bỏ qua các phản hồi muộn nếu cuộc gọi đã hết hạn hoặc không còn ở trạng thái gọi đi
+        if (get().status !== 'calling' || get().isCallFailed) {
+          return;
+        }
+
         // 1. Phản hồi "ringing": Người nhận đang đổ chuông!
         if (data.response === 'ringing') {
           set({ isRinging: true });
@@ -589,13 +683,18 @@ export const useCallStore = create<CallStoreInterface>()(
           return;
         }
         if (data.signal.candidate) {
+          const candidateInit: RTCIceCandidateInit =
+            typeof data.signal.candidate === 'string'
+              ? (data.signal as RTCIceCandidateInit)
+              : data.signal.candidate;
+
           if (get().pc?.remoteDescription)
             get()
-              .pc!.addIceCandidate(new RTCIceCandidate(data.signal.candidate))
+              .pc!.addIceCandidate(new RTCIceCandidate(candidateInit))
               .catch(console.error);
           else
             set((state) => ({
-              iceCandidatesQueue: [...state.iceCandidatesQueue, data.signal.candidate!],
+              iceCandidatesQueue: [...state.iceCandidatesQueue, candidateInit],
             }));
         } else if (data.signal.sdp) {
           if (get().pc) {
