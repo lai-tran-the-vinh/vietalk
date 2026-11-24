@@ -17,14 +17,6 @@ import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Image, Spin, Tooltip } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
-import {
-  classifyUploadFile,
-  MAX_ATTACHMENTS,
-  MAX_FILE_SIZE,
-  UPLOAD_URL,
-  type PendingAttachment,
-} from '@/helpers/media.utils';
-import useMessageStore from '@/stores/message.store';
 import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
 
@@ -94,99 +86,19 @@ const ChatContent = () => {
   const setSearchOpen = useChatStore((store) => store.setSearchOpen);
   const infoOpen = useChatStore((store) => store.infoOpen);
   const setInfoOpen = useChatStore((store) => store.setInfoOpen);
-  const handleSendMedia = useChatStore((store) => store.handleSendMedia);
+  const addPendingFiles = useChatStore((store) => store.addPendingFiles);
+  const quickSendDroppedFiles = useChatStore((store) => store.quickSendDroppedFiles);
 
-  // Kéo thả 2 vùng kiểu Zalo + Khay xem trước đính kèm
-  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
+  // Trạng thái UI kéo thả 2 vùng kiểu Zalo
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [activeDropZone, setActiveDropZone] = useState<'quick-send' | 'preview' | null>(null);
   const dragCounterRef = useRef(0);
-  const pendingAttachmentsRef = useRef<PendingAttachment[]>([]);
-  pendingAttachmentsRef.current = pendingAttachments;
 
-  const revokeAttachmentUrls = useCallback((items: PendingAttachment[]) => {
-    items.forEach((item) => {
-      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-    });
-  }, []);
-
-  const handleClearPendingFiles = useCallback(() => {
-    setPendingAttachments((prev) => {
-      revokeAttachmentUrls(prev);
-      return [];
-    });
-  }, [revokeAttachmentUrls]);
-
-  // Dọn khay đính kèm khi đổi đoạn chat hoặc unmount
-  useEffect(() => {
-    handleClearPendingFiles();
-  }, [selectedConversation?._id, handleClearPendingFiles]);
-
+  // Dọn khay đính kèm khi unmount khỏi màn chat
   useEffect(() => {
     return () => {
-      revokeAttachmentUrls(pendingAttachmentsRef.current);
+      useChatStore.getState().clearPendingFiles();
     };
-  }, [revokeAttachmentUrls]);
-
-  const validateFiles = useCallback((files: File[]) => {
-    const valid: File[] = [];
-    const oversizedNames: string[] = [];
-    for (const file of files) {
-      if (file.size > MAX_FILE_SIZE) {
-        oversizedNames.push(file.name);
-      } else {
-        valid.push(file);
-      }
-    }
-    if (oversizedNames.length > 0) {
-      useMessageStore
-        .getState()
-        .error(`Tập tin vượt quá giới hạn 50MB: ${oversizedNames.slice(0, 2).join(', ')}`);
-    }
-    return valid;
-  }, []);
-
-  const handleAddPendingFiles = useCallback(
-    (files: File[], forcedType?: 'image' | 'video' | 'file') => {
-      const valid = validateFiles(files);
-      if (valid.length === 0) return;
-
-      setPendingAttachments((prev) => {
-        const remaining = MAX_ATTACHMENTS - prev.length;
-        if (remaining <= 0) {
-          useMessageStore
-            .getState()
-            .warning(`Tối đa ${MAX_ATTACHMENTS} tập tin trong một lần gửi.`);
-          return prev;
-        }
-        const accepted = valid.slice(0, remaining);
-        if (valid.length > remaining) {
-          useMessageStore
-            .getState()
-            .warning(`Chỉ thêm được tối đa ${MAX_ATTACHMENTS} tập tin mỗi lần gửi.`);
-        }
-        const nextItems: PendingAttachment[] = accepted.map((file) => {
-          const type = forcedType || classifyUploadFile(file);
-          return {
-            id: crypto.randomUUID(),
-            file,
-            type,
-            previewUrl:
-              type === 'image' || type === 'video' ? URL.createObjectURL(file) : undefined,
-          };
-        });
-        return [...prev, ...nextItems];
-      });
-    },
-    [validateFiles],
-  );
-
-  const handleRemovePendingFile = useCallback((id: string) => {
-    setPendingAttachments((prev) => {
-      const target = prev.find((item) => item.id === id);
-      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((item) => item.id !== id);
-    });
   }, []);
 
   useEffect(() => {
@@ -257,34 +169,6 @@ const ChatContent = () => {
       bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
     }, 10);
   }, []);
-
-  const handleQuickSendDroppedFiles = useCallback(
-    (files: File[]) => {
-      if (!selectedConversation) return;
-      const valid = validateFiles(files);
-      if (valid.length === 0) return;
-
-      const toSend = valid.slice(0, MAX_ATTACHMENTS);
-      if (valid.length > MAX_ATTACHMENTS) {
-        useMessageStore
-          .getState()
-          .warning(`Chỉ gửi nhanh tối đa ${MAX_ATTACHMENTS} tập tin cùng lúc.`);
-      }
-
-      const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
-      for (const file of toSend) {
-        handleSendMedia({
-          file,
-          type: classifyUploadFile(file),
-          uploadUrl: UPLOAD_URL,
-          conversationId: selectedConversation._id,
-          recipientId,
-        });
-      }
-      scrollToBottom();
-    },
-    [selectedConversation, friend, validateFiles, handleSendMedia, scrollToBottom],
-  );
 
   const resetDragState = useCallback(() => {
     dragCounterRef.current = 0;
@@ -699,14 +583,7 @@ const ChatContent = () => {
             </div>
           )}
 
-          <ChatInput
-            selectedConversation={selectedConversation}
-            scrollToBottom={scrollToBottom}
-            pendingAttachments={pendingAttachments}
-            onAddPendingFiles={handleAddPendingFiles}
-            onRemovePendingFile={handleRemovePendingFile}
-            onClearPendingFiles={handleClearPendingFiles}
-          />
+          <ChatInput selectedConversation={selectedConversation} scrollToBottom={scrollToBottom} />
 
           {/* Lớp phủ Kéo thả 2 vùng gọn gàng kiểu Zalo: Gửi nhanh (trên) & Xem trước thấp gọn (dưới) */}
           {isDraggingFile && (
@@ -727,7 +604,12 @@ const ChatContent = () => {
                   e.stopPropagation();
                   const files = Array.from(e.dataTransfer.files || []);
                   resetDragState();
-                  if (files.length > 0) handleQuickSendDroppedFiles(files);
+                  if (files.length > 0 && selectedConversation) {
+                    const recipientId =
+                      selectedConversation.type === 'direct' ? friend?._id || '' : '';
+                    quickSendDroppedFiles(files, selectedConversation._id, recipientId);
+                    scrollToBottom();
+                  }
                 }}
                 className={`flex-1 rounded-xl border-2 border-dashed flex flex-col items-center justify-center text-center px-20 py-16 transition-colors ${
                   activeDropZone === 'quick-send'
@@ -773,7 +655,7 @@ const ChatContent = () => {
                   e.stopPropagation();
                   const files = Array.from(e.dataTransfer.files || []);
                   resetDragState();
-                  if (files.length > 0) handleAddPendingFiles(files);
+                  if (files.length > 0) addPendingFiles(files);
                 }}
                 className={`h-76 sm:h-84 shrink-0 rounded-xl border-2 border-dashed flex items-center justify-center gap-10 px-16 transition-colors ${
                   activeDropZone === 'preview'

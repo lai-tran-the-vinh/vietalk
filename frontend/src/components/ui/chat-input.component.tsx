@@ -15,15 +15,13 @@ import { Sticker } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useMessageStore from '@/stores/message.store';
+import useStickerStore from '@/stores/sticker.store';
 import type { ConversationInterface, ParticipantInterface } from '@/interfaces/conversation.interface';
-import {
-  MAX_ATTACHMENTS,
-  UPLOAD_URL,
-  type PendingAttachment,
-} from '@/helpers/media.utils';
-import type { StickerItem } from '@/data/stickers.data';
+import type { PendingAttachment } from '@/interfaces/chat.interface';
+import type { StickerItem } from '@/interfaces/sticker.interface';
+import { formatDuration, MAX_ATTACHMENTS, UPLOAD_URL } from '@/helpers/media.utils';
 import FileTypeIcon from './file-type-icon.component';
-import EmojiStickerPicker, { type PickerTab } from './emoji-sticker-picker.component';
+import EmojiStickerPicker from './emoji-sticker-picker.component';
 
 const formatAttachmentSummary = (items: PendingAttachment[]): string => {
   const images = items.filter((i) => i.type === 'image').length;
@@ -39,37 +37,32 @@ const formatAttachmentSummary = (items: PendingAttachment[]): string => {
 interface ChatInputProps {
   selectedConversation: ConversationInterface | null;
   scrollToBottom: () => void;
-  pendingAttachments: PendingAttachment[];
-  onAddPendingFiles: (files: File[], forcedType?: 'image' | 'video' | 'file') => void;
-  onRemovePendingFile: (id: string) => void;
-  onClearPendingFiles: () => void;
 }
 
 const ACCEPT_IMAGE = 'image/jpeg,image/png,image/gif,image/webp,image/bmp';
 const ACCEPT_VIDEO = 'video/mp4,video/webm,video/ogg,video/quicktime';
 const WAVE_BARS = 28;
 
-const ChatInput: React.FC<ChatInputProps> = ({
-  selectedConversation,
-  scrollToBottom,
-  pendingAttachments,
-  onAddPendingFiles,
-  onRemovePendingFile,
-  onClearPendingFiles,
-}) => {
+const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBottom }) => {
   const [newMessage, setNewMessage] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [waveLevels, setWaveLevels] = useState<number[]>(() => Array(WAVE_BARS).fill(0.18));
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerTab, setPickerTab] = useState<PickerTab>('sticker');
-  const [pickerAnchor, setPickerAnchor] = useState<'left' | 'right'>('left');
 
   const user = useAuthenticationStore((store) => store.user);
-  const handleSendDirectMessage = useChatStore((store) => store.handleSendDirectMessage);
+  const pendingAttachments = useChatStore((store) => store.pendingAttachments);
+  const addPendingFiles = useChatStore((store) => store.addPendingFiles);
+  const removePendingFile = useChatStore((store) => store.removePendingFile);
+  const clearPendingFiles = useChatStore((store) => store.clearPendingFiles);
+  const sendPendingAttachments = useChatStore((store) => store.sendPendingAttachments);
   const handleSendMedia = useChatStore((store) => store.handleSendMedia);
   const handleSendSticker = useChatStore((store) => store.handleSendSticker);
+
+  const pickerOpen = useStickerStore((store) => store.pickerOpen);
+  const pickerTab = useStickerStore((store) => store.pickerTab);
+  const togglePicker = useStickerStore((store) => store.togglePicker);
+  const closePicker = useStickerStore((store) => store.closePicker);
 
   const footerRef = useRef<HTMLDivElement>(null);
   const textInputRef = useRef<InputRef>(null);
@@ -94,32 +87,19 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
   // Tự động đóng bảng Emoji/Sticker khi click ra ngoài khung nhập (trên PC) hoặc đổi cuộc trò chuyện
   useEffect(() => {
-    setPickerOpen(false);
-  }, [selectedConversation?._id]);
+    closePicker();
+  }, [selectedConversation?._id, closePicker]);
 
   useEffect(() => {
     if (!pickerOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (footerRef.current && !footerRef.current.contains(e.target as Node)) {
-        setPickerOpen(false);
+        closePicker();
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [pickerOpen]);
-
-  const togglePicker = useCallback(
-    (tab: PickerTab, align: 'left' | 'right') => {
-      setPickerAnchor(align);
-      if (pickerOpen && pickerTab === tab) {
-        setPickerOpen(false);
-      } else {
-        setPickerTab(tab);
-        setPickerOpen(true);
-      }
-    },
-    [pickerOpen, pickerTab],
-  );
+  }, [pickerOpen, closePicker]);
 
   // Chèn emoji đúng tại vị trí con trỏ trong ô Input
   const handleSelectEmoji = useCallback((emoji: string) => {
@@ -146,10 +126,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
       scrollToBottom();
       // Trên PC đóng popover ngay sau khi bấm gửi giống Zalo
       if (window.innerWidth >= 768) {
-        setPickerOpen(false);
+        closePicker();
       }
     },
-    [selectedConversation, friend, handleSendSticker, scrollToBottom],
+    [selectedConversation, friend, handleSendSticker, scrollToBottom, closePicker],
   );
 
   // Tự động focus vào ô nhập khi có file mới vào khay xem trước (để bấm Enter gửi ngay hoặc viết caption)
@@ -159,12 +139,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
     }
     prevAttachmentCountRef.current = pendingAttachments.length;
   }, [pendingAttachments.length]);
-
-  const formatRecordingTime = (s: number) => {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    return `${m}:${sec.toString().padStart(2, '0')}`;
-  };
 
   const cleanupRecordingResources = useCallback(() => {
     if (recordingTimerRef.current) {
@@ -201,9 +175,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
       const files = Array.from(e.target.files || []);
       e.target.value = '';
       if (files.length === 0) return;
-      onAddPendingFiles(files, 'image');
+      addPendingFiles(files, 'image');
     },
-    [onAddPendingFiles],
+    [addPendingFiles],
   );
 
   const handleVideoSelect = useCallback(
@@ -211,9 +185,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
       const files = Array.from(e.target.files || []);
       e.target.value = '';
       if (files.length === 0) return;
-      onAddPendingFiles(files, 'video');
+      addPendingFiles(files, 'video');
     },
-    [onAddPendingFiles],
+    [addPendingFiles],
   );
 
   const handleFileSelect = useCallback(
@@ -221,9 +195,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
       const files = Array.from(e.target.files || []);
       e.target.value = '';
       if (files.length === 0) return;
-      onAddPendingFiles(files);
+      addPendingFiles(files);
     },
-    [onAddPendingFiles],
+    [addPendingFiles],
   );
 
   // Hỗ trợ dán ảnh chụp màn hình / file bằng Ctrl+V trực tiếp vào khay xem trước
@@ -232,10 +206,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
       const clipboardFiles = Array.from(e.clipboardData?.files || []);
       if (clipboardFiles.length > 0) {
         e.preventDefault();
-        onAddPendingFiles(clipboardFiles);
+        addPendingFiles(clipboardFiles);
       }
     },
-    [onAddPendingFiles],
+    [addPendingFiles],
   );
 
   const startRecording = useCallback(async () => {
@@ -385,60 +359,14 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const canSend = newMessage.trim().length > 0 || pendingAttachments.length > 0;
 
   const onSend = useCallback(async () => {
-    if (!selectedConversation) return;
-    const text = newMessage.trim();
-    const attachmentsToSend = [...pendingAttachments];
-    if (!text && attachmentsToSend.length === 0) return;
-
+    if (!selectedConversation || !canSend) return;
+    const text = newMessage;
     const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
-    const convId = selectedConversation._id;
 
-    // Xóa input & khay preview ngay để tạo cảm giác phản hồi tức thì
     setNewMessage('');
-    if (attachmentsToSend.length > 0) {
-      onClearPendingFiles();
-    }
-
-    if (attachmentsToSend.length === 1 && attachmentsToSend[0].type !== 'file') {
-      // Chỉ ảnh hoặc video gửi đơn lẻ mới gộp lời nhắn (caption) chung 1 bong bóng giống Zalo
-      const item = attachmentsToSend[0];
-      await handleSendMedia({
-        file: item.file,
-        type: item.type,
-        uploadUrl: UPLOAD_URL,
-        conversationId: convId,
-        recipientId,
-        caption: text || undefined,
-      });
-    } else if (attachmentsToSend.length > 0) {
-      // File (dù 1 file hay nhiều) hoặc nhiều tập tin: tách lời nhắn thành tin nhắn riêng
-      for (const item of attachmentsToSend) {
-        await handleSendMedia({
-          file: item.file,
-          type: item.type,
-          uploadUrl: UPLOAD_URL,
-          conversationId: convId,
-          recipientId,
-        });
-      }
-      if (text) {
-        await handleSendDirectMessage(recipientId, text, convId);
-      }
-    } else if (text) {
-      await handleSendDirectMessage(recipientId, text, convId);
-    }
-
+    await sendPendingAttachments(selectedConversation._id, recipientId, text);
     scrollToBottom();
-  }, [
-    newMessage,
-    pendingAttachments,
-    selectedConversation,
-    friend,
-    handleSendDirectMessage,
-    handleSendMedia,
-    onClearPendingFiles,
-    scrollToBottom,
-  ]);
+  }, [newMessage, canSend, selectedConversation, friend, sendPendingAttachments, scrollToBottom]);
 
   return (
     <div ref={footerRef} id="conversation-footer" className="relative flex flex-col border-t border-gray-200 bg-white">
@@ -512,7 +440,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
             <button
               type="button"
               onClick={() => {
-                setPickerOpen(false);
+                closePicker();
                 startRecording();
               }}
               className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
@@ -547,7 +475,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 }`}
               />
               <span className="text-[12px] sm:text-[13px] font-semibold text-gray-800 tabular-nums min-w-30 sm:min-w-34">
-                {formatRecordingTime(recordingSeconds)}
+                {formatDuration(recordingSeconds)}
               </span>
             </div>
 
@@ -644,13 +572,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
           {/* Bảng chọn Emoji & Sticker (Popover nổi trên PC, khay dưới gọn trên Mobile) */}
           <EmojiStickerPicker
-            open={pickerOpen}
-            activeTab={pickerTab}
-            onTabChange={setPickerTab}
             onSelectEmoji={handleSelectEmoji}
             onSelectSticker={handleSelectSticker}
-            onClose={() => setPickerOpen(false)}
-            anchorAlign={pickerAnchor}
           />
 
           {/* Khay xem trước nằm DƯỚI ô nhập tin nhắn — đường nét đậm rõ kiểu Zalo */}
@@ -662,7 +585,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 </span>
                 <button
                   type="button"
-                  onClick={onClearPendingFiles}
+                  onClick={clearPendingFiles}
                   className="text-[12px] font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
                 >
                   Xoá tất cả
@@ -717,7 +640,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                       {/* Nút thùng rác: trên PC chỉ hiện khi hover vào ô (trên mobile luôn hiện để chạm được) */}
                       <button
                         type="button"
-                        onClick={() => onRemovePendingFile(item.id)}
+                        onClick={() => removePendingFile(item.id)}
                         className="absolute top-4 right-4 w-26 h-26 rounded-md bg-white hover:bg-gray-100 text-gray-700 hover:text-gray-900 border border-gray-300 shadow-xs flex items-center justify-center cursor-pointer transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                         title="Xóa"
                       >

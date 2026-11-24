@@ -13,8 +13,6 @@ import type {
 import type { MessageInterface } from '@/interfaces/message.interface';
 import UserService, { type UserSearchItem } from '@/services/user.service';
 import MessageService from '@/services/message.service';
-import E2EEService from '@/services/e2ee.service';
-import database from '@/database/index.database';
 import { removeAccents, HighlightText } from '@/helpers/text.helper';
 import TimeHelper from '@/helpers/time.helper';
 import SearchResultSkeleton from './search-result-skeleton.component';
@@ -100,98 +98,30 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
     }
 
     setSearching(true);
+    let cancelled = false;
 
     const handler = setTimeout(async () => {
       try {
-        const response = await UserService.searchUsers(searchQuery);
-        if (response.success) {
-          setSearchUsers(response.data);
+        const [userResponse, finalMessages] = await Promise.all([
+          UserService.searchUsers(searchQuery),
+          MessageService.searchDecryptedMessages(searchQuery),
+        ]);
+        if (cancelled) return;
+        if (userResponse.success) {
+          setSearchUsers(userResponse.data);
         }
-
-        // Đảm bảo E2EE đã khởi tạo trước khi giải mã tin nhắn để tìm kiếm
-        const currentUser = useAuthenticationStore.getState().user;
-        if (!E2EEService.isInitialized() && currentUser) {
-          await E2EEService.initialize(
-            currentUser._id,
-            currentUser.email,
-            currentUser.displayName,
-          ).catch(() => {});
-        }
-
-        const query = removeAccents(searchQuery.trim()).toLowerCase();
-        const allLocalMessages = await database.messages.toArray();
-        const decryptedLocalUpdates: MessageInterface[] = [];
-        const localMessages: MessageInterface[] = [];
-
-        // 1. Giải mã mọi tin nhắn còn ở dạng PGP trong IndexedDB rồi mới khớp từ khóa
-        for (const msg of allLocalMessages) {
-          const { searchableText, wasCiphertext } = await E2EEService.decryptForSearch(msg.content);
-          if (searchableText === null) continue;
-
-          const resolvedMsg = wasCiphertext
-            ? { ...msg, content: searchableText, isEncrypted: false }
-            : msg;
-
-          if (wasCiphertext) {
-            decryptedLocalUpdates.push(resolvedMsg);
-          }
-
-          if (removeAccents(searchableText).toLowerCase().includes(query)) {
-            localMessages.push(resolvedMsg);
-          }
-        }
-
-        if (decryptedLocalUpdates.length > 0) {
-          await database.messages.bulkPut(decryptedLocalUpdates);
-        }
-
-        let finalMessages = localMessages;
-
-        // 2. Fallback server API: chỉ giữ lại các tin SAU KHI GIẢI MÃ thực sự khớp từ khóa
-        if (localMessages.length === 0) {
-          const apiResponse = await MessageService.searchMessages(searchQuery.trim());
-          if (apiResponse.success) {
-            const apiMessages: MessageInterface[] = apiResponse.data;
-            const decryptedApiMatches: MessageInterface[] = [];
-            const toCache: MessageInterface[] = [];
-
-            for (const m of apiMessages) {
-              const { searchableText } = await E2EEService.decryptForSearch(m.content);
-              if (searchableText === null) continue;
-
-              const normalizedMsg: MessageInterface = {
-                ...m,
-                content: searchableText,
-                type: m.type || 'text',
-                isEncrypted: false,
-              };
-              toCache.push(normalizedMsg);
-
-              if (removeAccents(searchableText).toLowerCase().includes(query)) {
-                decryptedApiMatches.push(normalizedMsg);
-              }
-            }
-
-            if (toCache.length > 0) {
-              await database.messages.bulkPut(toCache);
-            }
-            finalMessages = decryptedApiMatches;
-          }
-        }
-
-        finalMessages.sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-
         setSearchMessages(finalMessages);
       } catch (error) {
         console.error('Lỗi tìm kiếm:', error);
       } finally {
-        setSearching(false);
+        if (!cancelled) setSearching(false);
       }
     }, 400);
 
-    return () => clearTimeout(handler);
+    return () => {
+      cancelled = true;
+      clearTimeout(handler);
+    };
   }, [searchQuery]);
 
   const isSearching = searchQuery.trim() !== '';

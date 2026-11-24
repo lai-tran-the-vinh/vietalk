@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, useCallback, memo } from 'react';
-import { Flex, Typography, Input, Image } from 'antd';
+import { Flex, Typography, Input, Image, type InputRef } from 'antd';
 import { Search, X, ChevronUp, ChevronDown } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
+import type { MessageInterface } from '@/interfaces/message.interface';
 import TimeHelper from '@/helpers/time.helper';
-import { removeAccents, HighlightText } from '@/helpers/text.helper';
-import database from '@/database/index.database';
+import { HighlightText } from '@/helpers/text.helper';
 import MessageService from '@/services/message.service';
-import E2EEService from '@/services/e2ee.service';
 import Avatar from 'react-avatar';
 import SearchResultSkeleton from './search-result-skeleton.component';
 
@@ -20,10 +19,10 @@ const ChatSearchPanel = () => {
   const user = useAuthenticationStore((s) => s.user);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<MessageInterface[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchIndex, setSearchIndex] = useState(-1); // -1 = chưa chọn gì
-  const searchInputRef = useRef<any>(null);
+  const searchInputRef = useRef<InputRef>(null);
 
   // Reset khi đổi conversation hoặc đóng panel
   useEffect(() => {
@@ -50,94 +49,25 @@ const ChatSearchPanel = () => {
 
     // Hiện spinner ngay khi user gõ, không đợi debounce
     setSearchLoading(true);
+    let cancelled = false;
 
     const timer = setTimeout(async () => {
       try {
-        const convId = selectedConversation._id;
-        const normalizedKeyword = removeAccents(searchQuery.trim()).toLowerCase();
-
-        const currentUser = useAuthenticationStore.getState().user;
-        if (!E2EEService.isInitialized() && currentUser) {
-          await E2EEService.initialize(
-            currentUser._id,
-            currentUser.email,
-            currentUser.displayName,
-          ).catch(() => {});
-        }
-
-        // 1. Tìm trong local DB trước (giải mã mọi tin còn là PGP trước khi khớp)
-        const all = await database.messages.where('conversationId').equals(convId).toArray();
-        const decryptedUpdates: any[] = [];
-        let matched: any[] = [];
-
-        for (const m of all) {
-          const { searchableText, wasCiphertext } = await E2EEService.decryptForSearch(m.content);
-          if (searchableText === null) continue;
-
-          const resolved = wasCiphertext
-            ? { ...m, content: searchableText, isEncrypted: false }
-            : m;
-          if (wasCiphertext) decryptedUpdates.push(resolved);
-
-          if (removeAccents(searchableText).toLowerCase().includes(normalizedKeyword)) {
-            matched.push(resolved);
-          }
-        }
-
-        if (decryptedUpdates.length > 0) {
-          await database.messages.bulkPut(decryptedUpdates);
-        }
-
-        matched.sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        const matched = await MessageService.searchDecryptedMessages(
+          searchQuery,
+          selectedConversation._id,
         );
-
-        // 2. Nếu local rỗng → gọi API, giải mã và lọc lại trên chữ thuần
-        if (matched.length === 0) {
-          try {
-            const apiResponse = await MessageService.searchMessages(searchQuery.trim(), convId);
-            if (apiResponse.success && apiResponse.data?.length > 0) {
-              const toCache: any[] = [];
-              const apiMatched: any[] = [];
-
-              for (const m of apiResponse.data) {
-                const { searchableText } = await E2EEService.decryptForSearch(m.content);
-                if (searchableText === null) continue;
-
-                const normalizedMsg = {
-                  ...m,
-                  content: searchableText,
-                  conversationId: m.conversationId || convId,
-                  type: m.type || 'text',
-                  isEncrypted: false,
-                };
-                toCache.push(normalizedMsg);
-
-                if (removeAccents(searchableText).toLowerCase().includes(normalizedKeyword)) {
-                  apiMatched.push(normalizedMsg);
-                }
-              }
-
-              if (toCache.length > 0) {
-                await database.messages.bulkPut(toCache);
-              }
-              matched = apiMatched.sort(
-                (a: any, b: any) =>
-                  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-              );
-            }
-          } catch {
-            // API lỗi không block UX — local result vẫn được dùng
-          }
-        }
-
+        if (cancelled) return;
         setSearchResults(matched);
-        setSearchIndex(-1); // reset về chưa chọn
+        setSearchIndex(-1);
       } finally {
-        setSearchLoading(false);
+        if (!cancelled) setSearchLoading(false);
       }
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [searchQuery, selectedConversation?._id]);
 
   const jumpToResult = useCallback(

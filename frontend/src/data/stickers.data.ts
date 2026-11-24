@@ -1,18 +1,4 @@
-export interface StickerItem {
-  id: string;
-  url: string;
-  fallbackUrl: string;
-  label: string;
-  keywords: string[];
-}
-
-export interface StickerPack {
-  id: string;
-  name: string;
-  iconUrl: string;
-  iconFallbackUrl: string;
-  stickers: StickerItem[];
-}
+import type { StickerItem, StickerPack } from '@/interfaces/sticker.interface';
 
 const notoAnimated = (codepoint: string) =>
   `https://fonts.gstatic.com/s/e/notoemoji/latest/${codepoint}/512.webp`;
@@ -20,7 +6,12 @@ const notoAnimated = (codepoint: string) =>
 const notoStatic = (codepoint: string) =>
   `https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/${codepoint}.svg`;
 
-const makeSticker = (id: string, codepoint: string, label: string, keywords: string[]): StickerItem => ({
+const makeSticker = (
+  id: string,
+  codepoint: string,
+  label: string,
+  keywords: string[],
+): StickerItem => ({
   id,
   url: notoAnimated(codepoint),
   fallbackUrl: notoStatic(codepoint),
@@ -126,66 +117,3 @@ export const STICKER_PACKS: StickerPack[] = [
     ],
   },
 ];
-
-const RECENT_STICKERS_KEY = 'vietalk_recent_stickers';
-const MAX_RECENT_STICKERS = 16;
-
-export const getRecentStickers = (): StickerItem[] => {
-  try {
-    const raw = localStorage.getItem(RECENT_STICKERS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
-export const saveRecentSticker = (sticker: StickerItem): StickerItem[] => {
-  const prev = getRecentStickers().filter((s) => s.url !== sticker.url);
-  const next = [sticker, ...prev].slice(0, MAX_RECENT_STICKERS);
-  try {
-    localStorage.setItem(RECENT_STICKERS_KEY, JSON.stringify(next));
-  } catch {
-    // Bỏ qua nếu localStorage đầy
-  }
-  return next;
-};
-
-export const GIPHY_API_KEY = import.meta.env.VITE_GIPHY_API_KEY as string | undefined;
-
-export const searchGiphyStickers = async (query: string): Promise<StickerItem[]> => {
-  if (!GIPHY_API_KEY) return [];
-  const endpoint = query.trim()
-    ? `https://api.giphy.com/v1/stickers/search?api_key=${encodeURIComponent(GIPHY_API_KEY)}&q=${encodeURIComponent(query.trim())}&limit=24&rating=g`
-    : `https://api.giphy.com/v1/stickers/trending?api_key=${encodeURIComponent(GIPHY_API_KEY)}&limit=24&rating=g`;
-
-  const res = await fetch(endpoint);
-  if (!res.ok) return [];
-  const json = await res.json();
-  const items: Array<{
-    id: string;
-    title?: string;
-    images?: {
-      fixed_width?: { webp?: string; url?: string };
-      fixed_width_small?: { webp?: string; url?: string };
-    };
-  }> = json?.data || [];
-
-  return items
-    .map((item) => {
-      const url =
-        item.images?.fixed_width?.webp ||
-        item.images?.fixed_width?.url ||
-        item.images?.fixed_width_small?.webp ||
-        '';
-      return {
-        id: `giphy-${item.id}`,
-        url,
-        fallbackUrl: item.images?.fixed_width?.url || url,
-        label: item.title || 'Sticker',
-        keywords: [],
-      };
-    })
-    .filter((s) => !!s.url);
-};

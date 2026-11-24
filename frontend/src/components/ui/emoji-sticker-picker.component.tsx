@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import EmojiPicker, { EmojiStyle, Theme, type EmojiClickData } from 'emoji-picker-react';
 import { Input, Spin, Tooltip } from 'antd';
 import {
@@ -7,84 +7,59 @@ import {
   FireOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
-import {
-  GIPHY_API_KEY,
-  getRecentStickers,
-  saveRecentSticker,
-  searchGiphyStickers,
-  STICKER_PACKS,
-  type StickerItem,
-} from '@/data/stickers.data';
+import { STICKER_PACKS } from '@/data/stickers.data';
+import { GIPHY_API_KEY } from '@/services/sticker.service';
+import useStickerStore from '@/stores/sticker.store';
+import type { StickerItem } from '@/interfaces/sticker.interface';
 import { removeAccents } from '@/helpers/text.helper';
 
-export type PickerTab = 'sticker' | 'emoji';
-
 interface EmojiStickerPickerProps {
-  open: boolean;
-  activeTab: PickerTab;
-  onTabChange: (tab: PickerTab) => void;
   onSelectEmoji: (emoji: string) => void;
   onSelectSticker: (sticker: StickerItem) => void;
-  onClose: () => void;
-  anchorAlign?: 'left' | 'right';
 }
 
 const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
-  open,
-  activeTab,
-  onTabChange,
   onSelectEmoji,
   onSelectSticker,
-  onClose,
-  anchorAlign = 'left',
 }) => {
-  const [selectedPackId, setSelectedPackId] = useState<string>(STICKER_PACKS[0].id);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [recentStickers, setRecentStickers] = useState<StickerItem[]>(() => getRecentStickers());
-  const [giphyStickers, setGiphyStickers] = useState<StickerItem[]>([]);
-  const [giphyLoading, setGiphyLoading] = useState(false);
+  const pickerOpen = useStickerStore((s) => s.pickerOpen);
+  const pickerTab = useStickerStore((s) => s.pickerTab);
+  const pickerAnchor = useStickerStore((s) => s.pickerAnchor);
+  const selectedPackId = useStickerStore((s) => s.selectedPackId);
+  const searchQuery = useStickerStore((s) => s.searchQuery);
+  const recentStickers = useStickerStore((s) => s.recentStickers);
+  const giphyStickers = useStickerStore((s) => s.giphyStickers);
+  const giphyLoading = useStickerStore((s) => s.giphyLoading);
+
+  const closePicker = useStickerStore((s) => s.closePicker);
+  const setPickerTab = useStickerStore((s) => s.setPickerTab);
+  const setSelectedPackId = useStickerStore((s) => s.setSelectedPackId);
+  const setSearchQuery = useStickerStore((s) => s.setSearchQuery);
+  const addRecentSticker = useStickerStore((s) => s.addRecentSticker);
+  const fetchGiphyStickers = useStickerStore((s) => s.fetchGiphyStickers);
 
   // Đóng bằng phím Escape
   useEffect(() => {
-    if (!open) return;
+    if (!pickerOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closePicker();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [pickerOpen, closePicker]);
 
-  // Tải lại danh sách gần đây khi mở bảng
+  // Gọi Giphy Stickers API qua store (chỉ khi có VITE_GIPHY_API_KEY)
   useEffect(() => {
-    if (open) {
-      setRecentStickers(getRecentStickers());
-    }
-  }, [open]);
-
-  // Gọi Giphy Stickers API (chỉ khi có VITE_GIPHY_API_KEY)
-  useEffect(() => {
-    if (!open || activeTab !== 'sticker' || !GIPHY_API_KEY) return;
+    if (!pickerOpen || pickerTab !== 'sticker' || !GIPHY_API_KEY) return;
     const shouldFetch = selectedPackId === 'giphy' || searchQuery.trim().length > 0;
     if (!shouldFetch) return;
 
-    let cancelled = false;
-    setGiphyLoading(true);
-    const timer = setTimeout(async () => {
-      try {
-        const results = await searchGiphyStickers(searchQuery);
-        if (!cancelled) setGiphyStickers(results);
-      } catch {
-        if (!cancelled) setGiphyStickers([]);
-      } finally {
-        if (!cancelled) setGiphyLoading(false);
-      }
+    const timer = setTimeout(() => {
+      fetchGiphyStickers(searchQuery);
     }, 350);
 
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [open, activeTab, selectedPackId, searchQuery]);
+    return () => clearTimeout(timer);
+  }, [pickerOpen, pickerTab, selectedPackId, searchQuery, fetchGiphyStickers]);
 
   const displayedStickers = useMemo(() => {
     const normalized = removeAccents(searchQuery.trim().toLowerCase());
@@ -102,18 +77,17 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
     return STICKER_PACKS.find((p) => p.id === selectedPackId)?.stickers || [];
   }, [searchQuery, selectedPackId, recentStickers, giphyStickers]);
 
-  if (!open) return null;
+  if (!pickerOpen) return null;
 
   const handleStickerClick = (sticker: StickerItem) => {
-    const updatedRecent = saveRecentSticker(sticker);
-    setRecentStickers(updatedRecent);
+    addRecentSticker(sticker);
     onSelectSticker(sticker);
   };
 
   return (
     <div
       className={`w-full h-310 border-t border-gray-200 bg-white flex flex-col overflow-hidden select-none animate-in fade-in duration-150 md:absolute md:bottom-[calc(100%+8px)] md:w-360 md:h-420 md:rounded-xl md:border md:border-gray-200 md:shadow-[0_8px_28px_rgba(0,0,0,0.12)] md:z-50 ${
-        anchorAlign === 'right' ? 'md:right-10' : 'md:left-10'
+        pickerAnchor === 'right' ? 'md:right-10' : 'md:left-10'
       }`}
     >
       {/* Header 2 tab STICKER | EMOJI */}
@@ -128,9 +102,9 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
             <button
               key={tab.key}
               type="button"
-              onClick={() => onTabChange(tab.key)}
+              onClick={() => setPickerTab(tab.key)}
               className={`h-full px-4 text-[12px] font-semibold tracking-wide border-b-2 transition-colors cursor-pointer ${
-                activeTab === tab.key
+                pickerTab === tab.key
                   ? 'border-primary text-primary'
                   : 'border-transparent text-gray-500 hover:text-gray-800'
               }`}
@@ -142,7 +116,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={closePicker}
           className="w-28 h-28 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors"
           title="Đóng"
         >
@@ -151,7 +125,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
       </div>
 
       {/* Nội dung Tab STICKER */}
-      {activeTab === 'sticker' ? (
+      {pickerTab === 'sticker' ? (
         <div className="flex-1 flex flex-col min-h-0">
           {/* Ô tìm kiếm sticker */}
           <div className="px-10 py-8 border-b border-gray-100 shrink-0">
@@ -210,10 +184,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
             <Tooltip title="Dùng gần đây">
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedPackId('recent');
-                }}
+                onClick={() => setSelectedPackId('recent')}
                 className={`w-34 h-34 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                   !searchQuery.trim() && selectedPackId === 'recent'
                     ? 'bg-primary/15 text-primary'
@@ -230,10 +201,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
                 <Tooltip key={pack.id} title={pack.name}>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setSelectedPackId(pack.id);
-                    }}
+                    onClick={() => setSelectedPackId(pack.id)}
                     className={`w-34 h-34 p-5 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                       isActive ? 'bg-primary/15' : 'hover:bg-gray-200/70'
                     }`}
@@ -258,10 +226,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
               <Tooltip title="Khám phá Giphy">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedPackId('giphy');
-                  }}
+                  onClick={() => setSelectedPackId('giphy')}
                   className={`w-34 h-34 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                     !searchQuery.trim() && selectedPackId === 'giphy'
                       ? 'bg-primary/15 text-primary'

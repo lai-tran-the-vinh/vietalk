@@ -1,5 +1,12 @@
 import type { MessageType } from '../types/message.type';
 
+export interface PendingAttachment {
+  id: string;
+  file: File;
+  type: 'image' | 'video' | 'file';
+  previewUrl?: string;
+}
+
 export interface SendMediaOptions {
   file: File;
   type: MessageType;
@@ -25,10 +32,20 @@ export interface ChatStoreInterface {
   targetMessageId: string | null;
   searchOpen: boolean;
   infoOpen: boolean;
+  pendingAttachments: PendingAttachment[];
 
   clearState: () => void;
   setSearchOpen: (open: boolean) => void;
   setInfoOpen: (open: boolean) => void;
+  addPendingFiles: (files: File[], forcedType?: 'image' | 'video' | 'file') => void;
+  removePendingFile: (id: string) => void;
+  clearPendingFiles: () => void;
+  quickSendDroppedFiles: (files: File[], conversationId: string, recipientId: string) => void;
+  sendPendingAttachments: (
+    conversationId: string,
+    recipientId: string,
+    text: string,
+  ) => Promise<void>;
   setTargetMessageId: (id: string | null) => void;
   loadToMessage: (conversationId: string, messageId: string) => Promise<void>;
   setMessages: (messages: any[]) => void;

@@ -6,16 +6,45 @@ import type {
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
 import useAuthenticationStore from './authentication.store';
+import useMessageStore from './message.store';
 import database from '@/database/index.database';
 import type { MessageInterface } from '@/interfaces/message.interface';
-import type { ChatStoreInterface } from '@/interfaces/chat.interface';
+import type { ChatStoreInterface, PendingAttachment } from '@/interfaces/chat.interface';
 import {
   compressImage,
   getVideoDuration,
   getAudioDuration,
   cacheMediaBlob,
+  classifyUploadFile,
+  MAX_ATTACHMENTS,
+  MAX_FILE_SIZE,
+  UPLOAD_URL,
 } from '@/helpers/media.utils';
 import E2EEService from '@/services/e2ee.service';
+
+const validateUploadFiles = (files: File[]): File[] => {
+  const valid: File[] = [];
+  const oversizedNames: string[] = [];
+  for (const file of files) {
+    if (file.size > MAX_FILE_SIZE) {
+      oversizedNames.push(file.name);
+    } else {
+      valid.push(file);
+    }
+  }
+  if (oversizedNames.length > 0) {
+    useMessageStore
+      .getState()
+      .error(`Tập tin vượt quá giới hạn 50MB: ${oversizedNames.slice(0, 2).join(', ')}`);
+  }
+  return valid;
+};
+
+const revokeAttachmentUrls = (items: PendingAttachment[]) => {
+  items.forEach((item) => {
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+  });
+};
 
 const decryptMessageIfNeeded = async (msg: any): Promise<any> => {
   if (
@@ -53,8 +82,11 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   syncing: false,
   searchOpen: false,
   infoOpen: false,
+  pendingAttachments: [],
 
   setSelectedConversation: async (conversation: ConversationInterface) => {
+    get().clearPendingFiles();
+
     if (!conversation) {
       set({
         selectedConversation: null,
@@ -218,6 +250,111 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       infoOpen: open,
       searchOpen: open ? false : state.searchOpen,
     }));
+  },
+
+  addPendingFiles: (files: File[], forcedType?: 'image' | 'video' | 'file') => {
+    const valid = validateUploadFiles(files);
+    if (valid.length === 0) return;
+
+    set((state) => {
+      const remaining = MAX_ATTACHMENTS - state.pendingAttachments.length;
+      if (remaining <= 0) {
+        useMessageStore
+          .getState()
+          .warning(`Tối đa ${MAX_ATTACHMENTS} tập tin trong một lần gửi.`);
+        return state;
+      }
+      const accepted = valid.slice(0, remaining);
+      if (valid.length > remaining) {
+        useMessageStore
+          .getState()
+          .warning(`Chỉ thêm được tối đa ${MAX_ATTACHMENTS} tập tin mỗi lần gửi.`);
+      }
+      const nextItems: PendingAttachment[] = accepted.map((file) => {
+        const type = forcedType || classifyUploadFile(file);
+        return {
+          id: crypto.randomUUID(),
+          file,
+          type,
+          previewUrl: type === 'image' || type === 'video' ? URL.createObjectURL(file) : undefined,
+        };
+      });
+      return { pendingAttachments: [...state.pendingAttachments, ...nextItems] };
+    });
+  },
+
+  removePendingFile: (id: string) => {
+    set((state) => {
+      const target = state.pendingAttachments.find((item) => item.id === id);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return { pendingAttachments: state.pendingAttachments.filter((item) => item.id !== id) };
+    });
+  },
+
+  clearPendingFiles: () => {
+    const current = get().pendingAttachments;
+    if (current.length === 0) return;
+    revokeAttachmentUrls(current);
+    set({ pendingAttachments: [] });
+  },
+
+  quickSendDroppedFiles: (files: File[], conversationId: string, recipientId: string) => {
+    const valid = validateUploadFiles(files);
+    if (valid.length === 0) return;
+
+    const toSend = valid.slice(0, MAX_ATTACHMENTS);
+    if (valid.length > MAX_ATTACHMENTS) {
+      useMessageStore
+        .getState()
+        .warning(`Chỉ gửi nhanh tối đa ${MAX_ATTACHMENTS} tập tin cùng lúc.`);
+    }
+
+    for (const file of toSend) {
+      get().handleSendMedia({
+        file,
+        type: classifyUploadFile(file),
+        uploadUrl: UPLOAD_URL,
+        conversationId,
+        recipientId,
+      });
+    }
+  },
+
+  sendPendingAttachments: async (conversationId: string, recipientId: string, rawText: string) => {
+    const text = rawText.trim();
+    const attachmentsToSend = [...get().pendingAttachments];
+    if (!text && attachmentsToSend.length === 0) return;
+
+    if (attachmentsToSend.length > 0) {
+      get().clearPendingFiles();
+    }
+
+    if (attachmentsToSend.length === 1 && attachmentsToSend[0].type !== 'file') {
+      const item = attachmentsToSend[0];
+      await get().handleSendMedia({
+        file: item.file,
+        type: item.type,
+        uploadUrl: UPLOAD_URL,
+        conversationId,
+        recipientId,
+        caption: text || undefined,
+      });
+    } else if (attachmentsToSend.length > 0) {
+      for (const item of attachmentsToSend) {
+        await get().handleSendMedia({
+          file: item.file,
+          type: item.type,
+          uploadUrl: UPLOAD_URL,
+          conversationId,
+          recipientId,
+        });
+      }
+      if (text) {
+        await get().handleSendDirectMessage(recipientId, text, conversationId);
+      }
+    } else if (text) {
+      await get().handleSendDirectMessage(recipientId, text, conversationId);
+    }
   },
 
   getAllConversations: async (force = false) => {
@@ -468,7 +605,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     set((state) => ({
       messages: [...state.messages, tempMessage],
       conversations: state.conversations
-        .map((conv: any) =>
+        .map((conv: ConversationInterface) =>
           conv._id === conversationId
             ? {
                 ...conv,
@@ -478,7 +615,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             : conv,
         )
         .sort(
-          (a: any, b: any) =>
+          (a: ConversationInterface, b: ConversationInterface) =>
             new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
         ),
     }));
@@ -551,7 +688,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     set((state) => ({
       messages: [...state.messages, tempMessage],
       conversations: state.conversations
-        .map((conv: any) =>
+        .map((conv: ConversationInterface) =>
           conv._id === conversationId
             ? {
                 ...conv,
@@ -561,7 +698,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             : conv,
         )
         .sort(
-          (a: any, b: any) =>
+          (a: ConversationInterface, b: ConversationInterface) =>
             new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
         ),
     }));
@@ -999,6 +1136,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   },
 
   clearState: () => {
+    get().clearPendingFiles();
     set({
       hasMore: true,
       loading: false,
@@ -1009,6 +1147,9 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       nextCursor: null,
       selectedConversation: null,
       isInitialized: false,
+      searchOpen: false,
+      infoOpen: false,
+      pendingAttachments: [],
     });
   },
 }));

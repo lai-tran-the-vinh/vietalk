@@ -18,26 +18,17 @@ import Avatar from 'react-avatar';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useFriendStore from '@/stores/friend.store';
-import useMessageStore from '@/stores/message.store';
-import FriendService from '@/services/friend.service';
-import database from '@/database/index.database';
+import MessageService from '@/services/message.service';
 import type {
   ConversationInterface,
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
 import type { MessageInterface } from '@/interfaces/message.interface';
-import { formatDuration } from '@/helpers/media.utils';
+import { formatDuration, formatFileSize } from '@/helpers/media.utils';
 import CreateGroupModal from './create-group-modal.component';
 import { CustomVideoPlayer } from './media-message.component';
 
 type ArchiveTab = 'media' | 'files';
-
-const formatFileSize = (bytes?: number): string => {
-  if (!bytes || bytes <= 0) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
 
 const formatShortDate = (date?: Date | string | number): string => {
   if (!date) return '';
@@ -66,8 +57,8 @@ const ChatInfoPanel = () => {
   const sentRequests = useFriendStore((s) => s.sentRequests);
   const receivedRequests = useFriendStore((s) => s.receivedRequests);
   const removeFriend = useFriendStore((s) => s.removeFriend);
-  const fetchFriendData = useFriendStore((s) => s.fetchData);
-  const [sendingFriendReq, setSendingFriendReq] = useState(false);
+  const sendRequest = useFriendStore((s) => s.sendRequest);
+  const actionLoadingId = useFriendStore((s) => s.actionLoadingId);
 
   const [localMessages, setLocalMessages] = useState<MessageInterface[]>([]);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
@@ -90,10 +81,7 @@ const ChatInfoPanel = () => {
     if (!infoOpen || !selectedConversation?._id) return;
     let cancelled = false;
 
-    database.messages
-      .where('conversationId')
-      .equals(selectedConversation._id)
-      .toArray()
+    MessageService.getConversationLocalMessages(selectedConversation._id)
       .then((msgs) => {
         if (!cancelled) setLocalMessages(msgs);
       })
@@ -192,20 +180,6 @@ const ChatInfoPanel = () => {
         await removeFriend(friend._id);
       },
     });
-  };
-
-  const handleAddFriendBack = async () => {
-    if (!friend?._id || sendingFriendReq) return;
-    try {
-      setSendingFriendReq(true);
-      await FriendService.sendFriendRequest({ to: friend._id });
-      useMessageStore.getState().success('Đã gửi lời mời kết bạn.');
-      await fetchFriendData({ silent: true });
-    } catch {
-      useMessageStore.getState().error('Không thể gửi lời mời kết bạn.');
-    } finally {
-      setSendingFriendReq(false);
-    }
   };
 
   const confirmDeleteConversation = () => {
@@ -666,12 +640,12 @@ const ChatInfoPanel = () => {
               ) : !hasReceivedRequest ? (
                 <button
                   type="button"
-                  disabled={sendingFriendReq}
-                  onClick={handleAddFriendBack}
+                  disabled={actionLoadingId === friend._id}
+                  onClick={() => sendRequest(friend._id)}
                   className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-primary hover:bg-primary/8 transition-colors cursor-pointer disabled:opacity-50 text-[14px] font-medium"
                 >
                   <UserAddOutlined style={{ fontSize: 16 }} />
-                  <span>{sendingFriendReq ? 'Đang gửi lời mời...' : 'Kết bạn'}</span>
+                  <span>{actionLoadingId === friend._id ? 'Đang gửi lời mời...' : 'Kết bạn'}</span>
                 </button>
               ) : null
             )}

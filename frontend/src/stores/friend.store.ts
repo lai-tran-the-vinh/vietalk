@@ -25,6 +25,7 @@ interface FriendStoreInterface {
   // Actions
   fetchData: (options?: { silent?: boolean }) => Promise<void>;
   loadFromLocal: () => Promise<void>;
+  sendRequest: (to: string, message?: string) => Promise<boolean>;
   removeFriend: (userId: string) => Promise<void>;
   cancelRequest: (requestId: string) => Promise<void>;
   acceptRequest: (requestId: string) => Promise<void>;
@@ -113,6 +114,23 @@ const useFriendStore = create<FriendStoreInterface>((set, get) => ({
       console.error('Lỗi khi lấy dữ liệu:', error);
       set({ loading: false });
       throw error;
+    }
+  },
+
+  sendRequest: async (to: string, note?: string) => {
+    const message = useMessageStore.getState();
+    try {
+      set({ actionLoadingId: to });
+      await FriendService.sendFriendRequest({ to, message: note });
+      message.success('Đã gửi lời mời kết bạn.');
+      await get().fetchData({ silent: true });
+      return true;
+    } catch (error) {
+      console.error('Lỗi khi gửi lời mời kết bạn:', error);
+      message.error('Không thể gửi lời mời kết bạn.');
+      return false;
+    } finally {
+      set({ actionLoadingId: null });
     }
   },
 
