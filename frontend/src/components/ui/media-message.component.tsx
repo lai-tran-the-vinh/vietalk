@@ -1,7 +1,6 @@
 import { Image, Tooltip } from 'antd';
-import { DownloadOutlined } from '@ant-design/icons';
 import { createPortal } from 'react-dom';
-import { formatDuration } from '@/helpers/media.utils';
+import { formatDuration, formatFileSize } from '@/helpers/media.utils';
 import type { MessageInterface } from '@/interfaces/message.interface';
 import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
@@ -832,11 +831,7 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
 
         {/* Thời lượng & nút tốc độ phát */}
         <div className="flex items-center justify-between gap-8">
-          <span
-            className={`text-[11px] font-medium tabular-nums leading-none ${
-              isMe ? 'text-[#526B67]' : 'text-gray-500'
-            }`}
-          >
+          <span className="text-[11px] font-medium tabular-nums leading-none text-[#6B7280]">
             {isCompressing
               ? 'Đang xử lý...'
               : isUploading
@@ -852,7 +847,7 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
               onClick={cycleSpeed}
               className={`px-7 py-2 rounded-full text-[10px] font-semibold tabular-nums leading-none transition-colors cursor-pointer ${
                 isMe
-                  ? 'bg-white/80 hover:bg-white text-primary border border-primary/15'
+                  ? 'bg-white hover:bg-[#F3F6F6] text-primary border border-[#CFE4DF]'
                   : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
               }`}
               title="Đổi tốc độ phát"
@@ -864,13 +859,6 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
       </div>
     </div>
   );
-};
-
-const formatBytes = (bytes?: number): string => {
-  if (!bytes || bytes <= 0) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
 const FileMessage = ({ message, isMe }: MediaMessageProps) => {
@@ -887,52 +875,48 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
 
   const downloadUrl = message.fileUrl || blobUrl || undefined;
   const isUploading = message.status === 'uploading' || message.status === 'compressing';
-  const sizeText = formatBytes(message.fileSize);
+  const sizeText = formatFileSize(message.fileSize);
 
   return (
     <div
-      className={`flex flex-col gap-8 w-full min-w-210 sm:w-310 md:w-350 max-w-full py-2 select-none ${isMe ? 'ml-auto' : 'mr-auto'}`}
+      className={`flex flex-col gap-6 w-full min-w-220 sm:w-290 max-w-full select-none ${isMe ? 'ml-auto' : 'mr-auto'}`}
     >
       <div className="flex items-center gap-12">
         {/* Icon tài liệu góc gập đậm màu chuẩn Zalo */}
-        <FileTypeIcon fileName={message.fileName} size={42} />
+        <FileTypeIcon fileName={message.fileName} size={44} />
 
-        {/* Tên file + dung lượng */}
-        <div className="flex-1 min-w-0">
+        {/* Tên file phía trên, dung lượng + nút tải nhỏ gọn căn đáy bên dưới kiểu Zalo */}
+        <div className="flex-1 min-w-0 flex flex-col justify-between self-stretch py-1">
           <div
-            className="text-[13.5px] sm:text-[14px] font-semibold text-[#1F2E35] truncate leading-snug"
+            className="text-[13.5px] sm:text-[14px] font-semibold text-[#111827] truncate leading-snug"
             title={message.fileName}
           >
             {message.fileName || 'Tập tin đính kèm'}
           </div>
-          <div
-            className={`text-[12px] tabular-nums leading-none mt-5 ${
-              isMe ? 'text-[#526B67]' : 'text-gray-500'
-            }`}
-          >
-            {isUploading ? `Đang tải lên ${message.uploadProgress ?? 0}%` : sizeText || 'Tập tin'}
+
+          <div className="flex items-end justify-between gap-12 mt-4">
+            <span className="text-[12px] tabular-nums leading-none pb-2 text-[#6B7280]">
+              {isUploading
+                ? `Đang tải lên ${message.uploadProgress ?? 0}%`
+                : sizeText || 'Tập tin'}
+            </span>
+
+            {downloadUrl && !isUploading && (
+              <Tooltip title="Tải về máy" mouseEnterDelay={0.35}>
+                <a
+                  href={downloadUrl}
+                  download={message.fileName || true}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-26 h-26 sm:w-24 sm:h-24 rounded-[4px] flex items-center justify-center shrink-0 transition-colors bg-white! hover:bg-[#F3F4F6]! text-[#4B5563]! hover:text-[#111827]! border! border-[#D1D5DB]!"
+                >
+                  <Download size={14} strokeWidth={1.85} />
+                </a>
+              </Tooltip>
+            )}
           </div>
         </div>
-
-        {/* Nút tải xuống căn giữa dọc, tối giản & tinh tế */}
-        {downloadUrl && !isUploading && (
-          <Tooltip title="Tải xuống">
-            <a
-              href={downloadUrl}
-              download={message.fileName || true}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className={`w-32 h-32 rounded-lg flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-                isMe
-                  ? 'bg-white/80! hover:bg-white! text-[#2F4844]! hover:text-primary! border! border-[#A7D5CB]!'
-                  : 'bg-white! hover:bg-gray-100! text-gray-600! hover:text-primary! border! border-gray-300!'
-              }`}
-            >
-              <DownloadOutlined style={{ fontSize: 16 }} />
-            </a>
-          </Tooltip>
-        )}
       </div>
 
       {isUploading && (

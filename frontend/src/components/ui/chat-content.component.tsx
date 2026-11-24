@@ -356,7 +356,7 @@ const ChatContent = () => {
             key={selectedConversation._id}
             ref={chatContainerRef}
             id="conversation-body"
-            className="flex-1 overflow-y-scroll custom-scrollbar mt-64 bg-gray-100 p-10 flex flex-col-reverse relative"
+            className="flex-1 overflow-y-scroll custom-scrollbar mt-64 bg-[#EBEDF0] p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
 
@@ -415,13 +415,13 @@ const ChatContent = () => {
                           isFrameless
                             ? 'bg-transparent! border-none! shadow-none!'
                             : useSoftPrimaryBubble
-                              ? 'bg-[#CBECE5]! border! border-[#B2DFD5]! shadow-[0_1px_2px_rgba(0,0,0,0.08)]!'
+                              ? 'bg-[#E3F5F2]! border! border-[#CFE8E3]/70! shadow-[0_1px_2px_rgba(0,0,0,0.07)]!'
                               : `bg-white! ${
                                   !isMediaNoText
-                                    ? 'border! border-gray-200! shadow-[0_1px_2px_rgba(0,0,0,0.05)]!'
+                                    ? 'border! border-black/[0.04]! shadow-[0_1px_2px_rgba(0,0,0,0.06)]!'
                                     : 'border! border-gray-300!'
                                 }`
-                        } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia ? 'p-0!' : isFileBubble ? 'px-14! py-12!' : 'p-10!'}`}
+                        } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia ? 'p-0!' : isFileBubble ? 'px-12! pt-10! pb-8!' : 'p-10!'}`}
                       >
                         {selectedConversation.type === 'group' && !isMe && showAvatar && (
                           <Typography.Text
@@ -436,7 +436,7 @@ const ChatContent = () => {
                             className={
                               isBigEmoji
                                 ? 'text-[38px]! leading-tight! select-text!'
-                                : 'text-[#1F2E35]! text-[15px]! font-normal! leading-relaxed!'
+                                : 'text-[#111827]! text-[15px]! font-normal! leading-relaxed!'
                             }
                           >
                             {message.content}
@@ -444,7 +444,7 @@ const ChatContent = () => {
                         ) : messageType === 'call' ? (
                           <Flex align="center" gap={8} className="py-2!">
                             <div
-                              className={`p-8! rounded-full! ${isMe ? 'bg-white/80!' : 'bg-gray-100!'}`}
+                              className={`p-8! rounded-full! ${isMe ? 'bg-white/90!' : 'bg-gray-100!'}`}
                             >
                               {message.content?.includes('video') ? (
                                 <VideoIcon size={18} className="text-primary!" />
@@ -455,12 +455,10 @@ const ChatContent = () => {
                               )}
                             </div>
                             <Flex vertical>
-                              <Typography.Text className="font-medium! text-[#1F2E35]!">
+                              <Typography.Text className="font-medium! text-[#111827]!">
                                 {message.content}
                               </Typography.Text>
-                              <Typography.Text
-                                className={`text-[11px]! ${isMe ? 'text-[#526B67]!' : 'text-gray-500!'}`}
-                              >
+                              <Typography.Text className="text-[11px]! text-[#6B7280]!">
                                 {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
                               </Typography.Text>
                             </Flex>
@@ -471,7 +469,7 @@ const ChatContent = () => {
 
                         {messageType !== 'text' && messageType !== 'call' && message.content && (
                           <Typography.Text
-                            className={`text-[#1F2E35]! text-[15px]! font-normal! ${isMedia ? 'px-10! pt-6!' : 'mt-6!'}`}
+                            className={`text-[#111827]! text-[15px]! font-normal! ${isMedia ? 'px-10! pt-6!' : 'mt-6!'}`}
                           >
                             {message.content}
                           </Typography.Text>
@@ -479,7 +477,7 @@ const ChatContent = () => {
 
                         {!isMediaNoText && !isFrameless && (
                           <Typography.Text
-                            className={`text-[11.5px]! ${useSoftPrimaryBubble ? 'text-[#526B67]!' : 'text-gray-500!'} mr-auto! ${isMedia ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
+                            className={`text-[11.5px]! text-[#6B7280]! mr-auto! ${isMedia ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
                           >
                             {time}
                           </Typography.Text>
@@ -509,7 +507,7 @@ const ChatContent = () => {
                       {isMe &&
                         message == messages[messages.length - 1] &&
                         message.status !== 'seen' && (
-                          <Typography.Text className="text-xs! mt-6! bg-gray-200! rounded-full! px-8! py-2! ml-auto!">
+                          <Typography.Text className="text-[11px]! text-[#525E6C]! mt-5! bg-[#D8DDE3]! rounded-full! px-8! py-2! ml-auto!">
                             {message.status === 'compressing' && 'Đang tối ưu'}
                             {message.status === 'uploading' &&
                               `Đang tải lên ${message.uploadProgress ?? 0}%`}
@@ -556,7 +554,7 @@ const ChatContent = () => {
             )}
             <div ref={cursorRef} className="w-full h-10 border-transparent shrink-0"></div>
             {messagesLoading && messages.length === 0 && (
-              <div className="absolute inset-0 flex flex-col w-full h-full justify-center items-center bg-gray-100 z-10">
+              <div className="absolute inset-0 flex flex-col w-full h-full justify-center items-center bg-[#EBEDF0] z-10">
                 <Spin size="large" />
                 <Typography.Text className="text-gray-500! mt-2!">
                   Đang tải tin nhắn
