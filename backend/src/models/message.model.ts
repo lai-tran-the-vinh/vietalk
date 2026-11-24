@@ -16,7 +16,7 @@ const messageSchema = new mongoose.Schema<MessageInterface>(
         },
         type: {
             type: String,
-            enum: ['text', 'image', 'video', 'voice', 'call'],
+            enum: ['text', 'image', 'video', 'voice', 'file', 'call'],
             default: 'text',
         },
         status: {

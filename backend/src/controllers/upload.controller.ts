@@ -28,13 +28,27 @@ class UploadController {
             } else if (type === 'avatar') {
                 resourceType = 'image';
                 folderName = 'vietalk/avatar';
+            } else if (type === 'file') {
+                resourceType = 'raw';
+                folderName = 'vietalk/files';
+            }
+
+            const uploadOptions: Record<string, unknown> = {
+                resource_type: resourceType,
+                folder: folderName,
+            };
+
+            if (resourceType === 'raw') {
+                const originalName = request.file.originalname || `file_${Date.now()}`;
+                const safeName = originalName
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-zA-Z0-9._-]/g, '_');
+                uploadOptions.public_id = `${Date.now()}_${safeName}`;
             }
 
             const uploadStream = cloudinary.uploader.upload_stream(
-                {
-                    resource_type: resourceType,
-                    folder: folderName,
-                },
+                uploadOptions,
                 (error, result) => {
                     if (error) {
                         console.error('Cloudinary upload error:', error);

@@ -1,6 +1,6 @@
 import mongoose, { Document } from 'mongoose';
 
-export type MessageType = 'text' | 'image' | 'video' | 'voice' | 'call';
+export type MessageType = 'text' | 'image' | 'video' | 'voice' | 'file' | 'call';
 
 interface MessageInterface extends Document {
     conversationId: mongoose.Types.ObjectId;

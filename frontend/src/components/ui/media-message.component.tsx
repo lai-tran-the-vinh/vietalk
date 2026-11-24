@@ -1,4 +1,5 @@
-import { Image } from 'antd';
+import { Image, Tooltip } from 'antd';
+import { DownloadOutlined } from '@ant-design/icons';
 import { createPortal } from 'react-dom';
 import { formatDuration } from '@/helpers/media.utils';
 import type { MessageInterface } from '@/interfaces/message.interface';
@@ -15,6 +16,7 @@ import {
   PictureInPicture2,
   Film,
 } from 'lucide-react';
+import FileTypeIcon from './file-type-icon.component';
 
 interface MediaMessageProps {
   message: MessageInterface;
@@ -777,16 +779,12 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
         />
       )}
 
-      {/* Nút Play / Pause tròn rõ nét, độ tương phản cao */}
+      {/* Nút Play / Pause màu primary đậm nổi bật trên cả nền #CBECE5 lẫn nền trắng */}
       <button
         type="button"
         onClick={togglePlay}
         disabled={!src || isCompressing || isUploading}
-        className={`shrink-0 w-34 h-34 sm:w-38 sm:h-38 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          isMe
-            ? 'bg-white text-primary hover:bg-white/90'
-            : 'bg-primary text-white hover:bg-primary/90'
-        }`}
+        className="shrink-0 w-34 h-34 sm:w-38 sm:h-38 rounded-full bg-primary text-white hover:bg-primary/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         title={playing ? 'Tạm dừng' : 'Phát tin nhắn thoại'}
       >
         {isCompressing || isUploading ? (
@@ -814,13 +812,7 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
               <div
                 key={i}
                 className={`flex-1 rounded-full transition-colors duration-100 ${
-                  isActive
-                    ? isMe
-                      ? 'bg-white'
-                      : 'bg-primary'
-                    : isMe
-                      ? 'bg-white/35'
-                      : 'bg-gray-300'
+                  isActive ? 'bg-primary' : isMe ? 'bg-primary/30' : 'bg-gray-300'
                 }`}
                 style={{ height: `${Math.max(4, Math.round(h * 24))}px` }}
               />
@@ -829,13 +821,20 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
         </div>
 
         {/* Tiến trình upload */}
-        {isUploading && <UploadProgressBar progress={message.uploadProgress ?? 0} />}
+        {isUploading && (
+          <div className="w-full h-4 bg-primary/15 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-primary rounded-full transition-all duration-300"
+              style={{ width: `${message.uploadProgress ?? 0}%` }}
+            />
+          </div>
+        )}
 
         {/* Thời lượng & nút tốc độ phát */}
         <div className="flex items-center justify-between gap-8">
           <span
             className={`text-[11px] font-medium tabular-nums leading-none ${
-              isMe ? 'text-white/85' : 'text-gray-500'
+              isMe ? 'text-[#526B67]' : 'text-gray-500'
             }`}
           >
             {isCompressing
@@ -851,10 +850,10 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
             <button
               type="button"
               onClick={cycleSpeed}
-              className={`px-6 py-2 rounded-full text-[10px] font-semibold tabular-nums leading-none transition-colors cursor-pointer ${
+              className={`px-7 py-2 rounded-full text-[10px] font-semibold tabular-nums leading-none transition-colors cursor-pointer ${
                 isMe
-                  ? 'bg-white/20 hover:bg-white/30 text-white'
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+                  ? 'bg-white/80 hover:bg-white text-primary border border-primary/15'
+                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
               }`}
               title="Đổi tốc độ phát"
             >
@@ -863,6 +862,87 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
           )}
         </div>
       </div>
+    </div>
+  );
+};
+
+const formatBytes = (bytes?: number): string => {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const FileMessage = ({ message, isMe }: MediaMessageProps) => {
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!message.fileUrl && message.fileBlob) {
+      const url = URL.createObjectURL(message.fileBlob);
+      setBlobUrl(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setBlobUrl(null);
+  }, [message.fileUrl, message.fileBlob]);
+
+  const downloadUrl = message.fileUrl || blobUrl || undefined;
+  const isUploading = message.status === 'uploading' || message.status === 'compressing';
+  const sizeText = formatBytes(message.fileSize);
+
+  return (
+    <div
+      className={`flex flex-col gap-8 w-full min-w-210 sm:w-310 md:w-350 max-w-full py-2 select-none ${isMe ? 'ml-auto' : 'mr-auto'}`}
+    >
+      <div className="flex items-center gap-12">
+        {/* Icon tài liệu góc gập đậm màu chuẩn Zalo */}
+        <FileTypeIcon fileName={message.fileName} size={42} />
+
+        {/* Tên file + dung lượng */}
+        <div className="flex-1 min-w-0">
+          <div
+            className="text-[13.5px] sm:text-[14px] font-semibold text-[#1F2E35] truncate leading-snug"
+            title={message.fileName}
+          >
+            {message.fileName || 'Tập tin đính kèm'}
+          </div>
+          <div
+            className={`text-[12px] tabular-nums leading-none mt-5 ${
+              isMe ? 'text-[#526B67]' : 'text-gray-500'
+            }`}
+          >
+            {isUploading ? `Đang tải lên ${message.uploadProgress ?? 0}%` : sizeText || 'Tập tin'}
+          </div>
+        </div>
+
+        {/* Nút tải xuống căn giữa dọc, tối giản & tinh tế */}
+        {downloadUrl && !isUploading && (
+          <Tooltip title="Tải xuống">
+            <a
+              href={downloadUrl}
+              download={message.fileName || true}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className={`w-32 h-32 rounded-lg flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                isMe
+                  ? 'bg-white/80! hover:bg-white! text-[#2F4844]! hover:text-primary! border! border-[#A7D5CB]!'
+                  : 'bg-white! hover:bg-gray-100! text-gray-600! hover:text-primary! border! border-gray-300!'
+              }`}
+            >
+              <DownloadOutlined style={{ fontSize: 16 }} />
+            </a>
+          </Tooltip>
+        )}
+      </div>
+
+      {isUploading && (
+        <div className="w-full h-4 bg-gray-200 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-primary rounded-full transition-all duration-300"
+            style={{ width: `${message.uploadProgress ?? 0}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 };
@@ -877,6 +957,7 @@ const MediaMessage = ({ message, isMe }: MediaMessageProps) => {
   if (type === 'image') return <ImageMessage message={message} isMe={isMe} />;
   if (type === 'video') return <VideoMessage message={message} isMe={isMe} />;
   if (type === 'voice') return <VoiceMessage message={message} isMe={isMe} />;
+  if (type === 'file') return <FileMessage message={message} isMe={isMe} />;
 
   // text (default)
   return null;

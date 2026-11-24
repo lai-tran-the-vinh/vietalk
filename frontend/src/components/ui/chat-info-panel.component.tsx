@@ -7,13 +7,13 @@ import {
   CloseOutlined,
   DeleteOutlined,
   DownloadOutlined,
-  FileOutlined,
   SearchOutlined,
   TeamOutlined,
   UserAddOutlined,
   UserDeleteOutlined,
   UsergroupAddOutlined,
 } from '@ant-design/icons';
+import FileTypeIcon from './file-type-icon.component';
 import Avatar from 'react-avatar';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
@@ -280,21 +280,19 @@ const ChatInfoPanel = () => {
       download={item.fileName || true}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-10 py-8 px-8 rounded-lg hover:bg-gray-50 transition-colors group"
+      className="flex items-center gap-10 py-8 px-6 rounded-lg hover:bg-gray-50 transition-colors group"
     >
-      <div className="w-36 h-36 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-        <FileOutlined style={{ fontSize: 18 }} />
-      </div>
+      <FileTypeIcon fileName={item.fileName} size={36} />
       <div className="flex-1 min-w-0">
         <div className="text-[13px] font-medium text-gray-800 truncate">
           {item.fileName || 'Tập tin đính kèm'}
         </div>
         <div className="flex items-center justify-between gap-8 text-[11px] text-gray-400 mt-2">
-          <span>{formatFileSize(item.fileSize)}</span>
+          <span className="tabular-nums">{formatFileSize(item.fileSize)}</span>
           <span className="shrink-0">{formatShortDate(item.createdAt)}</span>
         </div>
       </div>
-      <DownloadOutlined className="text-gray-400 group-hover:text-primary shrink-0 text-sm" />
+      <DownloadOutlined className="text-gray-400! group-hover:text-gray-800! shrink-0 text-sm" />
     </a>
   );
 

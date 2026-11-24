@@ -98,21 +98,23 @@ const Sidebar = ({ className }: SidebarProps) => {
                     }}
                     key={conversation?._id}
                   >
-                    <Avatar
-                      name={displayName}
-                      size="45"
-                      round={true}
-                      maxInitials={2}
-                      src={avatarUrl}
-                      color={isGroup ? 'var(--color-primary)' : undefined}
-                    />
+                    <div className="shrink-0">
+                      <Avatar
+                        name={displayName}
+                        size="45"
+                        round={true}
+                        maxInitials={2}
+                        src={avatarUrl}
+                        color={isGroup ? 'var(--color-primary)' : undefined}
+                      />
+                    </div>
 
-                    <Flex vertical className="ml-10! flex-1!">
-                      <Flex justify="space-between" className="w-full! items-center!">
-                        <Typography.Text className="block! text-[16px]! line-clamp-1">
+                    <Flex vertical className="ml-10! flex-1! min-w-0! overflow-hidden!">
+                      <Flex justify="space-between" className="w-full! items-center! gap-6!">
+                        <Typography.Text className="block! text-[16px]! truncate! flex-1! min-w-0!">
                           {displayName}
                         </Typography.Text>
-                        <Typography.Text className="block! text-[12px]! shrink-0 ml-4! group-hover:hidden!">
+                        <Typography.Text className="block! text-[12px]! text-gray-500! shrink-0! group-hover:hidden!">
                           {TimeHelper.timeAgo(conversation.lastMessageAt)}
                         </Typography.Text>
                         <div
@@ -141,14 +143,16 @@ const Sidebar = ({ className }: SidebarProps) => {
                           </Dropdown>
                         </div>
                       </Flex>
-                      <Flex justify="space-between">
-                        <Typography.Text className="text-gray-500! line-clamp-1">
+                      <Flex justify="space-between" align="center" className="w-full! min-w-0!">
+                        <Typography.Text className="text-gray-500! text-[13.5px]! truncate! block! flex-1! min-w-0!">
                           {(() => {
                             const msg = conversation.lastMessage;
                             if (!msg) return 'Chưa có tin nhắn';
 
                             let prefix = '';
-                            if (isGroup && msg.senderId) {
+                            if (msg.senderId && String(msg.senderId) === String(user?._id)) {
+                              prefix = 'Bạn: ';
+                            } else if (isGroup && msg.senderId) {
                               const sender = conversation.participants.find(
                                 (p) => String(p._id) === String(msg.senderId),
                               );
@@ -158,6 +162,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             if (msg.type === 'image') return `${prefix}Hình ảnh`;
                             if (msg.type === 'video') return `${prefix}Video`;
                             if (msg.type === 'voice') return `${prefix}Tin nhắn thoại`;
+                            if (msg.type === 'file') return `${prefix}Tập tin`;
                             if (msg.content?.includes('-----BEGIN PGP MESSAGE-----'))
                               return `${prefix}🔒 [Tin nhắn được mã hóa]`;
                             return `${prefix}${msg.content || 'Chưa có tin nhắn'}`;

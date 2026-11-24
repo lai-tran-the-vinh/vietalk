@@ -10,6 +10,23 @@ export interface CompressedFile {
   fileSize: number;
 }
 
+export interface PendingAttachment {
+  id: string;
+  file: File;
+  type: 'image' | 'video' | 'file';
+  previewUrl?: string;
+}
+
+export const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL ?? '/api/upload';
+export const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+export const MAX_ATTACHMENTS = 10;
+
+export const classifyUploadFile = (file: File): 'image' | 'video' | 'file' => {
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type.startsWith('video/')) return 'video';
+  return 'file';
+};
+
 // ─── IMAGE ───────────────────────────────────────────────────────────────────
 
 /**

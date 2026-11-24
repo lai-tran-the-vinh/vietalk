@@ -1,29 +1,58 @@
 import React, { useRef, useState, useCallback, useEffect, memo } from 'react';
-import { Flex, Input, Tooltip } from 'antd';
+import { Flex, Input, Tooltip, type InputRef } from 'antd';
 import {
   PictureOutlined,
   PlaySquareOutlined,
+  PaperClipOutlined,
   AudioOutlined,
   SendOutlined,
   DeleteOutlined,
   PauseOutlined,
+  PlusOutlined,
 } from '@ant-design/icons';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useMessageStore from '@/stores/message.store';
 import type { ConversationInterface, ParticipantInterface } from '@/interfaces/conversation.interface';
+import {
+  MAX_ATTACHMENTS,
+  UPLOAD_URL,
+  type PendingAttachment,
+} from '@/helpers/media.utils';
+import FileTypeIcon from './file-type-icon.component';
+
+const formatAttachmentSummary = (items: PendingAttachment[]): string => {
+  const images = items.filter((i) => i.type === 'image').length;
+  const videos = items.filter((i) => i.type === 'video').length;
+  const files = items.filter((i) => i.type === 'file').length;
+  const parts: string[] = [];
+  if (images > 0) parts.push(`${images} ảnh`);
+  if (videos > 0) parts.push(`${videos} video`);
+  if (files > 0) parts.push(`${files} file`);
+  return parts.join(', ');
+};
 
 interface ChatInputProps {
   selectedConversation: ConversationInterface | null;
   scrollToBottom: () => void;
+  pendingAttachments: PendingAttachment[];
+  onAddPendingFiles: (files: File[], forcedType?: 'image' | 'video' | 'file') => void;
+  onRemovePendingFile: (id: string) => void;
+  onClearPendingFiles: () => void;
 }
 
-const UPLOAD_URL = import.meta.env.VITE_UPLOAD_URL ?? '/api/upload';
 const ACCEPT_IMAGE = 'image/jpeg,image/png,image/gif,image/webp,image/bmp';
 const ACCEPT_VIDEO = 'video/mp4,video/webm,video/ogg,video/quicktime';
 const WAVE_BARS = 28;
 
-const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBottom }) => {
+const ChatInput: React.FC<ChatInputProps> = ({
+  selectedConversation,
+  scrollToBottom,
+  pendingAttachments,
+  onAddPendingFiles,
+  onRemovePendingFile,
+  onClearPendingFiles,
+}) => {
   const [newMessage, setNewMessage] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -34,8 +63,10 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
   const handleSendDirectMessage = useChatStore((store) => store.handleSendDirectMessage);
   const handleSendMedia = useChatStore((store) => store.handleSendMedia);
 
+  const textInputRef = useRef<InputRef>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -46,10 +77,19 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
   const analyserRef = useRef<AnalyserNode | null>(null);
   const rafRef = useRef<number | null>(null);
   const isPausedRef = useRef<boolean>(false);
+  const prevAttachmentCountRef = useRef<number>(0);
 
   const friend = selectedConversation?.participants.find(
     (p: ParticipantInterface) => p._id !== user?._id,
   );
+
+  // Tự động focus vào ô nhập khi có file mới vào khay xem trước (để bấm Enter gửi ngay hoặc viết caption)
+  useEffect(() => {
+    if (pendingAttachments.length > prevAttachmentCountRef.current) {
+      textInputRef.current?.focus();
+    }
+    prevAttachmentCountRef.current = pendingAttachments.length;
+  }, [pendingAttachments.length]);
 
   const formatRecordingTime = (s: number) => {
     const m = Math.floor(s / 60);
@@ -88,41 +128,45 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
   }, [cleanupRecordingResources]);
 
   const handleImageSelect = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file || !selectedConversation || !user) return;
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files || []);
       e.target.value = '';
-      const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
-
-      await handleSendMedia({
-        file,
-        type: 'image',
-        uploadUrl: UPLOAD_URL,
-        conversationId: selectedConversation._id,
-        recipientId,
-      });
-      scrollToBottom();
+      if (files.length === 0) return;
+      onAddPendingFiles(files, 'image');
     },
-    [selectedConversation, user, friend, handleSendMedia, scrollToBottom],
+    [onAddPendingFiles],
   );
 
   const handleVideoSelect = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file || !selectedConversation || !user) return;
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files || []);
       e.target.value = '';
-      const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
-
-      await handleSendMedia({
-        file,
-        type: 'video',
-        uploadUrl: UPLOAD_URL,
-        conversationId: selectedConversation._id,
-        recipientId,
-      });
-      scrollToBottom();
+      if (files.length === 0) return;
+      onAddPendingFiles(files, 'video');
     },
-    [selectedConversation, user, friend, handleSendMedia, scrollToBottom],
+    [onAddPendingFiles],
+  );
+
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (files.length === 0) return;
+      onAddPendingFiles(files);
+    },
+    [onAddPendingFiles],
+  );
+
+  // Hỗ trợ dán ảnh chụp màn hình / file bằng Ctrl+V trực tiếp vào khay xem trước
+  const handlePaste = useCallback(
+    (e: React.ClipboardEvent<HTMLInputElement>) => {
+      const clipboardFiles = Array.from(e.clipboardData?.files || []);
+      if (clipboardFiles.length > 0) {
+        e.preventDefault();
+        onAddPendingFiles(clipboardFiles);
+      }
+    },
+    [onAddPendingFiles],
   );
 
   const startRecording = useCallback(async () => {
@@ -269,15 +313,63 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
     setRecordingSeconds(0);
   }, []);
 
-  const onSend = useCallback(() => {
-    if (!newMessage.trim() || !selectedConversation) return;
+  const canSend = newMessage.trim().length > 0 || pendingAttachments.length > 0;
 
-    const recipientId = selectedConversation.type === 'direct' ? friend?._id : '';
+  const onSend = useCallback(async () => {
+    if (!selectedConversation) return;
+    const text = newMessage.trim();
+    const attachmentsToSend = [...pendingAttachments];
+    if (!text && attachmentsToSend.length === 0) return;
 
-    handleSendDirectMessage(recipientId || '', newMessage, selectedConversation._id);
+    const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
+    const convId = selectedConversation._id;
+
+    // Xóa input & khay preview ngay để tạo cảm giác phản hồi tức thì
     setNewMessage('');
+    if (attachmentsToSend.length > 0) {
+      onClearPendingFiles();
+    }
+
+    if (attachmentsToSend.length === 1 && attachmentsToSend[0].type !== 'file') {
+      // Chỉ ảnh hoặc video gửi đơn lẻ mới gộp lời nhắn (caption) chung 1 bong bóng giống Zalo
+      const item = attachmentsToSend[0];
+      await handleSendMedia({
+        file: item.file,
+        type: item.type,
+        uploadUrl: UPLOAD_URL,
+        conversationId: convId,
+        recipientId,
+        caption: text || undefined,
+      });
+    } else if (attachmentsToSend.length > 0) {
+      // File (dù 1 file hay nhiều) hoặc nhiều tập tin: tách lời nhắn thành tin nhắn riêng
+      for (const item of attachmentsToSend) {
+        await handleSendMedia({
+          file: item.file,
+          type: item.type,
+          uploadUrl: UPLOAD_URL,
+          conversationId: convId,
+          recipientId,
+        });
+      }
+      if (text) {
+        await handleSendDirectMessage(recipientId, text, convId);
+      }
+    } else if (text) {
+      await handleSendDirectMessage(recipientId, text, convId);
+    }
+
     scrollToBottom();
-  }, [newMessage, selectedConversation, friend, handleSendDirectMessage, scrollToBottom]);
+  }, [
+    newMessage,
+    pendingAttachments,
+    selectedConversation,
+    friend,
+    handleSendDirectMessage,
+    handleSendMedia,
+    onClearPendingFiles,
+    scrollToBottom,
+  ]);
 
   return (
     <Flex vertical id="conversation-footer" className="border-t! border-gray-200! bg-white!">
@@ -285,6 +377,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
         ref={imageInputRef}
         type="file"
         accept={ACCEPT_IMAGE}
+        multiple
         className="hidden"
         onChange={handleImageSelect}
       />
@@ -292,8 +385,16 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
         ref={videoInputRef}
         type="file"
         accept={ACCEPT_VIDEO}
+        multiple
         className="hidden"
         onChange={handleVideoSelect}
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={handleFileSelect}
       />
 
       {!isRecording && (
@@ -316,6 +417,15 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               <PlaySquareOutlined style={{ fontSize: 18 }} />
             </button>
           </Tooltip>
+          <Tooltip title="Đính kèm tập tin">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+            >
+              <PaperClipOutlined style={{ fontSize: 18 }} />
+            </button>
+          </Tooltip>
           <Tooltip title="Tin nhắn thoại">
             <button
               type="button"
@@ -336,7 +446,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
             <button
               type="button"
               onClick={cancelRecording}
-              className="w-36 h-36 sm:w-38 sm:h-38 shrink-0 rounded-full flex items-center justify-center text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+              className="w-36 h-36 sm:w-38 sm:h-38 shrink-0 rounded-full flex items-center justify-center text-gray-500 hover:text-error hover:bg-error/8 transition-colors cursor-pointer"
             >
               <DeleteOutlined style={{ fontSize: 18 }} />
             </button>
@@ -397,34 +507,132 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
           </Tooltip>
         </div>
       ) : (
-        <Flex align="center" className="w-full! pr-8!">
-          <Input
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            placeholder={`Nhập tin nhắn tới ${friend?.displayName || 'Người dùng'}`}
-            className="border-none! focus:ring-0! placeholder:text-gray-500! px-12! bg-transparent! text-[15px]! font-normal! flex-1! h-46! flex! items-center!"
-            onPressEnter={(e) => {
-              if (!e.shiftKey) {
-                e.preventDefault();
-                onSend();
-              }
-            }}
-          />
-          <Tooltip title="Gửi tin nhắn">
-            <button
-              type="button"
-              disabled={!newMessage.trim()}
-              onClick={onSend}
-              className={`w-36 h-36 shrink-0 flex items-center justify-center rounded-md transition-colors ${
-                newMessage.trim()
-                  ? 'text-primary hover:bg-primary/10 cursor-pointer'
-                  : 'text-gray-300 cursor-not-allowed'
+        <>
+          {/* Hàng nhập tin nhắn nằm ngay dưới thanh công cụ (đúng bố cục Zalo) */}
+          <Flex align="center" className="w-full! pr-8!">
+            <Input
+              ref={textInputRef}
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onPaste={handlePaste}
+              placeholder={`Nhập tin nhắn tới ${
+                selectedConversation?.type === 'group'
+                  ? selectedConversation.group?.name || 'nhóm'
+                  : friend?.displayName || 'Người dùng'
               }`}
-            >
-              <SendOutlined style={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
-        </Flex>
+              className="border-none! focus:ring-0! placeholder:text-gray-500! px-12! bg-transparent! text-[15px]! font-normal! flex-1! h-46! flex! items-center!"
+              onPressEnter={(e) => {
+                if (!e.shiftKey) {
+                  e.preventDefault();
+                  onSend();
+                }
+              }}
+            />
+            <Tooltip title="Gửi tin nhắn">
+              <button
+                type="button"
+                disabled={!canSend}
+                onClick={onSend}
+                className={`w-36 h-36 shrink-0 flex items-center justify-center rounded-md transition-colors ${
+                  canSend
+                    ? 'text-primary hover:bg-primary/10 cursor-pointer'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                <SendOutlined style={{ fontSize: 18 }} />
+              </button>
+            </Tooltip>
+          </Flex>
+
+          {/* Khay xem trước nằm DƯỚI ô nhập tin nhắn — đường nét đậm rõ kiểu Zalo */}
+          {pendingAttachments.length > 0 && (
+            <div className="w-full px-12 pb-12 pt-10 border-t border-gray-300 bg-white animate-in fade-in duration-150">
+              <div className="flex items-center justify-between mb-10">
+                <span className="text-[13px] font-semibold text-gray-900">
+                  {formatAttachmentSummary(pendingAttachments)}
+                </span>
+                <button
+                  type="button"
+                  onClick={onClearPendingFiles}
+                  className="text-[12px] font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
+                >
+                  Xoá tất cả
+                </button>
+              </div>
+
+              <div className="flex items-center gap-10 overflow-x-auto custom-scrollbar pb-2">
+                {pendingAttachments.map((item) => (
+                    <div
+                      key={item.id}
+                      className="relative w-68 h-68 sm:w-76 sm:h-76 rounded-lg overflow-hidden border border-gray-300 bg-gray-200/60 shrink-0 group"
+                      title={item.file.name}
+                    >
+                      {item.type === 'image' && item.previewUrl ? (
+                        <img
+                          src={item.previewUrl}
+                          alt={item.file.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : item.type === 'video' && item.previewUrl ? (
+                        <>
+                          <video
+                            src={item.previewUrl}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-full h-full object-cover bg-black"
+                          />
+                          <div className="absolute inset-0 bg-black/20 flex items-center justify-center pointer-events-none">
+                            <div className="w-26 h-26 rounded-full bg-black/55 backdrop-blur-xs text-white flex items-center justify-center">
+                              <svg
+                                width="11"
+                                height="11"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                className="ml-1"
+                              >
+                                <path d="M6.5 4.98c0-1.18 1.3-1.9 2.3-1.27l11.22 7.02c.94.59.94 1.95 0 2.54L8.8 20.29c-1 .63-2.3-.09-2.3-1.27V4.98z" />
+                              </svg>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-between pt-12 pb-6 px-6 bg-gray-200/60">
+                          <FileTypeIcon fileName={item.file.name} size={34} />
+                          <span className="w-full text-[11px] font-medium text-gray-800 text-center truncate leading-tight">
+                            {item.file.name}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Nút thùng rác: trên PC chỉ hiện khi hover vào ô (trên mobile luôn hiện để chạm được) */}
+                      <button
+                        type="button"
+                        onClick={() => onRemovePendingFile(item.id)}
+                        className="absolute top-4 right-4 w-26 h-26 rounded-md bg-white hover:bg-gray-100 text-gray-700 hover:text-gray-900 border border-gray-300 shadow-xs flex items-center justify-center cursor-pointer transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                        title="Xóa"
+                      >
+                        <DeleteOutlined style={{ fontSize: 15 }} />
+                      </button>
+                    </div>
+                  ))}
+
+                {/* Ô vuông dấu + viền nét đứt đậm đà kiểu Zalo */}
+                {pendingAttachments.length < MAX_ATTACHMENTS && (
+                  <Tooltip title="Thêm ảnh, video hoặc tập tin">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-68 h-68 sm:w-76 sm:h-76 rounded-lg border-[1.5px] border-dashed border-gray-400 bg-gray-200/55 hover:bg-gray-200/85 hover:border-gray-500 text-gray-600 hover:text-gray-800 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                    >
+                      <PlusOutlined style={{ fontSize: 22 }} />
+                    </button>
+                  </Tooltip>
+                )}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </Flex>
   );

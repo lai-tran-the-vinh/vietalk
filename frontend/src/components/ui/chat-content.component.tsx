@@ -10,11 +10,21 @@ import {
   VideoCameraOutlined,
   SearchOutlined,
   EllipsisOutlined,
+  SendOutlined,
+  EyeOutlined,
 } from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Image, Spin, Tooltip } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
+import {
+  classifyUploadFile,
+  MAX_ATTACHMENTS,
+  MAX_FILE_SIZE,
+  UPLOAD_URL,
+  type PendingAttachment,
+} from '@/helpers/media.utils';
+import useMessageStore from '@/stores/message.store';
 import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
 
@@ -70,6 +80,100 @@ const ChatContent = () => {
   const setSearchOpen = useChatStore((store) => store.setSearchOpen);
   const infoOpen = useChatStore((store) => store.infoOpen);
   const setInfoOpen = useChatStore((store) => store.setInfoOpen);
+  const handleSendMedia = useChatStore((store) => store.handleSendMedia);
+
+  // Kéo thả 2 vùng kiểu Zalo + Khay xem trước đính kèm
+  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [activeDropZone, setActiveDropZone] = useState<'quick-send' | 'preview' | null>(null);
+  const dragCounterRef = useRef(0);
+  const pendingAttachmentsRef = useRef<PendingAttachment[]>([]);
+  pendingAttachmentsRef.current = pendingAttachments;
+
+  const revokeAttachmentUrls = useCallback((items: PendingAttachment[]) => {
+    items.forEach((item) => {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+  }, []);
+
+  const handleClearPendingFiles = useCallback(() => {
+    setPendingAttachments((prev) => {
+      revokeAttachmentUrls(prev);
+      return [];
+    });
+  }, [revokeAttachmentUrls]);
+
+  // Dọn khay đính kèm khi đổi đoạn chat hoặc unmount
+  useEffect(() => {
+    handleClearPendingFiles();
+  }, [selectedConversation?._id, handleClearPendingFiles]);
+
+  useEffect(() => {
+    return () => {
+      revokeAttachmentUrls(pendingAttachmentsRef.current);
+    };
+  }, [revokeAttachmentUrls]);
+
+  const validateFiles = useCallback((files: File[]) => {
+    const valid: File[] = [];
+    const oversizedNames: string[] = [];
+    for (const file of files) {
+      if (file.size > MAX_FILE_SIZE) {
+        oversizedNames.push(file.name);
+      } else {
+        valid.push(file);
+      }
+    }
+    if (oversizedNames.length > 0) {
+      useMessageStore
+        .getState()
+        .error(`Tập tin vượt quá giới hạn 50MB: ${oversizedNames.slice(0, 2).join(', ')}`);
+    }
+    return valid;
+  }, []);
+
+  const handleAddPendingFiles = useCallback(
+    (files: File[], forcedType?: 'image' | 'video' | 'file') => {
+      const valid = validateFiles(files);
+      if (valid.length === 0) return;
+
+      setPendingAttachments((prev) => {
+        const remaining = MAX_ATTACHMENTS - prev.length;
+        if (remaining <= 0) {
+          useMessageStore
+            .getState()
+            .warning(`Tối đa ${MAX_ATTACHMENTS} tập tin trong một lần gửi.`);
+          return prev;
+        }
+        const accepted = valid.slice(0, remaining);
+        if (valid.length > remaining) {
+          useMessageStore
+            .getState()
+            .warning(`Chỉ thêm được tối đa ${MAX_ATTACHMENTS} tập tin mỗi lần gửi.`);
+        }
+        const nextItems: PendingAttachment[] = accepted.map((file) => {
+          const type = forcedType || classifyUploadFile(file);
+          return {
+            id: crypto.randomUUID(),
+            file,
+            type,
+            previewUrl:
+              type === 'image' || type === 'video' ? URL.createObjectURL(file) : undefined,
+          };
+        });
+        return [...prev, ...nextItems];
+      });
+    },
+    [validateFiles],
+  );
+
+  const handleRemovePendingFile = useCallback((id: string) => {
+    setPendingAttachments((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -140,6 +244,72 @@ const ChatContent = () => {
     }, 10);
   }, []);
 
+  const handleQuickSendDroppedFiles = useCallback(
+    (files: File[]) => {
+      if (!selectedConversation) return;
+      const valid = validateFiles(files);
+      if (valid.length === 0) return;
+
+      const toSend = valid.slice(0, MAX_ATTACHMENTS);
+      if (valid.length > MAX_ATTACHMENTS) {
+        useMessageStore
+          .getState()
+          .warning(`Chỉ gửi nhanh tối đa ${MAX_ATTACHMENTS} tập tin cùng lúc.`);
+      }
+
+      const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
+      for (const file of toSend) {
+        handleSendMedia({
+          file,
+          type: classifyUploadFile(file),
+          uploadUrl: UPLOAD_URL,
+          conversationId: selectedConversation._id,
+          recipientId,
+        });
+      }
+      scrollToBottom();
+    },
+    [selectedConversation, friend, validateFiles, handleSendMedia, scrollToBottom],
+  );
+
+  const resetDragState = useCallback(() => {
+    dragCounterRef.current = 0;
+    setIsDraggingFile(false);
+    setActiveDropZone(null);
+  }, []);
+
+  const handleContainerDragEnter = useCallback((e: React.DragEvent) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    dragCounterRef.current += 1;
+    setIsDraggingFile(true);
+  }, []);
+
+  const handleContainerDragOver = useCallback((e: React.DragEvent) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  }, []);
+
+  const handleContainerDragLeave = useCallback((e: React.DragEvent) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    dragCounterRef.current -= 1;
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0;
+      setIsDraggingFile(false);
+      setActiveDropZone(null);
+    }
+  }, []);
+
+  const handleContainerDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      resetDragState();
+    },
+    [resetDragState],
+  );
+
   // Jump to message logic
   useEffect(() => {
     const handleJump = async () => {
@@ -177,7 +347,15 @@ const ChatContent = () => {
         </div>
       )}
       {selectedConversation ? (
-        <Flex id="conversation-container" vertical className="h-svh relative!">
+        <Flex
+          id="conversation-container"
+          vertical
+          className="h-svh relative!"
+          onDragEnter={handleContainerDragEnter}
+          onDragOver={handleContainerDragOver}
+          onDragLeave={handleContainerDragLeave}
+          onDrop={handleContainerDrop}
+        >
           <Flex
             align="center"
             justify="space-between"
@@ -303,6 +481,8 @@ const ChatContent = () => {
 
                 const isMedia = messageType === 'image' || messageType === 'video';
                 const isMediaNoText = isMedia && !message.content;
+                const isFileBubble = messageType === 'file';
+                const useSoftPrimaryBubble = isMe && !isMediaNoText;
 
                 return (
                   <Flex
@@ -326,11 +506,19 @@ const ChatContent = () => {
 
                     <Flex
                       vertical
-                      className={`my-6! max-w-[70%]! rounded-lg! ${isMe ? 'self-end!' : 'self-start!'} `}
+                      className={`my-6! max-w-[78%]! sm:max-w-[70%]! rounded-lg! ${isMe ? 'self-end!' : 'self-start!'} `}
                     >
                       <Flex
                         vertical
-                        className={`${!isMediaNoText ? 'border! border-gray-200!' : 'border! border-gray-300!'} relative! rounded-lg! overflow-hidden! ${isMe && !isMediaNoText ? 'bg-primary! text-white! border-none!' : 'bg-white!'} ${isMedia ? 'p-0!' : 'p-10!'}`}
+                        className={`${
+                          useSoftPrimaryBubble
+                            ? 'bg-[#CBECE5]! border! border-[#B2DFD5]! shadow-[0_1px_2px_rgba(0,0,0,0.08)]!'
+                            : `bg-white! ${
+                                !isMediaNoText
+                                  ? 'border! border-gray-200! shadow-[0_1px_2px_rgba(0,0,0,0.05)]!'
+                                  : 'border! border-gray-300!'
+                              }`
+                        } relative! rounded-lg! overflow-hidden! ${isMedia ? 'p-0!' : isFileBubble ? 'px-14! py-12!' : 'p-10!'}`}
                       >
                         {selectedConversation.type === 'group' && !isMe && showAvatar && (
                           <Typography.Text
@@ -341,33 +529,28 @@ const ChatContent = () => {
                           </Typography.Text>
                         )}
                         {messageType === 'text' ? (
-                          <Typography.Text className={isMe ? 'text-white!' : ''}>
+                          <Typography.Text className="text-[#1F2E35]! text-[15px]! font-normal! leading-relaxed!">
                             {message.content}
                           </Typography.Text>
                         ) : messageType === 'call' ? (
                           <Flex align="center" gap={8} className="py-2!">
                             <div
-                              className={`p-8! rounded-full! ${isMe ? 'bg-white/20!' : 'bg-gray-100!'}`}
+                              className={`p-8! rounded-full! ${isMe ? 'bg-white/80!' : 'bg-gray-100!'}`}
                             >
                               {message.content?.includes('video') ? (
-                                <VideoIcon
-                                  size={18}
-                                  className={isMe ? 'text-white!' : 'text-primary!'}
-                                />
+                                <VideoIcon size={18} className="text-primary!" />
                               ) : isMe ? (
-                                <PhoneOutgoing size={18} className="text-white!" />
+                                <PhoneOutgoing size={18} className="text-primary!" />
                               ) : (
                                 <PhoneIncoming size={18} className="text-primary!" />
                               )}
                             </div>
                             <Flex vertical>
-                              <Typography.Text
-                                className={`font-medium! ${isMe ? 'text-white!' : 'text-gray-800!'}`}
-                              >
+                              <Typography.Text className="font-medium! text-[#1F2E35]!">
                                 {message.content}
                               </Typography.Text>
                               <Typography.Text
-                                className={`text-[11px]! ${isMe ? 'text-white/70!' : 'text-gray-500!'}`}
+                                className={`text-[11px]! ${isMe ? 'text-[#526B67]!' : 'text-gray-500!'}`}
                               >
                                 {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
                               </Typography.Text>
@@ -379,7 +562,7 @@ const ChatContent = () => {
 
                         {messageType !== 'text' && messageType !== 'call' && message.content && (
                           <Typography.Text
-                            className={`${isMe ? 'text-white!' : ''} ${isMedia ? 'px-10! pt-2!' : 'mt-2!'}`}
+                            className={`text-[#1F2E35]! text-[15px]! font-normal! ${isMedia ? 'px-10! pt-6!' : 'mt-6!'}`}
                           >
                             {message.content}
                           </Typography.Text>
@@ -387,7 +570,7 @@ const ChatContent = () => {
 
                         {!isMediaNoText && (
                           <Typography.Text
-                            className={`text-xs! ${isMe ? 'text-white/70!' : 'text-gray-500!'} mr-auto! ${isMedia ? 'px-10! pb-2! pt-1!' : 'mt-2!'}`}
+                            className={`text-[11.5px]! ${useSoftPrimaryBubble ? 'text-[#526B67]!' : 'text-gray-500!'} mr-auto! ${isMedia ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
                           >
                             {time}
                           </Typography.Text>
@@ -481,7 +664,108 @@ const ChatContent = () => {
             </div>
           )}
 
-          <ChatInput selectedConversation={selectedConversation} scrollToBottom={scrollToBottom} />
+          <ChatInput
+            selectedConversation={selectedConversation}
+            scrollToBottom={scrollToBottom}
+            pendingAttachments={pendingAttachments}
+            onAddPendingFiles={handleAddPendingFiles}
+            onRemovePendingFile={handleRemovePendingFile}
+            onClearPendingFiles={handleClearPendingFiles}
+          />
+
+          {/* Lớp phủ Kéo thả 2 vùng gọn gàng kiểu Zalo: Gửi nhanh (trên) & Xem trước thấp gọn (dưới) */}
+          {isDraggingFile && (
+            <div className="absolute inset-x-0 top-64 bottom-0 z-40 bg-white p-12 sm:p-16 flex flex-col gap-10">
+              {/* Vùng 1: Thả để gửi ngay */}
+              <div
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  setActiveDropZone('quick-send');
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                  setActiveDropZone('quick-send');
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const files = Array.from(e.dataTransfer.files || []);
+                  resetDragState();
+                  if (files.length > 0) handleQuickSendDroppedFiles(files);
+                }}
+                className={`flex-1 rounded-xl border-2 border-dashed flex flex-col items-center justify-center text-center px-20 py-16 transition-colors ${
+                  activeDropZone === 'quick-send'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-primary/40 bg-primary/4'
+                }`}
+              >
+                <div
+                  className={`w-48 h-48 rounded-full flex items-center justify-center mb-10 transition-colors ${
+                    activeDropZone === 'quick-send'
+                      ? 'bg-primary text-white'
+                      : 'bg-primary/15 text-primary'
+                  }`}
+                >
+                  <SendOutlined style={{ fontSize: 20 }} />
+                </div>
+                <div className="text-[15px] sm:text-[16px] font-semibold text-gray-800">
+                  Thả vào đây để gửi ngay
+                </div>
+                <div className="text-[12px] sm:text-[13px] text-gray-500 mt-4">
+                  Gửi trực tiếp tới{' '}
+                  <span className="font-medium text-primary">
+                    {selectedConversation.type === 'group'
+                      ? selectedConversation.group?.name || 'nhóm'
+                      : friend?.displayName || 'người nhận'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Vùng 2: Thả để xem trước (thấp gọn nằm ngay khu vực khung nhập giống Zalo) */}
+              <div
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  setActiveDropZone('preview');
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                  setActiveDropZone('preview');
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const files = Array.from(e.dataTransfer.files || []);
+                  resetDragState();
+                  if (files.length > 0) handleAddPendingFiles(files);
+                }}
+                className={`h-76 sm:h-84 shrink-0 rounded-xl border-2 border-dashed flex items-center justify-center gap-10 px-16 transition-colors ${
+                  activeDropZone === 'preview'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-gray-300 bg-gray-50'
+                }`}
+              >
+                <div
+                  className={`w-34 h-34 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    activeDropZone === 'preview'
+                      ? 'bg-primary text-white'
+                      : 'bg-gray-200 text-gray-700'
+                  }`}
+                >
+                  <EyeOutlined style={{ fontSize: 16 }} />
+                </div>
+                <div className="text-left min-w-0">
+                  <div className="text-[14px] font-semibold text-gray-800 leading-snug">
+                    Thả vào đây để xem trước
+                  </div>
+                  <div className="text-[12px] text-gray-500 truncate">
+                    Xem lại, xóa bớt hoặc viết thêm lời nhắn trước khi gửi
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </Flex>
       ) : null}
     </Layout.Content>
