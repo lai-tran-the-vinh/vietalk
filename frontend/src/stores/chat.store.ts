@@ -52,10 +52,18 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   isInitialized: false,
   syncing: false,
   searchOpen: false,
+  infoOpen: false,
 
   setSelectedConversation: async (conversation: ConversationInterface) => {
     if (!conversation) {
-      set({ selectedConversation: null, messages: [], nextCursor: null, hasMore: true });
+      set({
+        selectedConversation: null,
+        messages: [],
+        nextCursor: null,
+        hasMore: true,
+        searchOpen: false,
+        infoOpen: false,
+      });
       return;
     }
 
@@ -199,7 +207,17 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   },
 
   setSearchOpen: (open: boolean) => {
-    set({ searchOpen: open });
+    set((state) => ({
+      searchOpen: open,
+      infoOpen: open ? false : state.infoOpen,
+    }));
+  },
+
+  setInfoOpen: (open: boolean) => {
+    set((state) => ({
+      infoOpen: open,
+      searchOpen: open ? false : state.searchOpen,
+    }));
   },
 
   getAllConversations: async (force = false) => {

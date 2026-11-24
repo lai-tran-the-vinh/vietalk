@@ -12,7 +12,7 @@ import {
   EllipsisOutlined,
 } from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
-import { Layout, Flex, Typography, Button, Image, Spin } from 'antd';
+import { Layout, Flex, Typography, Button, Image, Spin, Tooltip } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
 import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
@@ -68,6 +68,8 @@ const ChatContent = () => {
   const lastMessageCountRef = useRef<number>(0);
   const searchOpen = useChatStore((store) => store.searchOpen);
   const setSearchOpen = useChatStore((store) => store.setSearchOpen);
+  const infoOpen = useChatStore((store) => store.infoOpen);
+  const setInfoOpen = useChatStore((store) => store.setInfoOpen);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -228,41 +230,50 @@ const ChatContent = () => {
             <Flex gap={4} align="center">
               {selectedConversation.type === 'direct' && (
                 <>
-                  <div
-                    onClick={handleVoiceCall}
-                    className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
-                    title="Cuộc gọi thoại"
-                  >
-                    <PhoneOutlined style={{ fontSize: 18 }} />
-                  </div>
+                  <Tooltip title="Cuộc gọi thoại">
+                    <div
+                      onClick={handleVoiceCall}
+                      className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                    >
+                      <PhoneOutlined style={{ fontSize: 18 }} />
+                    </div>
+                  </Tooltip>
 
-                  <div
-                    onClick={handleVideoCall}
-                    className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
-                    title="Cuộc gọi video"
-                  >
-                    <VideoCameraOutlined style={{ fontSize: 18 }} />
-                  </div>
+                  <Tooltip title="Cuộc gọi video">
+                    <div
+                      onClick={handleVideoCall}
+                      className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                    >
+                      <VideoCameraOutlined style={{ fontSize: 18 }} />
+                    </div>
+                  </Tooltip>
                 </>
               )}
-              <div
-                onClick={() => setSearchOpen(true)}
-                className={`w-34 h-34 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
-                  searchOpen
-                    ? 'text-primary bg-primary/10'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
-                title="Tìm kiếm tin nhắn"
-              >
-                <SearchOutlined style={{ fontSize: 18 }} />
-              </div>
+              <Tooltip title="Tìm kiếm tin nhắn">
+                <div
+                  onClick={() => setSearchOpen(!searchOpen)}
+                  className={`w-34 h-34 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                    searchOpen
+                      ? 'text-primary bg-primary/10'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                >
+                  <SearchOutlined style={{ fontSize: 18 }} />
+                </div>
+              </Tooltip>
 
-              <div
-                className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
-                title="Tùy chọn khác"
-              >
-                <EllipsisOutlined style={{ fontSize: 19 }} />
-              </div>
+              <Tooltip title="Thông tin hội thoại">
+                <div
+                  onClick={() => setInfoOpen(!infoOpen)}
+                  className={`w-34 h-34 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                    infoOpen
+                      ? 'text-primary bg-primary/10'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                >
+                  <EllipsisOutlined style={{ fontSize: 19 }} />
+                </div>
+              </Tooltip>
             </Flex>
           </Flex>
           <div

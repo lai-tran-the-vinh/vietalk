@@ -4,8 +4,10 @@ import type { ConversationType } from '../types/conversation.type';
 export interface ParticipantInterface {
   _id: string;
   userId: string;
+  username?: string;
   displayName?: string;
   avatarUrl?: string;
+  isOnline?: boolean;
   joinedAt: Date | string;
   lastOnlineAt?: Date | string;
 }

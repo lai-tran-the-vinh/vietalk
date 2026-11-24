@@ -4,6 +4,7 @@ import Sidebar from '@/components/ui/chat-sidebar.component';
 import useChatStore from '@/stores/chat.store';
 import ChatContent from '@/components/ui/chat-content.component';
 import ChatSearchPanel from '@/components/ui/chat-search-panel.component';
+import ChatInfoPanel from '@/components/ui/chat-info-panel.component';
 
 const Chat = () => {
   const socket = getSocket();
@@ -94,6 +95,7 @@ const Chat = () => {
       <div className="flex-1 flex relative min-w-0 h-svh">
         <ChatContent />
         <ChatSearchPanel />
+        <ChatInfoPanel />
       </div>
     </div>
   );

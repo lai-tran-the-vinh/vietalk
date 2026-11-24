@@ -179,6 +179,18 @@ class FriendController {
 
             await FriendService.removeFriend(currentUserId, targetUserId);
 
+            try {
+                const io = getIO();
+                if (io) {
+                    io.to(`user_${targetUserId}`).emit(
+                        'friend_request_updated',
+                        { userId: currentUserId }
+                    );
+                }
+            } catch (socketErr) {
+                console.error('Lỗi bắn socket khi xóa bạn:', socketErr);
+            }
+
             return response.status(200).json({ message: 'Đã hủy kết bạn.' });
         } catch (error: any) {
             if (error.statusCode) {
