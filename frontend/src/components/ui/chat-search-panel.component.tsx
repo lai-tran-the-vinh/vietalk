@@ -8,6 +8,7 @@ import TimeHelper from '@/helpers/time.helper';
 import { removeAccents, HighlightText } from '@/helpers/text.helper';
 import database from '@/database/index.database';
 import MessageService from '@/services/message.service';
+import E2EEService from '@/services/e2ee.service';
 import Avatar from 'react-avatar';
 import SearchResultSkeleton from './search-result-skeleton.component';
 
@@ -55,30 +56,72 @@ const ChatSearchPanel = () => {
         const convId = selectedConversation._id;
         const normalizedKeyword = removeAccents(searchQuery.trim()).toLowerCase();
 
-        // 1. Tìm trong local DB trước
+        const currentUser = useAuthenticationStore.getState().user;
+        if (!E2EEService.isInitialized() && currentUser) {
+          await E2EEService.initialize(
+            currentUser._id,
+            currentUser.email,
+            currentUser.displayName,
+          ).catch(() => {});
+        }
+
+        // 1. Tìm trong local DB trước (giải mã mọi tin còn là PGP trước khi khớp)
         const all = await database.messages.where('conversationId').equals(convId).toArray();
+        const decryptedUpdates: any[] = [];
+        let matched: any[] = [];
 
-        let matched = all
-          .filter((m) =>
-            removeAccents(m.content || '')
-              .toLowerCase()
-              .includes(normalizedKeyword),
-          )
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        for (const m of all) {
+          const { searchableText, wasCiphertext } = await E2EEService.decryptForSearch(m.content);
+          if (searchableText === null) continue;
 
-        // 2. Nếu local rỗng → gọi API để đảm bảo không bỏ sót tin nhắn mới
+          const resolved = wasCiphertext
+            ? { ...m, content: searchableText, isEncrypted: false }
+            : m;
+          if (wasCiphertext) decryptedUpdates.push(resolved);
+
+          if (removeAccents(searchableText).toLowerCase().includes(normalizedKeyword)) {
+            matched.push(resolved);
+          }
+        }
+
+        if (decryptedUpdates.length > 0) {
+          await database.messages.bulkPut(decryptedUpdates);
+        }
+
+        matched.sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+
+        // 2. Nếu local rỗng → gọi API, giải mã và lọc lại trên chữ thuần
         if (matched.length === 0) {
           try {
             const apiResponse = await MessageService.searchMessages(searchQuery.trim(), convId);
             if (apiResponse.success && apiResponse.data?.length > 0) {
-              const apiMessages = apiResponse.data.map((m: any) => ({
-                ...m,
-                conversationId: m.conversationId || convId,
-                type: m.type || 'text',
-              }));
-              // Lưu vào IndexedDB để lần sau tìm local được ngay
-              await database.messages.bulkPut(apiMessages);
-              matched = apiMessages.sort(
+              const toCache: any[] = [];
+              const apiMatched: any[] = [];
+
+              for (const m of apiResponse.data) {
+                const { searchableText } = await E2EEService.decryptForSearch(m.content);
+                if (searchableText === null) continue;
+
+                const normalizedMsg = {
+                  ...m,
+                  content: searchableText,
+                  conversationId: m.conversationId || convId,
+                  type: m.type || 'text',
+                  isEncrypted: false,
+                };
+                toCache.push(normalizedMsg);
+
+                if (removeAccents(searchableText).toLowerCase().includes(normalizedKeyword)) {
+                  apiMatched.push(normalizedMsg);
+                }
+              }
+
+              if (toCache.length > 0) {
+                await database.messages.bulkPut(toCache);
+              }
+              matched = apiMatched.sort(
                 (a: any, b: any) =>
                   new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
               );

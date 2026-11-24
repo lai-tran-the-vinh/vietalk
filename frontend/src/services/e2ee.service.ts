@@ -144,12 +144,18 @@ class E2EEService {
     return { ciphertext, isEncrypted: true };
   }
 
+  static readonly UNDECRYPTABLE_TEXT = '[Tin nhắn được mã hóa – không thể giải mã]';
+
+  static isCiphertext(content?: string): boolean {
+    return !!content && content.includes('-----BEGIN PGP MESSAGE-----');
+  }
+
   /**
    * Giải mã tin nhắn. Nếu không decrypt được (không phải E2EE), trả về nguyên văn.
    */
   static async decryptMessage(ciphertext: string): Promise<string> {
     if (!E2EEService.privateKey) return ciphertext;
-    if (!ciphertext.includes('-----BEGIN PGP MESSAGE-----')) return ciphertext;
+    if (!E2EEService.isCiphertext(ciphertext)) return ciphertext;
 
     try {
       const message = await openpgp.readMessage({ armoredMessage: ciphertext });
@@ -159,7 +165,40 @@ class E2EEService {
       });
       return data as string;
     } catch {
-      return '[Tin nhắn được mã hóa – không thể giải mã]';
+      return E2EEService.UNDECRYPTABLE_TEXT;
+    }
+  }
+
+  /**
+   * Giải mã nội dung tin nhắn để phục vụ tìm kiếm:
+   * - Nếu là PGP và giải mã thành công → trả về chữ thuần (wasCiphertext = true)
+   * - Nếu là PGP nhưng không thể giải mã (hoặc thông báo không giải mã được) → trả về null để bỏ qua
+   * - Nếu là chữ thuần → trả về nguyên văn
+   */
+  static async decryptForSearch(content?: string): Promise<{
+    searchableText: string | null;
+    wasCiphertext: boolean;
+  }> {
+    if (!content) return { searchableText: '', wasCiphertext: false };
+    if (content === E2EEService.UNDECRYPTABLE_TEXT) {
+      return { searchableText: null, wasCiphertext: false };
+    }
+    if (!E2EEService.isCiphertext(content)) {
+      return { searchableText: content, wasCiphertext: false };
+    }
+    if (!E2EEService.privateKey) {
+      return { searchableText: null, wasCiphertext: true };
+    }
+
+    try {
+      const message = await openpgp.readMessage({ armoredMessage: content });
+      const { data } = await openpgp.decrypt({
+        message,
+        decryptionKeys: E2EEService.privateKey,
+      });
+      return { searchableText: data as string, wasCiphertext: true };
+    } catch {
+      return { searchableText: null, wasCiphertext: true };
     }
   }
 

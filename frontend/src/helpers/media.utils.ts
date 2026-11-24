@@ -134,7 +134,7 @@ export async function getAudioDuration(file: File): Promise<number> {
     audio.preload = 'metadata';
     audio.onloadedmetadata = () => {
       URL.revokeObjectURL(url);
-      resolve(Math.round(audio.duration));
+      resolve(isFinite(audio.duration) ? Math.round(audio.duration) : 0);
     };
     audio.onerror = () => {
       URL.revokeObjectURL(url);

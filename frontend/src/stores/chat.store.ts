@@ -73,6 +73,17 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
     );
 
+    // Nếu local DB còn tin nhắn dạng PGP đã giải mã thành công → cập nhật lại để search nhanh & sạch
+    const newlyDecryptedLocal = normalizedLocal.filter(
+      (m, idx) =>
+        E2EEService.isCiphertext(localMessages[idx]?.content) &&
+        !E2EEService.isCiphertext(m.content) &&
+        m.content !== E2EEService.UNDECRYPTABLE_TEXT,
+    );
+    if (newlyDecryptedLocal.length > 0) {
+      database.messages.bulkPut(newlyDecryptedLocal).catch(() => {});
+    }
+
     const localNextCursor = (() => {
       const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
       return d && !isNaN(d.getTime()) ? d.toISOString() : null;
@@ -503,7 +514,15 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   },
 
   // ─── Gửi multimedia (Optimistic UI + Background Upload) ───────────────────
-  handleSendMedia: async ({ file, type, uploadUrl, conversationId, recipientId, caption }) => {
+  handleSendMedia: async ({
+    file,
+    type,
+    uploadUrl,
+    conversationId,
+    recipientId,
+    caption,
+    duration: initialDuration,
+  }) => {
     const currentUser = useAuthenticationStore.getState().user;
     const tempId = crypto.randomUUID();
     const socket = getSocket();
@@ -512,7 +531,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     let compressedBlob: Blob = file;
     let mimeType = file.type;
     let fileName = file.name;
-    let duration: number | undefined;
+    let duration: number | undefined = initialDuration;
 
     const compressingMsg: MessageInterface = {
       _id: tempId,
@@ -557,7 +576,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         // Video: giữ nguyên, chỉ lấy metadata
         compressedBlob = file;
       } else if (type === 'voice') {
-        duration = await getAudioDuration(file);
+        const detectedDuration = await getAudioDuration(file);
+        duration = detectedDuration > 0 ? detectedDuration : initialDuration || 1;
         compressedBlob = file;
       }
 

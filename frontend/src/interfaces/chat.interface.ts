@@ -7,6 +7,7 @@ export interface SendMediaOptions {
   conversationId: string;
   recipientId: string;
   caption?: string;
+  duration?: number;
 }
 
 export interface ChatStoreInterface {

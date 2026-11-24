@@ -349,7 +349,7 @@ const CustomVideoPlayer = ({
             autoPlay
             preload="metadata"
             playsInline
-            className="max-w-[94vw]! max-h-[calc(100vh-150px)]! w-auto! h-auto! rounded-lg! object-contain! outline-none! cursor-pointer! bg-black!"
+            className="max-w-[96vw]! sm:max-w-[94vw]! max-h-[calc(100dvh-160px)]! w-auto! h-auto! rounded-lg! object-contain! outline-none! cursor-pointer! bg-black!"
             onClick={togglePlay}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
@@ -388,12 +388,12 @@ const CustomVideoPlayer = ({
 
       {/* Thanh điều khiển Cinema ở đáy */}
       <div
-        className={`relative! z-20! w-full! max-w-4xl! mx-auto! px-16! md:px-24! pb-20! pt-16! transition-opacity! duration-300! ${
+        className={`relative! z-20! w-full! max-w-4xl! mx-auto! px-10! sm:px-16! md:px-24! pb-16! sm:pb-20! pt-12! sm:pt-16! transition-opacity! duration-300! ${
           controlsVisible ? 'opacity-100!' : 'opacity-0! pointer-events-none!'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-black/65! backdrop-blur-md! border! border-white/12! rounded-2xl! px-16! py-12! flex! flex-col! gap-10!">
+        <div className="bg-black/65! backdrop-blur-md! border! border-white/12! rounded-2xl! px-12! sm:px-16! py-10! sm:py-12! flex! flex-col! gap-8! sm:gap-10!">
           {/* Thanh tiến trình Seek bar */}
           <div className="relative! w-full! h-16! flex! items-center! cursor-pointer! group/seek!">
             <input
@@ -424,9 +424,9 @@ const CustomVideoPlayer = ({
           </div>
 
           {/* Hàng nút điều khiển */}
-          <div className="flex! items-center! justify-between! gap-12!">
+          <div className="flex! items-center! justify-between! gap-8! sm:gap-12!">
             {/* Cụm bên trái: Play/Pause, Âm lượng, Thời lượng */}
-            <div className="flex! items-center! gap-10! md:gap-14!">
+            <div className="flex! items-center! gap-6! sm:gap-10! md:gap-14! min-w-0!">
               <button
                 type="button"
                 onClick={togglePlay}
@@ -556,7 +556,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   return (
     <>
       <div
-        className={`relative overflow-hidden max-w-280 min-w-160 min-h-160 bg-black cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        className={`relative overflow-hidden max-w-full sm:max-w-280 min-w-150 min-h-150 bg-black cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
         onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
       >
         {src ? (
@@ -637,13 +637,18 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   );
 };
 
+const VOICE_SPEEDS = [1, 1.5, 2];
+
 const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const blobUrlRef = useRef<string | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const totalDuration = message.duration ?? 0;
+  const [detectedDuration, setDetectedDuration] = useState(0);
+  const [speed, setSpeed] = useState(1);
+
+  const totalDuration = message.duration && message.duration > 0 ? message.duration : detectedDuration;
 
   useEffect(() => {
     let url: string | null = null;
@@ -664,6 +669,19 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
     };
   }, [message.fileBlob, message.fileUrl]);
 
+  // Tự động tạm dừng nếu người dùng mở một tin nhắn thoại khác
+  useEffect(() => {
+    const handleOtherPlay = (e: Event) => {
+      const customEvent = e as CustomEvent<string>;
+      if (customEvent.detail !== message._id && audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setPlaying(false);
+      }
+    };
+    window.addEventListener('vietalk:voice-play', handleOtherPlay);
+    return () => window.removeEventListener('vietalk:voice-play', handleOtherPlay);
+  }, [message._id]);
+
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -671,33 +689,87 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
       audio.pause();
       setPlaying(false);
     } else {
-      audio.play();
+      window.dispatchEvent(new CustomEvent('vietalk:voice-play', { detail: message._id }));
+      audio.playbackRate = speed;
+      audio.play().catch(() => {});
       setPlaying(true);
     }
-  }, [playing]);
+  }, [playing, message._id, speed]);
 
-  const progress = totalDuration > 0 ? (currentTime / totalDuration) * 100 : 0;
+  const cycleSpeed = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      const next = VOICE_SPEEDS[(VOICE_SPEEDS.indexOf(speed) + 1) % VOICE_SPEEDS.length];
+      setSpeed(next);
+      if (audioRef.current) {
+        audioRef.current.playbackRate = next;
+      }
+    },
+    [speed],
+  );
+
+  // Tua trực tiếp bằng cách nhấn lên thanh sóng âm
+  const handleWaveSeek = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const audio = audioRef.current;
+      if (!audio || !totalDuration) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const nextTime = ratio * totalDuration;
+      audio.currentTime = nextTime;
+      setCurrentTime(nextTime);
+    },
+    [totalDuration],
+  );
+
+  const progress = totalDuration > 0 ? Math.min(100, (currentTime / totalDuration) * 100) : 0;
   const isCompressing = message.status === 'compressing';
   const isUploading = message.status === 'uploading';
 
-  // Tạo waveform giả (30 bars) – trực quan hơn flat bar
-  const BARS = 30;
-  const waveHeights = Array.from({ length: BARS }, (_, i) => {
-    // Tạo pattern sóng âm sinh động
-    const base = Math.sin(i * 0.4) * 0.3 + 0.5;
-    const noise = Math.sin(i * 2.1 + 1.5) * 0.2 + Math.sin(i * 0.9) * 0.15;
-    return Math.max(0.15, Math.min(1, base + noise));
-  });
+  // Tạo pattern sóng âm tự nhiên ổn định theo từng tin nhắn (_id)
+  const BARS = 24;
+  const waveHeights = useMemo(() => {
+    let seed = 0;
+    const idStr = message._id || 'voice';
+    for (let i = 0; i < idStr.length; i++) {
+      seed = (seed * 31 + idStr.charCodeAt(i)) % 997;
+    }
+    return Array.from({ length: BARS }, (_, i) => {
+      const wave =
+        Math.sin((i + seed * 0.1) * 0.55) * 0.3 +
+        Math.sin((i * 1.7 + seed) * 0.85) * 0.25 +
+        0.52;
+      // Bo nhẹ 2 đầu sóng cho tự nhiên giống Zalo/Telegram
+      const edgeFade = Math.sin((i / (BARS - 1)) * Math.PI);
+      const val = wave * (0.45 + 0.55 * edgeFade);
+      return Math.max(0.22, Math.min(1, val));
+    });
+  }, [message._id]);
 
   return (
     <div
-      className={`flex items-center gap-3 min-w-200 max-w-280 w-full ${isMe ? 'ml-auto' : 'mr-auto'}`}
+      className={`flex items-center gap-10 sm:gap-12 w-full min-w-170 sm:min-w-230 max-w-260 py-2 px-2 select-none ${isMe ? 'ml-auto' : 'mr-auto'}`}
     >
       {src && (
         <audio
           ref={audioRef}
           src={src}
-          onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime ?? 0)}
+          preload="metadata"
+          onLoadedMetadata={() => {
+            const d = audioRef.current?.duration;
+            if (d && isFinite(d) && d > 0) setDetectedDuration(Math.round(d));
+          }}
+          onDurationChange={() => {
+            const d = audioRef.current?.duration;
+            if (d && isFinite(d) && d > 0) setDetectedDuration(Math.round(d));
+          }}
+          onTimeUpdate={() => {
+            const t = audioRef.current?.currentTime ?? 0;
+            setCurrentTime(t);
+            if (!totalDuration && t > detectedDuration) {
+              setDetectedDuration(Math.ceil(t));
+            }
+          }}
           onEnded={() => {
             setPlaying(false);
             setCurrentTime(0);
@@ -705,65 +777,90 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
         />
       )}
 
-      {/* Play/Pause button */}
+      {/* Nút Play / Pause tròn rõ nét, độ tương phản cao */}
       <button
+        type="button"
         onClick={togglePlay}
         disabled={!src || isCompressing || isUploading}
-        className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+        className={`shrink-0 w-34 h-34 sm:w-38 sm:h-38 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isMe
-            ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-600'
-            : 'bg-black/10 hover:bg-black/20 text-gray-800'
-        } disabled:opacity-50`}
+            ? 'bg-white text-primary hover:bg-white/90'
+            : 'bg-primary text-white hover:bg-primary/90'
+        }`}
+        title={playing ? 'Tạm dừng' : 'Phát tin nhắn thoại'}
       >
         {isCompressing || isUploading ? (
-          <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          <div className="w-16 h-16 border-2 border-current border-t-transparent rounded-full animate-spin" />
         ) : playing ? (
-          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-          </svg>
+          <Pause size={15} fill="currentColor" />
         ) : (
-          <svg className="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z" />
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="ml-2">
+            <path d="M6.5 4.98c0-1.18 1.3-1.9 2.3-1.27l11.22 7.02c.94.59.94 1.95 0 2.54L8.8 20.29c-1 .63-2.3-.09-2.3-1.27V4.98z" />
           </svg>
         )}
       </button>
 
-      {/* Waveform + Progress */}
-      <div className="flex-1 flex flex-col gap-1">
-        {/* Waveform bars */}
-        <div className="flex items-center gap-2 h-8">
+      {/* Cột sóng âm tương tác + Thời lượng & Tốc độ */}
+      <div className="flex-1 min-w-0 flex flex-col gap-6">
+        {/* Dải sóng âm bấm để tua */}
+        <div
+          onClick={handleWaveSeek}
+          className="flex items-center gap-2 sm:gap-3 h-24 sm:h-26 cursor-pointer"
+          title="Nhấn để tua"
+        >
           {waveHeights.map((h, i) => {
-            const isActive = (i / BARS) * 100 <= progress;
+            const isActive = (i / BARS) * 100 <= progress && (playing || currentTime > 0);
             return (
               <div
                 key={i}
-                className={`flex-1 rounded-full transition-all duration-100 ${
+                className={`flex-1 rounded-full transition-colors duration-100 ${
                   isActive
                     ? isMe
-                      ? 'bg-indigo-500'
-                      : 'bg-gray-800'
+                      ? 'bg-white'
+                      : 'bg-primary'
                     : isMe
-                      ? 'bg-indigo-100'
-                      : 'bg-black/20'
+                      ? 'bg-white/35'
+                      : 'bg-gray-300'
                 }`}
-                style={{ height: `${Math.round(h * 100)}%` }}
+                style={{ height: `${Math.max(4, Math.round(h * 24))}px` }}
               />
             );
           })}
         </div>
 
-        {/* Upload progress */}
+        {/* Tiến trình upload */}
         {isUploading && <UploadProgressBar progress={message.uploadProgress ?? 0} />}
 
-        {/* Duration */}
-        <div className={`text-[10px] ${isMe ? 'text-indigo-600' : 'text-gray-500'}`}>
-          {isCompressing
-            ? 'Đang tối ưu...'
-            : isUploading
-              ? 'Đang gửi...'
-              : playing
-                ? `${formatDuration(Math.round(currentTime))} / ${formatDuration(totalDuration)}`
-                : formatDuration(totalDuration)}
+        {/* Thời lượng & nút tốc độ phát */}
+        <div className="flex items-center justify-between gap-8">
+          <span
+            className={`text-[11px] font-medium tabular-nums leading-none ${
+              isMe ? 'text-white/85' : 'text-gray-500'
+            }`}
+          >
+            {isCompressing
+              ? 'Đang xử lý...'
+              : isUploading
+                ? 'Đang gửi...'
+                : playing || currentTime > 0
+                  ? `${formatDuration(Math.floor(currentTime))} / ${formatDuration(totalDuration)}`
+                  : formatDuration(totalDuration)}
+          </span>
+
+          {!isCompressing && !isUploading && (
+            <button
+              type="button"
+              onClick={cycleSpeed}
+              className={`px-6 py-2 rounded-full text-[10px] font-semibold tabular-nums leading-none transition-colors cursor-pointer ${
+                isMe
+                  ? 'bg-white/20 hover:bg-white/30 text-white'
+                  : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+              }`}
+              title="Đổi tốc độ phát"
+            >
+              {speed}x
+            </button>
+          )}
         </div>
       </div>
     </div>
