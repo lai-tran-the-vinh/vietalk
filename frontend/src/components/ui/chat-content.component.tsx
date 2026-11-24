@@ -55,6 +55,20 @@ const getColorFromId = (id: string) => {
   return COLORS[Math.abs(hash) % COLORS.length];
 };
 
+const isEmojiOnlyMessage = (text?: string): boolean => {
+  if (!text) return false;
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  const withoutSpaces = trimmed.replace(/\s+/g, '');
+  const emojiRegex = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\u200d|\ufe0f)+$/u;
+  if (!emojiRegex.test(withoutSpaces)) return false;
+  const segments =
+    typeof Intl !== 'undefined' && 'Segmenter' in Intl
+      ? Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(withoutSpaces))
+      : Array.from(withoutSpaces);
+  return segments.length >= 1 && segments.length <= 3;
+};
+
 const ChatContent = () => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
@@ -482,7 +496,10 @@ const ChatContent = () => {
                 const isMedia = messageType === 'image' || messageType === 'video';
                 const isMediaNoText = isMedia && !message.content;
                 const isFileBubble = messageType === 'file';
-                const useSoftPrimaryBubble = isMe && !isMediaNoText;
+                const isSticker = messageType === 'sticker';
+                const isBigEmoji = messageType === 'text' && isEmojiOnlyMessage(message.content);
+                const isFrameless = isSticker || isBigEmoji;
+                const useSoftPrimaryBubble = isMe && !isMediaNoText && !isFrameless;
 
                 return (
                   <Flex
@@ -511,25 +528,33 @@ const ChatContent = () => {
                       <Flex
                         vertical
                         className={`${
-                          useSoftPrimaryBubble
-                            ? 'bg-[#CBECE5]! border! border-[#B2DFD5]! shadow-[0_1px_2px_rgba(0,0,0,0.08)]!'
-                            : `bg-white! ${
-                                !isMediaNoText
-                                  ? 'border! border-gray-200! shadow-[0_1px_2px_rgba(0,0,0,0.05)]!'
-                                  : 'border! border-gray-300!'
-                              }`
-                        } relative! rounded-lg! overflow-hidden! ${isMedia ? 'p-0!' : isFileBubble ? 'px-14! py-12!' : 'p-10!'}`}
+                          isFrameless
+                            ? 'bg-transparent! border-none! shadow-none!'
+                            : useSoftPrimaryBubble
+                              ? 'bg-[#CBECE5]! border! border-[#B2DFD5]! shadow-[0_1px_2px_rgba(0,0,0,0.08)]!'
+                              : `bg-white! ${
+                                  !isMediaNoText
+                                    ? 'border! border-gray-200! shadow-[0_1px_2px_rgba(0,0,0,0.05)]!'
+                                    : 'border! border-gray-300!'
+                                }`
+                        } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia ? 'p-0!' : isFileBubble ? 'px-14! py-12!' : 'p-10!'}`}
                       >
                         {selectedConversation.type === 'group' && !isMe && showAvatar && (
                           <Typography.Text
-                            className="text-[13px]! mb-1!"
+                            className="text-[13px]! mb-2!"
                             style={{ color: getColorFromId(message.senderId) }}
                           >
                             {sender?.displayName}
                           </Typography.Text>
                         )}
                         {messageType === 'text' ? (
-                          <Typography.Text className="text-[#1F2E35]! text-[15px]! font-normal! leading-relaxed!">
+                          <Typography.Text
+                            className={
+                              isBigEmoji
+                                ? 'text-[38px]! leading-tight! select-text!'
+                                : 'text-[#1F2E35]! text-[15px]! font-normal! leading-relaxed!'
+                            }
+                          >
                             {message.content}
                           </Typography.Text>
                         ) : messageType === 'call' ? (
@@ -568,12 +593,22 @@ const ChatContent = () => {
                           </Typography.Text>
                         )}
 
-                        {!isMediaNoText && (
+                        {!isMediaNoText && !isFrameless && (
                           <Typography.Text
                             className={`text-[11.5px]! ${useSoftPrimaryBubble ? 'text-[#526B67]!' : 'text-gray-500!'} mr-auto! ${isMedia ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
                           >
                             {time}
                           </Typography.Text>
+                        )}
+
+                        {isFrameless && (
+                          <span
+                            className={`mt-4 px-7 py-2 rounded-full bg-black/25 text-white text-[11px] leading-none tabular-nums w-fit ${
+                              isMe ? 'ml-auto' : 'mr-auto'
+                            }`}
+                          >
+                            {time}
+                          </span>
                         )}
 
                         {isMediaNoText && (

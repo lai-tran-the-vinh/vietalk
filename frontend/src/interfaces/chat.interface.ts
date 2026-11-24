@@ -48,6 +48,11 @@ export interface ChatStoreInterface {
   updateUploadProgress: (tempId: string, progress: number) => void;
   getConversationMessages: (conversationId: string, cursor: string | null) => Promise<void>;
   handleSendMedia: (options: SendMediaOptions) => Promise<void>;
+  handleSendSticker: (
+    recipientId: string,
+    stickerUrl: string,
+    conversationId: string,
+  ) => Promise<void>;
   handleSendDirectMessage: (
     recipientId: string,
     content: string,

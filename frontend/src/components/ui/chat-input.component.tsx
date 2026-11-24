@@ -9,7 +9,9 @@ import {
   DeleteOutlined,
   PauseOutlined,
   PlusOutlined,
+  SmileOutlined,
 } from '@ant-design/icons';
+import { Sticker } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useMessageStore from '@/stores/message.store';
@@ -19,7 +21,9 @@ import {
   UPLOAD_URL,
   type PendingAttachment,
 } from '@/helpers/media.utils';
+import type { StickerItem } from '@/data/stickers.data';
 import FileTypeIcon from './file-type-icon.component';
+import EmojiStickerPicker, { type PickerTab } from './emoji-sticker-picker.component';
 
 const formatAttachmentSummary = (items: PendingAttachment[]): string => {
   const images = items.filter((i) => i.type === 'image').length;
@@ -58,11 +62,16 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const [isPaused, setIsPaused] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [waveLevels, setWaveLevels] = useState<number[]>(() => Array(WAVE_BARS).fill(0.18));
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<PickerTab>('sticker');
+  const [pickerAnchor, setPickerAnchor] = useState<'left' | 'right'>('left');
 
   const user = useAuthenticationStore((store) => store.user);
   const handleSendDirectMessage = useChatStore((store) => store.handleSendDirectMessage);
   const handleSendMedia = useChatStore((store) => store.handleSendMedia);
+  const handleSendSticker = useChatStore((store) => store.handleSendSticker);
 
+  const footerRef = useRef<HTMLDivElement>(null);
   const textInputRef = useRef<InputRef>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -81,6 +90,66 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
   const friend = selectedConversation?.participants.find(
     (p: ParticipantInterface) => p._id !== user?._id,
+  );
+
+  // Tự động đóng bảng Emoji/Sticker khi click ra ngoài khung nhập (trên PC) hoặc đổi cuộc trò chuyện
+  useEffect(() => {
+    setPickerOpen(false);
+  }, [selectedConversation?._id]);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (footerRef.current && !footerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [pickerOpen]);
+
+  const togglePicker = useCallback(
+    (tab: PickerTab, align: 'left' | 'right') => {
+      setPickerAnchor(align);
+      if (pickerOpen && pickerTab === tab) {
+        setPickerOpen(false);
+      } else {
+        setPickerTab(tab);
+        setPickerOpen(true);
+      }
+    },
+    [pickerOpen, pickerTab],
+  );
+
+  // Chèn emoji đúng tại vị trí con trỏ trong ô Input
+  const handleSelectEmoji = useCallback((emoji: string) => {
+    const inputEl = textInputRef.current?.input;
+    if (inputEl) {
+      const start = inputEl.selectionStart ?? inputEl.value.length;
+      const end = inputEl.selectionEnd ?? inputEl.value.length;
+      setNewMessage((prev) => prev.slice(0, start) + emoji + prev.slice(end));
+      requestAnimationFrame(() => {
+        const nextPos = start + emoji.length;
+        inputEl.focus();
+        inputEl.setSelectionRange(nextPos, nextPos);
+      });
+    } else {
+      setNewMessage((prev) => prev + emoji);
+    }
+  }, []);
+
+  const handleSelectSticker = useCallback(
+    async (sticker: StickerItem) => {
+      if (!selectedConversation) return;
+      const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
+      await handleSendSticker(recipientId, sticker.url, selectedConversation._id);
+      scrollToBottom();
+      // Trên PC đóng popover ngay sau khi bấm gửi giống Zalo
+      if (window.innerWidth >= 768) {
+        setPickerOpen(false);
+      }
+    },
+    [selectedConversation, friend, handleSendSticker, scrollToBottom],
   );
 
   // Tự động focus vào ô nhập khi có file mới vào khay xem trước (để bấm Enter gửi ngay hoặc viết caption)
@@ -372,7 +441,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   ]);
 
   return (
-    <Flex vertical id="conversation-footer" className="border-t! border-gray-200! bg-white!">
+    <div ref={footerRef} id="conversation-footer" className="relative flex flex-col border-t border-gray-200 bg-white">
       <input
         ref={imageInputRef}
         type="file"
@@ -399,6 +468,19 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
       {!isRecording && (
         <Flex align="center" gap={6} className="py-6! px-10! border-b! border-gray-200!">
+          <Tooltip title="Gửi Sticker">
+            <button
+              type="button"
+              onClick={() => togglePicker('sticker', 'left')}
+              className={`w-36 h-36 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                pickerOpen && pickerTab === 'sticker'
+                  ? 'text-primary bg-primary/10'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+              }`}
+            >
+              <Sticker size={18} strokeWidth={1.8} />
+            </button>
+          </Tooltip>
           <Tooltip title="Gửi hình ảnh">
             <button
               type="button"
@@ -429,7 +511,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
           <Tooltip title="Tin nhắn thoại">
             <button
               type="button"
-              onClick={startRecording}
+              onClick={() => {
+                setPickerOpen(false);
+                startRecording();
+              }}
               className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
               <AudioOutlined style={{ fontSize: 18 }} />
@@ -528,6 +613,19 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 }
               }}
             />
+            <Tooltip title="Biểu cảm Emoji">
+              <button
+                type="button"
+                onClick={() => togglePicker('emoji', 'right')}
+                className={`w-36 h-36 shrink-0 flex items-center justify-center rounded-md cursor-pointer transition-colors mr-2 ${
+                  pickerOpen && pickerTab === 'emoji'
+                    ? 'text-primary bg-primary/10'
+                    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+                }`}
+              >
+                <SmileOutlined style={{ fontSize: 18 }} />
+              </button>
+            </Tooltip>
             <Tooltip title="Gửi tin nhắn">
               <button
                 type="button"
@@ -543,6 +641,17 @@ const ChatInput: React.FC<ChatInputProps> = ({
               </button>
             </Tooltip>
           </Flex>
+
+          {/* Bảng chọn Emoji & Sticker (Popover nổi trên PC, khay dưới gọn trên Mobile) */}
+          <EmojiStickerPicker
+            open={pickerOpen}
+            activeTab={pickerTab}
+            onTabChange={setPickerTab}
+            onSelectEmoji={handleSelectEmoji}
+            onSelectSticker={handleSelectSticker}
+            onClose={() => setPickerOpen(false)}
+            anchorAlign={pickerAnchor}
+          />
 
           {/* Khay xem trước nằm DƯỚI ô nhập tin nhắn — đường nét đậm rõ kiểu Zalo */}
           {pendingAttachments.length > 0 && (
@@ -634,7 +743,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           )}
         </>
       )}
-    </Flex>
+    </div>
   );
 };
 

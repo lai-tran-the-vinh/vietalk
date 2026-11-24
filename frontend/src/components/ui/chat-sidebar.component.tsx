@@ -163,6 +163,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             if (msg.type === 'video') return `${prefix}Video`;
                             if (msg.type === 'voice') return `${prefix}Tin nhắn thoại`;
                             if (msg.type === 'file') return `${prefix}Tập tin`;
+                            if (msg.type === 'sticker') return `${prefix}Sticker`;
                             if (msg.content?.includes('-----BEGIN PGP MESSAGE-----'))
                               return `${prefix}🔒 [Tin nhắn được mã hóa]`;
                             return `${prefix}${msg.content || 'Chưa có tin nhắn'}`;
@@ -170,7 +171,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                         </Typography.Text>
                         {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
                           <div className="shrink-0 ml-8 flex items-center justify-center">
-                            <span className="min-w-[20px] h-[20px] px-[6px] bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
+                            <span className="min-w-20 h-20 px-6 bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
                               {unread > 99 ? '99+' : unread}
                             </span>
                           </div>

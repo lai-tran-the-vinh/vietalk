@@ -947,6 +947,30 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
   );
 };
 
+const StickerMessage = ({ message, isMe }: MediaMessageProps) => {
+  const [loaded, setLoaded] = useState(false);
+  const src = message.fileUrl || message.imageUrl || '';
+
+  return (
+    <div
+      className={`relative w-124 h-124 sm:w-144 sm:h-144 flex items-center justify-center select-none ${isMe ? 'ml-auto' : 'mr-auto'}`}
+    >
+      {!loaded && (
+        <div className="w-100 h-100 rounded-2xl bg-gray-200/70 animate-pulse" />
+      )}
+      {src && (
+        <img
+          src={src}
+          alt="Sticker"
+          loading="lazy"
+          onLoad={() => setLoaded(true)}
+          className={`w-full h-full object-contain transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0 absolute'}`}
+        />
+      )}
+    </div>
+  );
+};
+
 /**
  * MediaMessage – tự phân loại và render đúng UI theo message.type
  * Fallback an toàn: nếu type rỗng/undefined → text
@@ -958,6 +982,7 @@ const MediaMessage = ({ message, isMe }: MediaMessageProps) => {
   if (type === 'video') return <VideoMessage message={message} isMe={isMe} />;
   if (type === 'voice') return <VoiceMessage message={message} isMe={isMe} />;
   if (type === 'file') return <FileMessage message={message} isMe={isMe} />;
+  if (type === 'sticker') return <StickerMessage message={message} isMe={isMe} />;
 
   // text (default)
   return null;

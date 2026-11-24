@@ -522,6 +522,69 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     }
   },
 
+  // ─── Gửi Sticker tức thì (không cần upload) ────────────────────────────────
+  handleSendSticker: async (recipientId: string, stickerUrl: string, conversationId: string) => {
+    const currentUser = useAuthenticationStore.getState().user;
+    const tempId = crypto.randomUUID();
+    const socket = getSocket();
+    if (!stickerUrl || !conversationId) return;
+
+    const tempMessage: MessageInterface = {
+      _id: tempId,
+      conversationId,
+      content: '',
+      type: 'sticker',
+      fileUrl: stickerUrl,
+      senderId: currentUser?._id as string,
+      createdAt: new Date(),
+      status: 'sending',
+    };
+
+    await database.transaction('rw', [database.messages, database.conversations], async () => {
+      await database.messages.add(tempMessage);
+      await database.conversations.update(conversationId, {
+        lastMessage: tempMessage,
+        lastMessageAt: tempMessage.createdAt,
+      });
+    });
+
+    set((state) => ({
+      messages: [...state.messages, tempMessage],
+      conversations: state.conversations
+        .map((conv: any) =>
+          conv._id === conversationId
+            ? {
+                ...conv,
+                lastMessage: tempMessage,
+                lastMessageAt: tempMessage.createdAt,
+              }
+            : conv,
+        )
+        .sort(
+          (a: any, b: any) =>
+            new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
+        ),
+    }));
+
+    try {
+      socket?.emit('send_message', {
+        recipientId,
+        content: '',
+        conversationId,
+        tempId,
+        type: 'sticker',
+        fileUrl: stickerUrl,
+      });
+    } catch (error) {
+      console.error('Không thể gửi sticker:', error);
+      const failedMessage = { ...tempMessage, status: 'failed' as const };
+      await database.messages.put(failedMessage);
+      set((state) => ({
+        messages: state.messages.map((m) => (m._id === tempId ? failedMessage : m)),
+      }));
+    }
+  },
+
   // ─── Cập nhật tiến trình upload ────────────────────────────────────────────
   updateUploadProgress: (tempId: string, progress: number) => {
     set((state) => ({

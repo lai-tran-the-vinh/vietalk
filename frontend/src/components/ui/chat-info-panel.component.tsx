@@ -163,12 +163,12 @@ const ChatInfoPanel = () => {
     );
   }, [allConvMessages]);
 
-  // File tài liệu đã chia sẻ (khác text, call, image, video, voice)
+  // File tài liệu đã chia sẻ (khác text, call, image, video, voice, sticker)
   const fileItems = useMemo(() => {
     return allConvMessages.filter(
       (m) =>
         m.fileUrl &&
-        !['text', 'call', 'image', 'video', 'voice'].includes(m.type || 'text'),
+        !['text', 'call', 'image', 'video', 'voice', 'sticker'].includes(m.type || 'text'),
     );
   }, [allConvMessages]);
 
