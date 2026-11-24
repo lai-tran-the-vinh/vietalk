@@ -1,16 +1,17 @@
 import React, { useRef, useState, useCallback, memo } from 'react';
-import { Flex, Input, Button } from 'antd';
+import { Flex, Input, Button, Tooltip } from 'antd';
 import {
   PictureOutlined,
-  VideoCameraOutlined,
+  PlaySquareOutlined,
   AudioOutlined,
   SendOutlined,
 } from '@ant-design/icons';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
+import type { ConversationInterface, ParticipantInterface } from '@/interfaces/conversation.interface';
 
 interface ChatInputProps {
-  selectedConversation: any;
+  selectedConversation: ConversationInterface | null;
   scrollToBottom: () => void;
 }
 
@@ -33,7 +34,9 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const friend = selectedConversation?.participants.find((p: any) => p._id !== user?._id);
+  const friend = selectedConversation?.participants.find(
+    (p: ParticipantInterface) => p._id !== user?._id,
+  );
 
   const formatRecordingTime = (s: number) => {
     const m = Math.floor(s / 60);
@@ -160,39 +163,42 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
       />
 
       {!isRecording && (
-        <Flex align="center" gap="medium" className="py-4! px-10! border-b! border-gray-200!">
-          <Button
-            type="text"
-            onClick={() => imageInputRef.current?.click()}
-            className="border-none! hover:bg-gray-200! shadow-none! px-4!"
-            title="Gửi hình ảnh"
-          >
-            <PictureOutlined className="text-gray-700 text-lg" />
-          </Button>
-          <Button
-            type="text"
-            onClick={() => videoInputRef.current?.click()}
-            className="border-none! hover:bg-gray-200! shadow-none! px-4!"
-            title="Gửi video"
-          >
-            <VideoCameraOutlined className="text-gray-700 text-lg" />
-          </Button>
-          <Button
-            type="text"
-            onClick={startRecording}
-            className="border-none! hover:bg-gray-200! shadow-none! px-4!"
-            title="Tin nhắn thoại"
-          >
-            <AudioOutlined className="text-gray-700 text-lg" />
-          </Button>
+        <Flex align="center" gap={6} className="py-6! px-10! border-b! border-gray-200!">
+          <Tooltip title="Gửi hình ảnh">
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+            >
+              <PictureOutlined style={{ fontSize: 18 }} />
+            </button>
+          </Tooltip>
+          <Tooltip title="Gửi video">
+            <button
+              type="button"
+              onClick={() => videoInputRef.current?.click()}
+              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+            >
+              <PlaySquareOutlined style={{ fontSize: 18 }} />
+            </button>
+          </Tooltip>
+          <Tooltip title="Tin nhắn thoại">
+            <button
+              type="button"
+              onClick={startRecording}
+              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+            >
+              <AudioOutlined style={{ fontSize: 18 }} />
+            </button>
+          </Tooltip>
         </Flex>
       )}
 
-      <Flex align="end" className="w-full! border-t! border-gray-100!">
+      <Flex align="center" className="w-full! pr-8!">
         {isRecording ? (
-          <div className="flex-1 px-4 py-2 flex items-center justify-between bg-red-50 mx-2 my-2 rounded-lg">
-            <div className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
+          <div className="flex-1 px-12 py-8 flex items-center justify-between bg-red-50 mx-8 my-6 rounded-lg">
+            <div className="flex items-center gap-8">
+              <div className="w-10 h-10 bg-red-500 rounded-full animate-pulse" />
               <span className="text-red-600 font-medium">
                 {formatRecordingTime(recordingSeconds)}
               </span>
@@ -207,7 +213,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               placeholder={`Nhập tin nhắn tới ${friend?.displayName || 'Người dùng'}`}
-              className="border-none! focus:ring-0! placeholder:text-gray-500! px-10! bg-transparent! text-[15px]! font-normal! flex-1! h-46! flex! items-center!"
+              className="border-none! focus:ring-0! placeholder:text-gray-500! px-12! bg-transparent! text-[15px]! font-normal! flex-1! h-46! flex! items-center!"
               onPressEnter={(e) => {
                 if (!e.shiftKey) {
                   e.preventDefault();
@@ -215,13 +221,20 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                 }
               }}
             />
-            <Button
-              type="text"
-              disabled={!newMessage.trim()}
-              icon={<SendOutlined className="text-primary text-base" />}
-              className="shrink-0 h-full! px-4! font-bold! text-[14px]!"
-              onClick={onSend}
-            />
+            <Tooltip title="Gửi tin nhắn">
+              <button
+                type="button"
+                disabled={!newMessage.trim()}
+                onClick={onSend}
+                className={`w-36 h-36 shrink-0 flex items-center justify-center rounded-md transition-colors ${
+                  newMessage.trim()
+                    ? 'text-primary hover:bg-primary/10 cursor-pointer'
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+              >
+                <SendOutlined style={{ fontSize: 18 }} />
+              </button>
+            </Tooltip>
           </>
         )}
       </Flex>

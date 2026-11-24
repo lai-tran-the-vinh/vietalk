@@ -1,8 +1,20 @@
-import { Image, Modal } from 'antd';
+import { Image } from 'antd';
+import { createPortal } from 'react-dom';
 import { formatDuration } from '@/helpers/media.utils';
 import type { MessageInterface } from '@/interfaces/message.interface';
 import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { CloseOutlined } from '@ant-design/icons';
+import {
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Maximize,
+  Minimize,
+  Download,
+  X,
+  PictureInPicture2,
+  Film,
+} from 'lucide-react';
 
 interface MediaMessageProps {
   message: MessageInterface;
@@ -10,14 +22,14 @@ interface MediaMessageProps {
 }
 
 const UploadProgressBar = ({ progress }: { progress: number }) => (
-  <div className="w-full mt-2">
-    <div className="flex justify-between mb-1">
-      <span className="text-[10px] text-white/70">
+  <div className="w-full mt-4">
+    <div className="flex justify-between mb-4">
+      <span className="text-[11px] text-white/85">
         {progress < 100 ? 'Đang tải lên...' : 'Hoàn tất'}
       </span>
-      <span className="text-[10px] text-white/70">{progress}%</span>
+      <span className="text-[11px] text-white/85 tabular-nums">{progress}%</span>
     </div>
-    <div className="h-1 bg-white/20 rounded-full overflow-hidden">
+    <div className="h-4 bg-white/25 rounded-full overflow-hidden">
       <div
         className="h-full bg-white rounded-full transition-all duration-300"
         style={{ width: `${progress}%` }}
@@ -81,20 +93,22 @@ const ImageMessage = ({ message, isMe }: MediaMessageProps) => {
       {/* Overlay khi compressing */}
       {isCompressing && (
         <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center z-20">
-          <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
+          <div className="w-26 h-26 border-2 border-white border-t-transparent rounded-full animate-spin mb-8" />
           <span className="text-white text-xs">Đang tối ưu...</span>
         </div>
       )}
 
       {/* Progress overlay khi uploading */}
       {isUploading && src && (
-        <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 z-20">
+        <div className="absolute bottom-0 left-0 right-0 bg-black/65 px-12 py-8 z-20">
           <UploadProgressBar progress={message.uploadProgress ?? 0} />
         </div>
       )}
     </div>
   );
 };
+
+const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2];
 
 const CustomVideoPlayer = ({
   src,
@@ -105,163 +119,401 @@ const CustomVideoPlayer = ({
   onClose: () => void;
   fileName?: string;
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [isPlaying, setIsPlaying] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [buffered, setBuffered] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showControls, setShowControls] = useState(true);
 
-  const togglePlay = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
+  const resetHideTimer = useCallback(() => {
+    setShowControls(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => {
+      if (videoRef.current && !videoRef.current.paused) {
+        setShowControls(false);
       }
-      setIsPlaying(!isPlaying);
-    }
-  };
+    }, 2600);
+  }, []);
 
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
-    }
-  };
+  const togglePlay = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const video = videoRef.current;
+      if (!video) return;
+      if (video.paused) {
+        video.play().catch(() => {});
+        setIsPlaying(true);
+      } else {
+        video.pause();
+        setIsPlaying(false);
+      }
+      resetHideTimer();
+    },
+    [resetHideTimer],
+  );
 
-  const handleLoadedMetadata = () => {
+  const toggleMute = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const video = videoRef.current;
+      if (!video) return;
+      const nextMuted = !isMuted;
+      video.muted = nextMuted;
+      setIsMuted(nextMuted);
+      if (!nextMuted && volume === 0) {
+        video.volume = 0.7;
+        setVolume(0.7);
+      }
+      resetHideTimer();
+    },
+    [isMuted, volume, resetHideTimer],
+  );
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.stopPropagation();
+    const val = Number(e.target.value);
     if (videoRef.current) {
-      setDuration(videoRef.current.duration);
+      videoRef.current.volume = val;
+      videoRef.current.muted = val === 0;
     }
+    setVolume(val);
+    setIsMuted(val === 0);
+    resetHideTimer();
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.stopPropagation();
     const time = Number(e.target.value);
     if (videoRef.current) {
       videoRef.current.currentTime = time;
       setCurrentTime(time);
     }
+    resetHideTimer();
+  };
+
+  const cyclePlaybackRate = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextIdx = (PLAYBACK_RATES.indexOf(playbackRate) + 1) % PLAYBACK_RATES.length;
+    const nextRate = PLAYBACK_RATES[nextIdx];
+    if (videoRef.current) {
+      videoRef.current.playbackRate = nextRate;
+    }
+    setPlaybackRate(nextRate);
+    resetHideTimer();
+  };
+
+  const toggleFullscreen = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const target = containerRef.current || videoRef.current;
+      if (!target) return;
+      if (!document.fullscreenElement) {
+        target.requestFullscreen().catch(() => {
+          videoRef.current?.requestFullscreen().catch(() => {});
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+      resetHideTimer();
+    },
+    [resetHideTimer],
+  );
+
+  const togglePiP = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const video = videoRef.current;
+    if (!video || !document.pictureInPictureEnabled) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await video.requestPictureInPicture();
+      }
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn PiP
+    }
+  };
+
+  const handleDownload = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const a = document.createElement('a');
+    a.href = src;
+    a.download = fileName || `vietalk-video-${Date.now()}.mp4`;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (!document.fullscreenElement) onClose();
+      } else if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowRight' && videoRef.current) {
+        videoRef.current.currentTime = Math.min(duration, videoRef.current.currentTime + 5);
+        resetHideTimer();
+      } else if (e.key === 'ArrowLeft' && videoRef.current) {
+        videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 5);
+        resetHideTimer();
+      } else if (e.key.toLowerCase() === 'm') {
+        toggleMute();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, togglePlay, toggleMute, toggleFullscreen, duration, resetHideTimer]);
 
-  return (
-    <Modal
-      open={true}
-      onCancel={onClose}
-      footer={null}
-      centered
-      width="auto"
-      className="media-lightbox-modal"
-      styles={{
-        body: { padding: 0 },
-        mask: { backgroundColor: 'rgba(0, 0, 0, 0.95)', backdropFilter: 'blur(4px)' },
-      }}
-      closeIcon={<CloseOutlined />}
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, []);
+
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const bufferedPct = duration > 0 ? Math.min(100, (buffered / duration) * 100) : 0;
+  const controlsVisible = showControls || !isPlaying;
+
+  return createPortal(
+    <div
+      ref={containerRef}
+      className="fixed! inset-0! z-9999! bg-black/92! backdrop-blur-md! flex! flex-col! justify-between! select-none! animate-in! fade-in! duration-200!"
+      style={{ fontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" }}
+      onClick={onClose}
+      onMouseMove={resetHideTimer}
     >
+      {/* Thanh Header trên cùng */}
       <div
-        className="relative w-full max-w-5xl max-h-[85vh] flex items-center justify-center group bg-black overflow-hidden"
+        className={`relative! z-20! flex! items-center! justify-between! px-16! md:px-24! py-14! bg-linear-to-b! from-black/75! to-transparent! transition-opacity! duration-300! ${
+          controlsVisible ? 'opacity-100!' : 'opacity-0! pointer-events-none!'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <video
-          ref={videoRef}
-          src={src || undefined}
-          autoPlay
-          preload="metadata"
-          playsInline
-          className="w-full max-h-[85vh] outline-none cursor-pointer"
-          onClick={togglePlay}
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={handleLoadedMetadata}
-          onEnded={() => setIsPlaying(false)}
-        />
+        <div className="flex! items-center! gap-10! min-w-0! mr-16!">
+          <div className="w-34! h-34! rounded-lg! bg-white/10! flex! items-center! justify-center! text-white/90! shrink-0!">
+            <Film size={18} />
+          </div>
+          <span className="text-white/90! text-sm! md:text-base! font-medium! truncate!">
+            {fileName || 'Video'}
+          </span>
+        </div>
 
-        {/* Custom Controls Overlay */}
-        <div className="absolute bottom-0 left-0 right-0 pt-16 pb-4 px-6 bg-linear-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col gap-3">
-          {/* Progress Bar */}
-          <div className="relative w-full h-1.5 bg-white/30 rounded-full cursor-pointer group/progress">
+        <div className="flex! items-center! gap-8! shrink-0!">
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="w-38! h-38! rounded-full! bg-white/10! hover:bg-white/20! text-white! flex! items-center! justify-center! transition-colors! cursor-pointer! outline-none!"
+            title="Tải xuống"
+          >
+            <Download size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-38! h-38! rounded-full! bg-white/10! hover:bg-white/20! text-white! flex! items-center! justify-center! transition-colors! cursor-pointer! outline-none!"
+            title="Đóng (Esc)"
+          >
+            <X size={20} />
+          </button>
+        </div>
+      </div>
+
+      {/* Khu vực Video trung tâm */}
+      <div className="relative! flex-1! min-h-0! flex! items-center! justify-center! px-12! md:px-32!">
+        <div
+          className="relative! flex! items-center! justify-center! max-w-full! max-h-full!"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <video
+            ref={videoRef}
+            src={src || undefined}
+            autoPlay
+            preload="metadata"
+            playsInline
+            className="max-w-[94vw]! max-h-[calc(100vh-150px)]! w-auto! h-auto! rounded-lg! object-contain! outline-none! cursor-pointer! bg-black!"
+            onClick={togglePlay}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onTimeUpdate={() => {
+              const v = videoRef.current;
+              if (!v) return;
+              setCurrentTime(v.currentTime);
+              if (v.buffered.length > 0) {
+                setBuffered(v.buffered.end(v.buffered.length - 1));
+              }
+            }}
+            onLoadedMetadata={() => {
+              if (videoRef.current) setDuration(videoRef.current.duration);
+            }}
+            onEnded={() => {
+              setIsPlaying(false);
+              setShowControls(true);
+            }}
+          />
+
+          {/* Nút Play tinh tế chính giữa khi tạm dừng */}
+          {!isPlaying && (
+            <button
+              type="button"
+              onClick={togglePlay}
+              className="absolute! w-58! h-58! rounded-full! bg-black/45! hover:bg-black/65! backdrop-blur-md! text-white! flex! items-center! justify-center! transition-all! hover:scale-105! active:scale-95! cursor-pointer! outline-none!"
+              title="Phát"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className="ml-3!">
+                <path d="M6.5 4.98c0-1.18 1.3-1.9 2.3-1.27l11.22 7.02c.94.59.94 1.95 0 2.54L8.8 20.29c-1 .63-2.3-.09-2.3-1.27V4.98z" />
+              </svg>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Thanh điều khiển Cinema ở đáy */}
+      <div
+        className={`relative! z-20! w-full! max-w-4xl! mx-auto! px-16! md:px-24! pb-20! pt-16! transition-opacity! duration-300! ${
+          controlsVisible ? 'opacity-100!' : 'opacity-0! pointer-events-none!'
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="bg-black/65! backdrop-blur-md! border! border-white/12! rounded-2xl! px-16! py-12! flex! flex-col! gap-10!">
+          {/* Thanh tiến trình Seek bar */}
+          <div className="relative! w-full! h-16! flex! items-center! cursor-pointer! group/seek!">
             <input
               type="range"
               min={0}
               max={duration || 100}
-              step={0.1}
+              step={0.05}
               value={currentTime}
               onChange={handleSeek}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              className="absolute! inset-0! w-full! h-full! opacity-0! cursor-pointer! z-20!"
+              aria-label="Tua video"
             />
-            <div
-              className="absolute top-0 left-0 h-full bg-indigo-500 rounded-full pointer-events-none group-hover/progress:bg-indigo-400 transition-colors"
-              style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
-            >
-              <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3.5 h-3.5 bg-white rounded-full shadow scale-0 group-hover/progress:scale-100 transition-transform" />
+            {/* Nền track */}
+            <div className="relative! w-full! h-4! group-hover/seek:h-6! bg-white/25! rounded-full! transition-all! overflow-visible!">
+              {/* Phần đã tải (buffered) */}
+              <div
+                className="absolute! top-0! left-0! h-full! bg-white/35! rounded-full! pointer-events-none!"
+                style={{ width: `${bufferedPct}%` }}
+              />
+              {/* Phần đã phát (màu primary Vietalk) */}
+              <div
+                className="absolute! top-0! left-0! h-full! bg-primary! rounded-full! pointer-events-none!"
+                style={{ width: `${progressPct}%` }}
+              >
+                <div className="absolute! right-0! top-1/2! -translate-y-1/2! translate-x-1/2! w-14! h-14! bg-white! rounded-full! scale-75! group-hover/seek:scale-100! transition-transform!" />
+              </div>
             </div>
           </div>
 
-          {/* Controls row */}
-          <div className="flex items-center justify-between mt-1">
-            <div className="flex items-center gap-4">
-              {/* Play/Pause Button */}
+          {/* Hàng nút điều khiển */}
+          <div className="flex! items-center! justify-between! gap-12!">
+            {/* Cụm bên trái: Play/Pause, Âm lượng, Thời lượng */}
+            <div className="flex! items-center! gap-10! md:gap-14!">
               <button
+                type="button"
                 onClick={togglePlay}
-                className="text-white hover:text-indigo-400 transition-colors flex items-center justify-center w-8 h-8"
+                className="w-36! h-36! rounded-full! hover:bg-white/15! text-white! flex! items-center! justify-center! transition-colors! cursor-pointer! outline-none!"
+                title={isPlaying ? 'Tạm dừng (Space)' : 'Phát (Space)'}
               >
                 {isPlaying ? (
-                  <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                  </svg>
+                  <Pause size={20} fill="currentColor" />
                 ) : (
-                  <svg className="w-8 h-8 ml-1" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
+                  <Play size={20} fill="currentColor" className="ml-2!" />
                 )}
               </button>
 
-              {/* Time display */}
-              <div className="text-white/90 text-sm font-medium tabular-nums tracking-wide">
-                {formatDuration(Math.floor(currentTime))}{' '}
-                <span className="text-white/50 mx-1">/</span> {formatDuration(Math.floor(duration))}
+              {/* Âm lượng + thanh trượt trên desktop */}
+              <div className="flex! items-center! gap-8!">
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  className="w-36! h-36! rounded-full! hover:bg-white/15! text-white! flex! items-center! justify-center! transition-colors! cursor-pointer! outline-none!"
+                  title={isMuted ? 'Bật tiếng (M)' : 'Tắt tiếng (M)'}
+                >
+                  {isMuted || volume === 0 ? <VolumeX size={19} /> : <Volume2 size={19} />}
+                </button>
+                <div className="hidden! sm:flex! items-center! relative! w-72! h-16! cursor-pointer!">
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={isMuted ? 0 : volume}
+                    onChange={handleVolumeChange}
+                    className="absolute! inset-0! w-full! h-full! opacity-0! cursor-pointer! z-10!"
+                    aria-label="Âm lượng"
+                  />
+                  <div className="w-full! h-4! bg-white/25! rounded-full! overflow-hidden!">
+                    <div
+                      className="h-full! bg-white! rounded-full!"
+                      style={{ width: `${(isMuted ? 0 : volume) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Thời gian phát */}
+              <div className="text-white/90! text-xs! sm:text-sm! font-medium! tabular-nums! whitespace-nowrap!">
+                {formatDuration(Math.floor(currentTime))}
+                <span className="text-white/45! mx-6!">/</span>
+                <span className="text-white/65!">{formatDuration(Math.floor(duration))}</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              {fileName && (
-                <div className="text-white/70 text-sm truncate max-w-200 hidden sm:block">
-                  {fileName}
-                </div>
-              )}
-              {/* Fullscreen button */}
+            {/* Cụm bên phải: Tốc độ phát, PiP, Toàn màn hình */}
+            <div className="flex! items-center! gap-6! md:gap-8!">
               <button
-                onClick={() => {
-                  const el = videoRef.current;
-                  if (!el) return;
-                  if (!document.fullscreenElement) {
-                    el.requestFullscreen().catch(() => {});
-                  } else {
-                    document.exitFullscreen().catch(() => {});
-                  }
-                }}
-                className="text-white/80 hover:text-white transition-colors"
-                title="Toàn màn hình"
+                type="button"
+                onClick={cyclePlaybackRate}
+                className="h-32! px-10! rounded-lg! hover:bg-white/15! text-white/90! text-xs! font-semibold! tabular-nums! transition-colors! cursor-pointer! outline-none!"
+                title="Tốc độ phát"
               >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
-                  />
-                </svg>
+                {playbackRate}x
+              </button>
+
+              {typeof document !== 'undefined' && document.pictureInPictureEnabled && (
+                <button
+                  type="button"
+                  onClick={togglePiP}
+                  className="hidden! sm:flex! w-36! h-36! rounded-full! hover:bg-white/15! text-white/90! hover:text-white! items-center! justify-center! transition-colors! cursor-pointer! outline-none!"
+                  title="Hình trong hình"
+                >
+                  <PictureInPicture2 size={18} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="w-36! h-36! rounded-full! hover:bg-white/15! text-white/90! hover:text-white! flex! items-center! justify-center! transition-colors! cursor-pointer! outline-none!"
+                title={isFullscreen ? 'Thoát toàn màn hình (F)' : 'Toàn màn hình (F)'}
+              >
+                {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
               </button>
             </div>
           </div>
         </div>
       </div>
-    </Modal>
+    </div>,
+    document.body,
   );
 };
 
@@ -271,6 +523,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   const [src, setSrc] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [metaDuration, setMetaDuration] = useState<number>(0);
 
   useEffect(() => {
     let url: string | null = null;
@@ -293,6 +546,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
 
   const isCompressing = message.status === 'compressing';
   const isUploading = message.status === 'uploading';
+  const displayDuration = message.duration || metaDuration;
 
   const posterUrl = useMemo(() => {
     if (message.fileBlob) return undefined;
@@ -302,7 +556,7 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
   return (
     <>
       <div
-        className={`relative overflow-hidden max-w-xs min-w-150 min-h-150 bg-black/5 cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
+        className={`relative overflow-hidden max-w-280 min-w-160 min-h-160 bg-black cursor-pointer group ${isMe ? 'ml-auto' : 'mr-auto'}`}
         onClick={() => !isCompressing && !isUploading && setLightboxOpen(true)}
       >
         {src ? (
@@ -323,46 +577,50 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
               src={src || undefined}
               poster={posterUrl}
               onLoadedData={() => !posterUrl && setIsLoaded(true)}
+              onLoadedMetadata={() => {
+                if (videoRef.current?.duration && isFinite(videoRef.current.duration)) {
+                  setMetaDuration(Math.round(videoRef.current.duration));
+                }
+              }}
               preload="metadata"
-              className={`w-full h-auto max-h-300 outline-none relative z-10 transition-opacity duration-200 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+              muted
+              className={`block w-full h-auto max-h-320 object-cover outline-none relative z-10 transition-all duration-300 group-hover:scale-[1.02] ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
               playsInline
             />
-            {/* Play button overlay */}
+
+            {/* Gradient nhẹ giữ thumbnail sắc nét + Nút Play gọn tinh tế kiểu iOS/Zalo */}
             <div
-              className={`absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-all z-20 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+              className={`absolute inset-0 flex items-center justify-center bg-linear-to-t from-black/40 via-transparent to-black/15 group-hover:bg-black/20 transition-all duration-200 z-20 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
             >
-              <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-110">
-                <svg
-                  className="w-6 h-6 text-gray-800 ml-0.5"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M8 5v14l11-7z" />
+              <div className="w-44 h-44 rounded-full bg-black/45 group-hover:bg-black/60 backdrop-blur-md text-white/95 flex items-center justify-center transition-all duration-200 group-hover:scale-105">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="ml-2">
+                  <path d="M6.5 4.98c0-1.18 1.3-1.9 2.3-1.27l11.22 7.02c.94.59.94 1.95 0 2.54L8.8 20.29c-1 .63-2.3-.09-2.3-1.27V4.98z" />
                 </svg>
               </div>
             </div>
-            {/* Duration badge */}
-            {message.duration && isLoaded && (
-              <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full z-20">
-                {formatDuration(message.duration)}
+
+            {/* Badge thời lượng video (góc dưới trái để không đè timestamp ở góc dưới phải) */}
+            {displayDuration > 0 && isLoaded && (
+              <div className="absolute bottom-4 left-4 px-6 py-2 bg-black/45 border border-black/10 text-white text-[11px] font-medium tabular-nums rounded-md z-20 pointer-events-none backdrop-blur-sm">
+                {formatDuration(displayDuration)}
               </div>
             )}
           </>
         ) : (
-          <div className="w-200 h-150 bg-gray-200 rounded-xl animate-pulse" />
+          <div className="w-220 h-160 bg-gray-200 rounded-xl animate-pulse" />
         )}
 
         {/* Compressing overlay */}
         {isCompressing && (
-          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center z-10 pointer-events-none">
-            <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mb-2" />
+          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center z-30 pointer-events-none">
+            <div className="w-26 h-26 border-2 border-white border-t-transparent rounded-full animate-spin mb-8" />
             <span className="text-white text-xs">Đang tối ưu...</span>
           </div>
         )}
 
         {/* Upload progress */}
         {isUploading && (
-          <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-2 z-10 pointer-events-none">
+          <div className="absolute bottom-0 left-0 right-0 bg-black/65 px-12 py-8 z-30 pointer-events-none">
             <UploadProgressBar progress={message.uploadProgress ?? 0} />
           </div>
         )}
