@@ -319,7 +319,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                     <span>Giới thiệu</span>
                   </span>
                   <span
-                    className={`flex-1 min-w-0 whitespace-pre-wrap break-words leading-relaxed ${
+                    className={`flex-1 min-w-0 whitespace-pre-wrap wrap-break-words leading-relaxed ${
                       user?.bio ? 'text-[#111827]' : 'text-gray-400'
                     }`}
                   >
@@ -347,9 +347,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
             form={form}
             layout="vertical"
             onFinish={handleSaveProfile}
-            className="[&_.ant-form-item]:mb-14"
+            className="[&_.ant-form-item]:mb-14! [&_.ant-form-item:last-child]:mb-0! [&_.ant-form-item-label]:pb-4!"
           >
-            <div className="px-20 pt-18 pb-8">
+            <div className="px-20 pt-16 pb-28">
               <Form.Item
                 name="displayName"
                 label={<span className="text-[13px] text-gray-700">Tên hiển thị</span>}
@@ -364,7 +364,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               >
                 <Input
                   placeholder="Nhập tên hiển thị"
-                  className="h-40! rounded-[8px]!"
+                  className="h-38! rounded-8!"
                   disabled={loading}
                 />
               </Form.Item>
@@ -381,7 +381,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               >
                 <Input
                   placeholder="Nhập số điện thoại (tùy chọn)"
-                  className="h-40! rounded-[8px]!"
+                  className="h-38! rounded-8!"
                   disabled={loading}
                 />
               </Form.Item>
@@ -396,7 +396,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                   maxLength={500}
                   showCount
                   placeholder="Viết vài dòng giới thiệu về bạn..."
-                  className="rounded-[8px]!"
+                  className="rounded-8!"
                   disabled={loading}
                 />
               </Form.Item>
@@ -406,7 +406,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               <Button
                 onClick={() => setMode('view')}
                 disabled={loading}
-                className="h-38! px-16! rounded-[8px]! shadow-none!"
+                className="h-38! px-16! rounded-8! shadow-none!"
               >
                 Hủy
               </Button>
@@ -414,7 +414,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 type="primary"
                 htmlType="submit"
                 loading={loading}
-                className="h-38! px-20! rounded-[8px]! shadow-none!"
+                className="h-38! px-20! rounded-8! shadow-none!"
               >
                 Lưu thay đổi
               </Button>
@@ -497,9 +497,9 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
         form={form}
         layout="vertical"
         onFinish={handleSubmit}
-        className="[&_.ant-form-item]:mb-14"
+        className="[&_.ant-form-item]:mb-14! [&_.ant-form-item:last-child]:mb-0! [&_.ant-form-item-label]:pb-4!"
       >
-        <div className="px-20 pt-18 pb-4">
+        <div className="px-20 pt-16 pb-18">
           <Form.Item
             name="currentPassword"
             label={<span className="text-[13px] text-gray-700">Mật khẩu hiện tại</span>}
@@ -507,7 +507,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Nhập mật khẩu hiện tại"
-              className="h-40! rounded-[8px]!"
+              className="h-38! rounded-8!"
               autoComplete="current-password"
               disabled={loading}
             />
@@ -524,7 +524,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Tối thiểu 6 ký tự"
-              className="h-40! rounded-[8px]!"
+              className="h-38! rounded-8!"
               autoComplete="new-password"
               disabled={loading}
             />
@@ -548,7 +548,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Nhập lại mật khẩu mới"
-              className="h-40! rounded-[8px]!"
+              className="h-38! rounded-8!"
               autoComplete="new-password"
               disabled={loading}
             />
@@ -559,7 +559,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           <Button
             onClick={onClose}
             disabled={loading}
-            className="h-38! px-16! rounded-[8px]! shadow-none!"
+            className="h-38! px-16! rounded-8! shadow-none!"
           >
             Hủy
           </Button>
@@ -567,7 +567,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             type="primary"
             htmlType="submit"
             loading={loading}
-            className="h-38! px-20! rounded-[8px]! shadow-none!"
+            className="h-38! px-20! rounded-8! shadow-none!"
           >
             Đổi mật khẩu
           </Button>
