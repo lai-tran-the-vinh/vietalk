@@ -17,6 +17,11 @@ import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Image, Spin, Tooltip } from 'antd';
 import MediaMessage from './media-message.component';
 import ChatInput from './chat-input.component';
+import {
+  MessageActionBar,
+  MessageReactionPills,
+  QuotedReplyBlock,
+} from './message-actions.component';
 import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
 
@@ -81,6 +86,7 @@ const ChatContent = () => {
 
   const [isAtBottom, setIsAtBottom] = useState<boolean>(true);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [activeActionMsgId, setActiveActionMsgId] = useState<string | null>(null);
   const lastMessageCountRef = useRef<number>(0);
   const searchOpen = useChatStore((store) => store.searchOpen);
   const setSearchOpen = useChatStore((store) => store.setSearchOpen);
@@ -88,6 +94,11 @@ const ChatContent = () => {
   const setInfoOpen = useChatStore((store) => store.setInfoOpen);
   const addPendingFiles = useChatStore((store) => store.addPendingFiles);
   const quickSendDroppedFiles = useChatStore((store) => store.quickSendDroppedFiles);
+  const typingUsers = useChatStore((store) => store.typingUsers);
+  const setReplyingMessage = useChatStore((store) => store.setReplyingMessage);
+  const toggleReaction = useChatStore((store) => store.toggleReaction);
+  const recallMessage = useChatStore((store) => store.recallMessage);
+  const deleteMessageForMe = useChatStore((store) => store.deleteMessageForMe);
 
   // Trạng thái UI kéo thả 2 vùng kiểu Zalo
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -163,6 +174,25 @@ const ChatContent = () => {
       (participant: ParticipantInterface) => participant._id !== user?._id,
     );
   }, [selectedConversation, user]);
+
+  const activeTypingText = useMemo(() => {
+    if (!selectedConversation?._id) return '';
+    const typingIds = (typingUsers[selectedConversation._id] || []).filter(
+      (id) => String(id) !== String(user?._id),
+    );
+    if (typingIds.length === 0) return '';
+
+    const names = typingIds.map((id) => {
+      const participant = selectedConversation.participants?.find(
+        (p: ParticipantInterface) => String(p._id) === String(id),
+      );
+      return participant?.displayName || 'Người dùng';
+    });
+
+    if (names.length === 1) return `${names[0]} đang soạn tin`;
+    if (names.length === 2) return `${names[0]} và ${names[1]} đang soạn tin`;
+    return `${names[0]} và ${names.length - 1} người khác đang soạn tin`;
+  }, [typingUsers, selectedConversation, user?._id]);
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => {
@@ -356,6 +386,7 @@ const ChatContent = () => {
             key={selectedConversation._id}
             ref={chatContainerRef}
             id="conversation-body"
+            onClick={() => activeActionMsgId && setActiveActionMsgId(null)}
             className="flex-1 overflow-y-scroll custom-scrollbar mt-64 bg-[#EBEDF0] p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
@@ -371,177 +402,257 @@ const ChatContent = () => {
                 );
                 const isMe = String(message.senderId) === String(user?._id);
                 const previousMessage = messages?.[index - 1];
+                const showDivider = TimeHelper.shouldShowTimeDivider(
+                  previousMessage?.createdAt,
+                  message.createdAt,
+                );
                 const showAvatar =
-                  !isMe && (!previousMessage || previousMessage.senderId !== message.senderId);
+                  !isMe &&
+                  (showDivider || !previousMessage || previousMessage.senderId !== message.senderId);
                 const time = TimeHelper.formatMongoDateToTime(message.createdAt);
 
+                const isRecalled = Boolean(message.isRecalled);
                 const messageType = message.type || 'text';
+                const hasReply = Boolean(message.replyTo && !isRecalled);
 
-                const isMedia = messageType === 'image' || messageType === 'video';
-                const isMediaNoText = isMedia && !message.content;
-                const isFileBubble = messageType === 'file';
-                const isSticker = messageType === 'sticker';
-                const isBigEmoji = messageType === 'text' && isEmojiOnlyMessage(message.content);
-                const isFrameless = isSticker || isBigEmoji;
+                const isMedia = !isRecalled && (messageType === 'image' || messageType === 'video');
+                const isMediaNoText = isMedia && !message.content && !hasReply;
+                const isFileBubble = !isRecalled && messageType === 'file';
+                const isSticker = !isRecalled && messageType === 'sticker';
+                const isBigEmoji =
+                  !isRecalled && !hasReply && messageType === 'text' && isEmojiOnlyMessage(message.content);
+                const isFrameless = (isSticker && !hasReply) || isBigEmoji;
                 const useSoftPrimaryBubble = isMe && !isMediaNoText && !isFrameless;
+                const hasReactions = !isRecalled && (message.reactions?.length || 0) > 0;
 
                 return (
-                  <Flex
-                    key={message._id}
-                    id={`message-${message._id}`}
-                    className={`w-full! ${isMe ? 'justify-end' : 'justify-start'} transition-colors duration-500`}
-                    align="flex-start"
-                  >
-                    {!isMe && showAvatar ? (
-                      <Avatar
-                        name={sender?.displayName}
-                        size="50"
-                        className="w-40! h-40! rounded-full! mr-6!"
-                        round={true}
-                        maxInitials={2}
-                        src={sender?.avatarUrl}
-                      />
-                    ) : !isMe ? (
-                      <div className="w-40! h-40! mr-6!" />
-                    ) : null}
+                  <div key={message._id} className="w-full flex flex-col">
+                    {/* Mốc phân cách ngày / giờ giữa các cụm tin nhắn kiểu Zalo */}
+                    {showDivider && (
+                      <div className="my-10 self-center px-10 py-3 rounded-full bg-black/22 text-white text-[11px] font-medium leading-none select-none">
+                        {TimeHelper.formatMessageDivider(message.createdAt)}
+                      </div>
+                    )}
 
                     <Flex
-                      vertical
-                      className={`my-6! max-w-[78%]! sm:max-w-[70%]! rounded-lg! ${isMe ? 'self-end!' : 'self-start!'} `}
+                      id={`message-${message._id}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveActionMsgId((prev) => (prev === message._id ? null : message._id));
+                      }}
+                      className={`group/msg w-full! ${isMe ? 'justify-end' : 'justify-start'} transition-colors duration-500 ${
+                        hasReactions ? 'mb-6!' : ''
+                      }`}
+                      align="flex-start"
                     >
+                      {!isMe && showAvatar ? (
+                        <Avatar
+                          name={sender?.displayName}
+                          size="50"
+                          className="w-40! h-40! rounded-full! mr-6!"
+                          round={true}
+                          maxInitials={2}
+                          src={sender?.avatarUrl}
+                        />
+                      ) : !isMe ? (
+                        <div className="w-40! h-40! mr-6!" />
+                      ) : null}
+
+                      {/* Thanh hành động nổi bên trái bong bóng của mình */}
+                      {isMe && (
+                        <MessageActionBar
+                          message={message}
+                          isMe={true}
+                          currentUserId={user?._id}
+                          isActive={activeActionMsgId === message._id}
+                          onReply={setReplyingMessage}
+                          onReact={toggleReaction}
+                          onRecall={recallMessage}
+                          onDeleteForMe={deleteMessageForMe}
+                        />
+                      )}
+
                       <Flex
                         vertical
-                        className={`${
-                          isFrameless
-                            ? 'bg-transparent! border-none! shadow-none!'
-                            : useSoftPrimaryBubble
-                              ? 'bg-[#E3F5F2]! border! border-[#CFE8E3]/70! shadow-[0_1px_2px_rgba(0,0,0,0.07)]!'
-                              : `bg-white! ${
-                                  !isMediaNoText
-                                    ? 'border! border-black/[0.04]! shadow-[0_1px_2px_rgba(0,0,0,0.06)]!'
-                                    : 'border! border-gray-300!'
-                                }`
-                        } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia ? 'p-0!' : isFileBubble ? 'px-12! pt-10! pb-8!' : 'p-10!'}`}
+                        className={`my-6! max-w-[78%]! sm:max-w-[70%]! rounded-lg! ${isMe ? 'self-end!' : 'self-start!'}`}
                       >
-                        {selectedConversation.type === 'group' && !isMe && showAvatar && (
-                          <Typography.Text
-                            className="text-[13px]! mb-2!"
-                            style={{ color: getColorFromId(message.senderId) }}
-                          >
-                            {sender?.displayName}
-                          </Typography.Text>
-                        )}
-                        {messageType === 'text' ? (
-                          <Typography.Text
-                            className={
-                              isBigEmoji
-                                ? 'text-[38px]! leading-tight! select-text!'
-                                : 'text-[#111827]! text-[15px]! font-normal! leading-relaxed!'
-                            }
-                          >
-                            {message.content}
-                          </Typography.Text>
-                        ) : messageType === 'call' ? (
-                          <Flex align="center" gap={8} className="py-2!">
-                            <div
-                              className={`p-8! rounded-full! ${isMe ? 'bg-white/90!' : 'bg-gray-100!'}`}
+                        <Flex
+                          vertical
+                          className={`${
+                            isFrameless
+                              ? 'bg-transparent! border-none! shadow-none!'
+                              : useSoftPrimaryBubble
+                                ? 'bg-[#E3F5F2]! border! border-[#CFE8E3]/70! shadow-[0_1px_2px_rgba(0,0,0,0.07)]!'
+                                : `bg-white! ${
+                                    !isMediaNoText
+                                      ? 'border! border-black/[0.04]! shadow-[0_1px_2px_rgba(0,0,0,0.06)]!'
+                                      : 'border! border-gray-300!'
+                                  }`
+                          } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia && !hasReply ? 'p-0!' : isFileBubble ? 'px-12! pt-10! pb-8!' : 'p-10!'}`}
+                        >
+                          {selectedConversation.type === 'group' && !isMe && showAvatar && (
+                            <Typography.Text
+                              className="text-[13px]! mb-2!"
+                              style={{ color: getColorFromId(message.senderId) }}
                             >
-                              {message.content?.includes('video') ? (
-                                <VideoIcon size={18} className="text-primary!" />
-                              ) : isMe ? (
-                                <PhoneOutgoing size={18} className="text-primary!" />
-                              ) : (
-                                <PhoneIncoming size={18} className="text-primary!" />
-                              )}
-                            </div>
-                            <Flex vertical>
-                              <Typography.Text className="font-medium! text-[#111827]!">
-                                {message.content}
-                              </Typography.Text>
-                              <Typography.Text className="text-[11px]! text-[#6B7280]!">
-                                {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
-                              </Typography.Text>
+                              {sender?.displayName}
+                            </Typography.Text>
+                          )}
+
+                          {/* Khối trích dẫn tin nhắn gốc khi trả lời (bấm vào nhảy tới tin gốc) */}
+                          {hasReply && message.replyTo && (
+                            <QuotedReplyBlock
+                              replyTo={message.replyTo}
+                              isMeBubble={useSoftPrimaryBubble}
+                              currentUserId={user?._id}
+                              participants={selectedConversation.participants}
+                              onJumpToMessage={setTargetMessageId}
+                            />
+                          )}
+
+                          {isRecalled ? (
+                            <Typography.Text className="text-[#6B7280]! italic! text-[14px]! select-none!">
+                              Tin nhắn đã được thu hồi
+                            </Typography.Text>
+                          ) : messageType === 'text' ? (
+                            <Typography.Text
+                              className={
+                                isBigEmoji
+                                  ? 'text-[38px]! leading-tight! select-text!'
+                                  : 'text-[#111827]! text-[15px]! font-normal! leading-relaxed!'
+                              }
+                            >
+                              {message.content}
+                            </Typography.Text>
+                          ) : messageType === 'call' ? (
+                            <Flex align="center" gap={8} className="py-2!">
+                              <div
+                                className={`p-8! rounded-full! ${isMe ? 'bg-white/90!' : 'bg-gray-100!'}`}
+                              >
+                                {message.content?.includes('video') ? (
+                                  <VideoIcon size={18} className="text-primary!" />
+                                ) : isMe ? (
+                                  <PhoneOutgoing size={18} className="text-primary!" />
+                                ) : (
+                                  <PhoneIncoming size={18} className="text-primary!" />
+                                )}
+                              </div>
+                              <Flex vertical>
+                                <Typography.Text className="font-medium! text-[#111827]!">
+                                  {message.content}
+                                </Typography.Text>
+                                <Typography.Text className="text-[11px]! text-[#6B7280]!">
+                                  {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
+                                </Typography.Text>
+                              </Flex>
                             </Flex>
-                          </Flex>
-                        ) : (
-                          <MediaMessage message={message} isMe={isMe} />
-                        )}
+                          ) : (
+                            <MediaMessage message={message} isMe={isMe} />
+                          )}
 
-                        {messageType !== 'text' && messageType !== 'call' && message.content && (
-                          <Typography.Text
-                            className={`text-[#111827]! text-[15px]! font-normal! ${isMedia ? 'px-10! pt-6!' : 'mt-6!'}`}
-                          >
-                            {message.content}
-                          </Typography.Text>
-                        )}
+                          {!isRecalled && messageType !== 'text' && messageType !== 'call' && message.content && (
+                            <Typography.Text
+                              className={`text-[#111827]! text-[15px]! font-normal! ${isMedia && !hasReply ? 'px-10! pt-6!' : 'mt-6!'}`}
+                            >
+                              {message.content}
+                            </Typography.Text>
+                          )}
 
-                        {!isMediaNoText && !isFrameless && (
-                          <Typography.Text
-                            className={`text-[11.5px]! text-[#6B7280]! mr-auto! ${isMedia ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
-                          >
-                            {time}
-                          </Typography.Text>
-                        )}
-
-                        {isFrameless && (
-                          <span
-                            className={`mt-4 px-7 py-2 rounded-full bg-black/25 text-white text-[11px] leading-none tabular-nums w-fit ${
-                              isMe ? 'ml-auto' : 'mr-auto'
-                            }`}
-                          >
-                            {time}
-                          </span>
-                        )}
-
-                        {isMediaNoText && (
-                          <>
-                            <div className="absolute top-4 left-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[11px] rounded-lg z-20 pointer-events-none backdrop-blur-sm">
-                              {messageType === 'image' ? 'Hình ảnh' : 'Video'}
-                            </div>
-                            <div className="absolute bottom-4 right-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[10px] rounded-md z-20 pointer-events-none backdrop-blur-sm">
+                          {!isMediaNoText && !isFrameless && (
+                            <Typography.Text
+                              className={`text-[11.5px]! text-[#6B7280]! mr-auto! ${isMedia && !hasReply ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
+                            >
                               {time}
-                            </div>
-                          </>
+                            </Typography.Text>
+                          )}
+
+                          {isFrameless && (
+                            <span
+                              className={`mt-4 px-7 py-2 rounded-full bg-black/25 text-white text-[11px] leading-none tabular-nums w-fit ${
+                                isMe ? 'ml-auto' : 'mr-auto'
+                              }`}
+                            >
+                              {time}
+                            </span>
+                          )}
+
+                          {isMediaNoText && (
+                            <>
+                              <div className="absolute top-4 left-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[11px] rounded-lg z-20 pointer-events-none backdrop-blur-sm">
+                                {messageType === 'image' ? 'Hình ảnh' : 'Video'}
+                              </div>
+                              <div className="absolute bottom-4 right-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[10px] rounded-md z-20 pointer-events-none backdrop-blur-sm">
+                                {time}
+                              </div>
+                            </>
+                          )}
+                        </Flex>
+
+                        {/* Viên thuốc hiển thị cảm xúc góc dưới bong bóng */}
+                        {hasReactions && (
+                          <MessageReactionPills
+                            messageId={message._id}
+                            reactions={message.reactions}
+                            isMe={isMe}
+                            currentUserId={user?._id}
+                            participants={selectedConversation.participants}
+                            onReact={toggleReaction}
+                          />
                         )}
+
+                        {isMe &&
+                          message == messages[messages.length - 1] &&
+                          message.status !== 'seen' && (
+                            <Typography.Text className="text-[11px]! text-[#525E6C]! mt-5! bg-[#D8DDE3]! rounded-full! px-8! py-2! ml-auto!">
+                              {message.status === 'compressing' && 'Đang tối ưu'}
+                              {message.status === 'uploading' &&
+                                `Đang tải lên ${message.uploadProgress ?? 0}%`}
+                              {message.status === 'sending' && 'Đang gửi'}
+                              {message.status === 'sent' && 'Đã gửi'}
+                              {message.status === 'failed' && 'Gửi thất bại'}
+                            </Typography.Text>
+                          )}
+                        {isMe &&
+                          message == messages[messages.length - 1] &&
+                          message.status === 'seen' && (
+                            <Flex gap={4} className="ml-auto! mt-2!">
+                              {(selectedConversation.seenBy?.length > 0
+                                ? selectedConversation.seenBy
+                                : friend
+                                  ? [friend]
+                                  : []
+                              )
+                                .filter((u: any) => u?._id !== user?._id)
+                                .map((seenUser: any) => (
+                                  <Avatar
+                                    key={seenUser._id}
+                                    name={seenUser.displayName}
+                                    size="16"
+                                    className="rounded-full!"
+                                    round={true}
+                                    maxInitials={2}
+                                    src={seenUser.avatarUrl || seenUser.avatar}
+                                  />
+                                ))}
+                            </Flex>
+                          )}
                       </Flex>
-                      {isMe &&
-                        message == messages[messages.length - 1] &&
-                        message.status !== 'seen' && (
-                          <Typography.Text className="text-[11px]! text-[#525E6C]! mt-5! bg-[#D8DDE3]! rounded-full! px-8! py-2! ml-auto!">
-                            {message.status === 'compressing' && 'Đang tối ưu'}
-                            {message.status === 'uploading' &&
-                              `Đang tải lên ${message.uploadProgress ?? 0}%`}
-                            {message.status === 'sending' && 'Đang gửi'}
-                            {message.status === 'sent' && 'Đã gửi'}
-                            {message.status === 'failed' && 'Gửi thất bại'}
-                          </Typography.Text>
-                        )}
-                      {isMe &&
-                        message == messages[messages.length - 1] &&
-                        message.status === 'seen' && (
-                          <Flex gap={4} className="ml-auto! mt-2!">
-                            {(selectedConversation.seenBy?.length > 0
-                              ? selectedConversation.seenBy
-                              : friend
-                                ? [friend]
-                                : []
-                            )
-                              .filter((u: any) => u?._id !== user?._id)
-                              .map((seenUser: any) => (
-                                <Avatar
-                                  key={seenUser._id}
-                                  name={seenUser.displayName}
-                                  size="16"
-                                  className="rounded-full!"
-                                  round={true}
-                                  maxInitials={2}
-                                  src={seenUser.avatarUrl || seenUser.avatar}
-                                />
-                              ))}
-                          </Flex>
-                        )}
+
+                      {/* Thanh hành động nổi bên phải bong bóng người nhận */}
+                      {!isMe && (
+                        <MessageActionBar
+                          message={message}
+                          isMe={false}
+                          currentUserId={user?._id}
+                          isActive={activeActionMsgId === message._id}
+                          onReply={setReplyingMessage}
+                          onReact={toggleReaction}
+                          onRecall={recallMessage}
+                          onDeleteForMe={deleteMessageForMe}
+                        />
+                      )}
                     </Flex>
-                  </Flex>
+                  </div>
                 );
               })}
             {messagesLoading && messages.length > 0 && (
@@ -578,6 +689,18 @@ const ChatContent = () => {
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Thanh trạng thái đang soạn tin */}
+          {activeTypingText && (
+            <div className="px-14 py-5 bg-[#EBEDF0] flex items-center gap-6 text-[12px] text-[#525E6C] select-none shrink-0">
+              <span>{activeTypingText}</span>
+              <span className="inline-flex items-center gap-2 pt-2">
+                <span className="w-4 h-4 rounded-full bg-gray-500 animate-bounce [animation-delay:0ms]" />
+                <span className="w-4 h-4 rounded-full bg-gray-500 animate-bounce [animation-delay:150ms]" />
+                <span className="w-4 h-4 rounded-full bg-gray-500 animate-bounce [animation-delay:300ms]" />
+              </span>
             </div>
           )}
 

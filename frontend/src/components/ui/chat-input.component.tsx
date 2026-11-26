@@ -10,6 +10,7 @@ import {
   PauseOutlined,
   PlusOutlined,
   SmileOutlined,
+  CloseOutlined,
 } from '@ant-design/icons';
 import { Sticker } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
@@ -58,6 +59,10 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
   const sendPendingAttachments = useChatStore((store) => store.sendPendingAttachments);
   const handleSendMedia = useChatStore((store) => store.handleSendMedia);
   const handleSendSticker = useChatStore((store) => store.handleSendSticker);
+  const replyingMessage = useChatStore((store) => store.replyingMessage);
+  const setReplyingMessage = useChatStore((store) => store.setReplyingMessage);
+  const emitTyping = useChatStore((store) => store.emitTyping);
+  const emitStopTyping = useChatStore((store) => store.emitStopTyping);
 
   const pickerOpen = useStickerStore((store) => store.pickerOpen);
   const pickerTab = useStickerStore((store) => store.pickerTab);
@@ -66,6 +71,9 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
 
   const footerRef = useRef<HTMLDivElement>(null);
   const textInputRef = useRef<InputRef>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingEmitRef = useRef<number>(0);
+  const isTypingActiveRef = useRef<boolean>(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -85,10 +93,65 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
     (p: ParticipantInterface) => p._id !== user?._id,
   );
 
-  // Tự động đóng bảng Emoji/Sticker khi click ra ngoài khung nhập (trên PC) hoặc đổi cuộc trò chuyện
+  // Tự động đóng bảng Emoji/Sticker và tắt typing khi đổi cuộc trò chuyện
   useEffect(() => {
     closePicker();
-  }, [selectedConversation?._id, closePicker]);
+    const convId = selectedConversation?._id;
+    return () => {
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
+      if (isTypingActiveRef.current && convId) {
+        isTypingActiveRef.current = false;
+        emitStopTyping(convId);
+      }
+    };
+  }, [selectedConversation?._id, closePicker, emitStopTyping]);
+
+  // Tự động focus vào ô nhập khi chọn trả lời một tin nhắn
+  useEffect(() => {
+    if (replyingMessage) {
+      textInputRef.current?.focus();
+    }
+  }, [replyingMessage]);
+
+  const stopTypingNow = useCallback(() => {
+    if (typingTimerRef.current) {
+      clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    if (isTypingActiveRef.current && selectedConversation?._id) {
+      isTypingActiveRef.current = false;
+      emitStopTyping(selectedConversation._id);
+    }
+  }, [selectedConversation?._id, emitStopTyping]);
+
+  const handleMessageInputChange = useCallback(
+    (value: string) => {
+      setNewMessage(value);
+      const convId = selectedConversation?._id;
+      if (!convId) return;
+
+      if (!value.trim()) {
+        stopTypingNow();
+        return;
+      }
+
+      const now = Date.now();
+      if (!isTypingActiveRef.current || now - lastTypingEmitRef.current >= 2000) {
+        isTypingActiveRef.current = true;
+        lastTypingEmitRef.current = now;
+        emitTyping(convId);
+      }
+
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = setTimeout(() => {
+        stopTypingNow();
+      }, 2500);
+    },
+    [selectedConversation?._id, emitTyping, stopTypingNow],
+  );
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -363,10 +426,47 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
     const text = newMessage;
     const recipientId = selectedConversation.type === 'direct' ? friend?._id || '' : '';
 
+    stopTypingNow();
     setNewMessage('');
     await sendPendingAttachments(selectedConversation._id, recipientId, text);
     scrollToBottom();
-  }, [newMessage, canSend, selectedConversation, friend, sendPendingAttachments, scrollToBottom]);
+  }, [
+    newMessage,
+    canSend,
+    selectedConversation,
+    friend,
+    stopTypingNow,
+    sendPendingAttachments,
+    scrollToBottom,
+  ]);
+
+  const activeReply =
+    replyingMessage && replyingMessage.conversationId === selectedConversation?._id
+      ? replyingMessage
+      : null;
+
+  const replySenderName = activeReply
+    ? String(activeReply.senderId) === String(user?._id)
+      ? 'Bạn'
+      : selectedConversation?.participants.find(
+          (p: ParticipantInterface) => String(p._id) === String(activeReply.senderId),
+        )?.displayName || 'Người dùng'
+    : '';
+
+  const replyPreviewText = activeReply
+    ? activeReply.content?.trim() ||
+      (activeReply.type === 'image'
+        ? '[Hình ảnh]'
+        : activeReply.type === 'video'
+          ? '[Video]'
+          : activeReply.type === 'voice'
+            ? '[Tin nhắn thoại]'
+            : activeReply.type === 'sticker'
+              ? '[Sticker]'
+              : activeReply.type === 'file'
+                ? `[Tập tin] ${activeReply.fileName || ''}`.trim()
+                : 'Tin nhắn')
+    : '';
 
   return (
     <div ref={footerRef} id="conversation-footer" className="relative flex flex-col border-t border-gray-200 bg-white">
@@ -393,6 +493,35 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
         className="hidden"
         onChange={handleFileSelect}
       />
+
+      {/* Thanh xem trước tin nhắn đang trả lời */}
+      {activeReply && !isRecording && (
+        <div className="px-12 py-8 bg-gray-50/90 border-b border-gray-200 flex items-center gap-10 animate-in fade-in duration-150">
+          <div className="w-3 self-stretch bg-primary rounded-full shrink-0" />
+          {(activeReply.type === 'image' || activeReply.type === 'sticker') &&
+            (activeReply.fileUrl || activeReply.imageUrl) && (
+              <img
+                src={activeReply.fileUrl || activeReply.imageUrl}
+                alt="Trả lời"
+                className="w-34 h-34 rounded-md object-cover shrink-0 bg-white border border-gray-200"
+              />
+            )}
+          <div className="min-w-0 flex-1">
+            <div className="text-[12px] font-semibold text-gray-800 truncate">
+              Trả lời <span className="text-primary">{replySenderName}</span>
+            </div>
+            <div className="text-[12.5px] text-gray-500 truncate mt-1">{replyPreviewText}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReplyingMessage(null)}
+            className="w-26 h-26 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 shrink-0 cursor-pointer transition-colors"
+            title="Hủy trả lời (Esc)"
+          >
+            <CloseOutlined style={{ fontSize: 12 }} />
+          </button>
+        </div>
+      )}
 
       {!isRecording && (
         <Flex align="center" gap={6} className="py-6! px-10! border-b! border-gray-200!">
@@ -526,8 +655,13 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
             <Input
               ref={textInputRef}
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
+              onChange={(e) => handleMessageInputChange(e.target.value)}
               onPaste={handlePaste}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && activeReply && !pickerOpen) {
+                  setReplyingMessage(null);
+                }
+              }}
               placeholder={`Nhập tin nhắn tới ${
                 selectedConversation?.type === 'group'
                   ? selectedConversation.group?.name || 'nhóm'

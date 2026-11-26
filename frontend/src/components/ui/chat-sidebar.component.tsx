@@ -159,6 +159,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                               prefix = sender ? `${sender.displayName}: ` : '';
                             }
 
+                            if (msg.isRecalled) return `${prefix}Tin nhắn đã được thu hồi`;
                             if (msg.type === 'image') return `${prefix}Hình ảnh`;
                             if (msg.type === 'video') return `${prefix}Video`;
                             if (msg.type === 'voice') return `${prefix}Tin nhắn thoại`;

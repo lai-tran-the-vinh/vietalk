@@ -1,4 +1,7 @@
 import type { MessageType } from '../types/message.type';
+import type { MessageInterface, MessageReaction } from './message.interface';
+
+export const QUICK_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '😡'] as const;
 
 export interface PendingAttachment {
   id: string;
@@ -33,10 +36,27 @@ export interface ChatStoreInterface {
   searchOpen: boolean;
   infoOpen: boolean;
   pendingAttachments: PendingAttachment[];
+  replyingMessage: MessageInterface | null;
+  typingUsers: Record<string, string[]>;
 
   clearState: () => void;
   setSearchOpen: (open: boolean) => void;
   setInfoOpen: (open: boolean) => void;
+  setReplyingMessage: (message: MessageInterface | null) => void;
+  toggleReaction: (messageId: string, emoji: string) => void;
+  handleReactionUpdated: (data: {
+    conversationId: string;
+    messageId: string;
+    reactions: MessageReaction[];
+  }) => Promise<void>;
+  recallMessage: (messageId: string) => void;
+  handleMessageRecalled: (data: { conversationId: string; messageId: string }) => Promise<void>;
+  deleteMessageForMe: (messageId: string) => void;
+  handleMessageDeletedForMe: (data: { conversationId: string; messageId: string }) => Promise<void>;
+  emitTyping: (conversationId: string) => void;
+  emitStopTyping: (conversationId: string) => void;
+  handleUserTyping: (data: { conversationId: string; userId: string }) => void;
+  handleUserStopTyping: (data: { conversationId: string; userId: string }) => void;
   addPendingFiles: (files: File[], forcedType?: 'image' | 'video' | 'file') => void;
   removePendingFile: (id: string) => void;
   clearPendingFiles: () => void;

@@ -69,7 +69,8 @@ class ConversationController {
                 await ConversationService.getConversationMessages(
                     conversationId,
                     Number(limit),
-                    cursor as string | undefined
+                    cursor as string | undefined,
+                    request.user?._id?.toString()
                 );
 
             return response.status(200).json({ messages, nextCursor });

@@ -1,6 +1,47 @@
 import mongoose from 'mongoose';
 import MessageInterface from '../interfaces/message.interface';
 
+const replyToSchema = new mongoose.Schema(
+    {
+        messageId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Message',
+            required: true,
+        },
+        senderId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+        },
+        type: {
+            type: String,
+            enum: ['text', 'image', 'video', 'voice', 'file', 'sticker', 'call'],
+            default: 'text',
+        },
+        content: { type: String },
+        isEncrypted: { type: Boolean, default: false },
+        fileUrl: { type: String },
+        fileName: { type: String },
+    },
+    { _id: false }
+);
+
+const reactionSchema = new mongoose.Schema(
+    {
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+        },
+        emoji: {
+            type: String,
+            required: true,
+            trim: true,
+        },
+    },
+    { _id: false }
+);
+
 const messageSchema = new mongoose.Schema<MessageInterface>(
     {
         conversationId: {
@@ -49,6 +90,23 @@ const messageSchema = new mongoose.Schema<MessageInterface>(
         },
         duration: {
             type: Number,
+        },
+        replyTo: {
+            type: replyToSchema,
+            default: null,
+        },
+        reactions: {
+            type: [reactionSchema],
+            default: [],
+        },
+        isRecalled: {
+            type: Boolean,
+            default: false,
+        },
+        deletedFor: {
+            type: [mongoose.Schema.Types.ObjectId],
+            ref: 'User',
+            default: [],
         },
     },
     { timestamps: true }

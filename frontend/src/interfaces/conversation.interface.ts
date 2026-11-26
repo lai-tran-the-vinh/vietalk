@@ -16,6 +16,7 @@ export interface LastMessageInterface {
   _id: string;
   content?: string;
   type?: MessageType;
+  isRecalled?: boolean;
   senderId: string;
   createdAt: Date | string | number;
 }

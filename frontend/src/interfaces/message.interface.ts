@@ -1,6 +1,21 @@
 import type { MessageType } from '../types/message.type';
 import type { MessageStatusType } from '../types/message-status.type';
 
+export interface MessageReaction {
+  userId: string;
+  emoji: string;
+}
+
+export interface ReplyToMessage {
+  messageId: string;
+  senderId: string;
+  type: MessageType;
+  content?: string;
+  isEncrypted?: boolean;
+  fileUrl?: string;
+  fileName?: string;
+}
+
 export interface MessageInterface {
   _id: string;
   conversationId: string;
@@ -23,6 +38,12 @@ export interface MessageInterface {
   uploadProgress?: number;
   /** Tin nhắn đã được mã hóa E2EE */
   isEncrypted?: boolean;
+  /** Trích dẫn tin nhắn được trả lời */
+  replyTo?: ReplyToMessage | null;
+  /** Danh sách cảm xúc bày tỏ trên tin nhắn */
+  reactions?: MessageReaction[];
+  /** Tin nhắn đã bị người gửi thu hồi */
+  isRecalled?: boolean;
   createdAt: Date | string | number;
   updatedAt?: Date | string | number;
 }

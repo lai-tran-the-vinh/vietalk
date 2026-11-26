@@ -8,7 +8,11 @@ import type {
 import useAuthenticationStore from './authentication.store';
 import useMessageStore from './message.store';
 import database from '@/database/index.database';
-import type { MessageInterface } from '@/interfaces/message.interface';
+import type {
+  MessageInterface,
+  MessageReaction,
+  ReplyToMessage,
+} from '@/interfaces/message.interface';
 import type { ChatStoreInterface, PendingAttachment } from '@/interfaces/chat.interface';
 import {
   compressImage,
@@ -46,21 +50,80 @@ const revokeAttachmentUrls = (items: PendingAttachment[]) => {
   });
 };
 
+const typingTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
+
+const buildReplySnapshots = async (
+  replyingMessage: MessageInterface | null,
+  conversationId: string,
+  recipientId: string,
+): Promise<{ localReplyTo: ReplyToMessage | null; socketReplyTo: ReplyToMessage | null }> => {
+  if (!replyingMessage || replyingMessage.conversationId !== conversationId) {
+    return { localReplyTo: null, socketReplyTo: null };
+  }
+
+  const baseReply: ReplyToMessage = {
+    messageId: replyingMessage._id,
+    senderId: String(replyingMessage.senderId),
+    type: replyingMessage.type || 'text',
+    content: (replyingMessage.content || '').slice(0, 200),
+    isEncrypted: false,
+    fileUrl: replyingMessage.fileUrl || replyingMessage.imageUrl,
+    fileName: replyingMessage.fileName,
+  };
+
+  let socketReply: ReplyToMessage = { ...baseReply };
+
+  if (recipientId && baseReply.content && E2EEService.isInitialized()) {
+    const latestUser = useAuthenticationStore.getState().user;
+    const encrypted = await E2EEService.encryptMessage(
+      baseReply.content,
+      recipientId,
+      latestUser?._id || '',
+    );
+    socketReply = {
+      ...baseReply,
+      content: encrypted.ciphertext,
+      isEncrypted: encrypted.isEncrypted,
+    };
+  }
+
+  return { localReplyTo: baseReply, socketReplyTo: socketReply };
+};
+
 const decryptMessageIfNeeded = async (msg: any): Promise<any> => {
+  if (!msg || !E2EEService.isInitialized()) return msg;
+
+  let next = msg;
+
   if (
-    msg &&
-    msg.content &&
-    (msg.isEncrypted || msg.content.includes('-----BEGIN PGP MESSAGE-----')) &&
-    E2EEService.isInitialized()
+    next.content &&
+    (next.isEncrypted || next.content.includes('-----BEGIN PGP MESSAGE-----'))
   ) {
     try {
-      const decrypted = await E2EEService.decryptMessage(msg.content);
-      return { ...msg, content: decrypted, isEncrypted: false };
+      const decrypted = await E2EEService.decryptMessage(next.content);
+      next = { ...next, content: decrypted, isEncrypted: false };
     } catch {
-      return msg;
+      // Giữ nguyên nếu không giải mã được
     }
   }
-  return msg;
+
+  if (
+    next.replyTo?.content &&
+    (next.replyTo.isEncrypted ||
+      next.replyTo.content.includes('-----BEGIN PGP MESSAGE-----'))
+  ) {
+    try {
+      const decryptedReply = await E2EEService.decryptMessage(next.replyTo.content);
+      next = {
+        ...next,
+        replyTo: { ...next.replyTo, content: decryptedReply, isEncrypted: false },
+      };
+    } catch {
+      // Giữ nguyên nếu không giải mã được
+    }
+  }
+
+  return next;
 };
 
 const decryptMessages = async (msgs: any[]): Promise<any[]> => {
@@ -83,9 +146,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   searchOpen: false,
   infoOpen: false,
   pendingAttachments: [],
+  replyingMessage: null,
+  typingUsers: {},
 
   setSelectedConversation: async (conversation: ConversationInterface) => {
     get().clearPendingFiles();
+    set({ replyingMessage: null });
 
     if (!conversation) {
       set({
@@ -200,23 +266,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     // 1. Nếu tin nhắn đã có sẵn trong state thì không làm gì
     if (get().messages.some((m) => m._id === messageId)) return;
 
-    // 2. Kiểm tra xem tin nhắn có tồn tại trong Local DB không
-    const targetMsg = await database.messages.get(messageId);
-    if (!targetMsg) {
-      console.warn('Tin nhắn không tồn tại trong Local DB');
-      return;
-    }
-
-    // 3. Load thêm tin nhắn cũ cho đến khi tìm thấy tin nhắn mục tiêu
+    // 2. Load thêm tin nhắn cũ (local -> server) cho đến khi tìm thấy tin nhắn mục tiêu
     let currentNextCursor = get().nextCursor;
     let found = false;
     let attempts = 0;
 
-    // Tăng giới hạn lên 50 lần load (khoảng 1000 tin nhắn)
     while (!found && currentNextCursor && attempts < 50) {
       await get().getConversationMessages(conversationId, currentNextCursor);
       const state = get();
       found = state.messages.some((m) => m._id === messageId);
+      if (state.nextCursor === currentNextCursor) break;
       currentNextCursor = state.nextCursor;
       attempts++;
     }
@@ -250,6 +309,197 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       infoOpen: open,
       searchOpen: open ? false : state.searchOpen,
     }));
+  },
+
+  setReplyingMessage: (message: MessageInterface | null) => {
+    set({ replyingMessage: message });
+  },
+
+  toggleReaction: (messageId: string, emoji: string) => {
+    const currentUserId = useAuthenticationStore.getState().user?._id;
+    const socket = getSocket();
+    if (!currentUserId || !messageId || !emoji) return;
+
+    // Optimistic UI: cập nhật ngay cảm xúc trên máy mình trước khi server phản hồi
+    set((state) => ({
+      messages: state.messages.map((msg: MessageInterface) => {
+        if (msg._id !== messageId || msg.isRecalled) return msg;
+        const nextReactions: MessageReaction[] = [...(msg.reactions || [])];
+        const existingIdx = nextReactions.findIndex(
+          (r) => String(r.userId) === String(currentUserId),
+        );
+        if (existingIdx >= 0) {
+          if (nextReactions[existingIdx].emoji === emoji) {
+            nextReactions.splice(existingIdx, 1);
+          } else {
+            nextReactions[existingIdx] = { userId: String(currentUserId), emoji };
+          }
+        } else {
+          nextReactions.push({ userId: String(currentUserId), emoji });
+        }
+        return { ...msg, reactions: nextReactions };
+      }),
+    }));
+
+    socket?.emit('toggle_reaction', { messageId, emoji });
+  },
+
+  handleReactionUpdated: async ({ conversationId, messageId, reactions }) => {
+    await database.messages.update(messageId, { reactions }).catch(() => {});
+
+    if (get().selectedConversation?._id === conversationId) {
+      set((state) => ({
+        messages: state.messages.map((msg: MessageInterface) =>
+          msg._id === messageId ? { ...msg, reactions } : msg,
+        ),
+      }));
+    }
+  },
+
+  recallMessage: (messageId: string) => {
+    const socket = getSocket();
+    if (!messageId) return;
+
+    // Optimistic UI: đánh dấu thu hồi ngay
+    set((state) => ({
+      replyingMessage:
+        state.replyingMessage?._id === messageId ? null : state.replyingMessage,
+      messages: state.messages.map((msg: MessageInterface) =>
+        msg._id === messageId
+          ? {
+              ...msg,
+              isRecalled: true,
+              content: '',
+              fileUrl: undefined,
+              imageUrl: undefined,
+              fileName: undefined,
+              reactions: [],
+            }
+          : msg,
+      ),
+    }));
+
+    socket?.emit('recall_message', { messageId });
+  },
+
+  handleMessageRecalled: async ({ conversationId, messageId }) => {
+    await database.messages
+      .update(messageId, {
+        isRecalled: true,
+        content: '',
+        fileUrl: undefined,
+        imageUrl: undefined,
+        fileName: undefined,
+        reactions: [],
+      })
+      .catch(() => {});
+
+    set((state) => ({
+      replyingMessage:
+        state.replyingMessage?._id === messageId ? null : state.replyingMessage,
+      messages:
+        state.selectedConversation?._id === conversationId
+          ? state.messages.map((msg: MessageInterface) =>
+              msg._id === messageId
+                ? {
+                    ...msg,
+                    isRecalled: true,
+                    content: '',
+                    fileUrl: undefined,
+                    imageUrl: undefined,
+                    fileName: undefined,
+                    reactions: [],
+                  }
+                : msg,
+            )
+          : state.messages,
+    }));
+  },
+
+  deleteMessageForMe: (messageId: string) => {
+    const socket = getSocket();
+    if (!messageId) return;
+
+    database.messages.delete(messageId).catch(() => {});
+    set((state) => ({
+      replyingMessage:
+        state.replyingMessage?._id === messageId ? null : state.replyingMessage,
+      messages: state.messages.filter((msg: MessageInterface) => msg._id !== messageId),
+    }));
+
+    socket?.emit('delete_message_for_me', { messageId });
+  },
+
+  handleMessageDeletedForMe: async ({ conversationId, messageId }) => {
+    await database.messages.delete(messageId).catch(() => {});
+
+    if (get().selectedConversation?._id === conversationId) {
+      set((state) => ({
+        replyingMessage:
+          state.replyingMessage?._id === messageId ? null : state.replyingMessage,
+        messages: state.messages.filter((msg: MessageInterface) => msg._id !== messageId),
+      }));
+    }
+  },
+
+  emitTyping: (conversationId: string) => {
+    if (!conversationId) return;
+    getSocket()?.emit('typing', { conversationId });
+  },
+
+  emitStopTyping: (conversationId: string) => {
+    if (!conversationId) return;
+    getSocket()?.emit('stop_typing', { conversationId });
+  },
+
+  handleUserTyping: ({ conversationId, userId }) => {
+    const currentUserId = useAuthenticationStore.getState().user?._id;
+    if (!conversationId || !userId || String(userId) === String(currentUserId)) return;
+
+    const key = `${conversationId}:${userId}`;
+    const existingTimer = typingTimeouts.get(key);
+    if (existingTimer) clearTimeout(existingTimer);
+
+    // Tự động ẩn sau 5s nếu người kia mất mạng đột ngột không kịp gửi stop_typing
+    typingTimeouts.set(
+      key,
+      setTimeout(() => {
+        typingTimeouts.delete(key);
+        get().handleUserStopTyping({ conversationId, userId });
+      }, 5000),
+    );
+
+    set((state) => {
+      const current = state.typingUsers[conversationId] || [];
+      if (current.includes(userId)) return state;
+      return {
+        typingUsers: {
+          ...state.typingUsers,
+          [conversationId]: [...current, userId],
+        },
+      };
+    });
+  },
+
+  handleUserStopTyping: ({ conversationId, userId }) => {
+    if (!conversationId || !userId) return;
+    const key = `${conversationId}:${userId}`;
+    const existingTimer = typingTimeouts.get(key);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      typingTimeouts.delete(key);
+    }
+
+    set((state) => {
+      const current = state.typingUsers[conversationId];
+      if (!current || !current.includes(userId)) return state;
+      return {
+        typingUsers: {
+          ...state.typingUsers,
+          [conversationId]: current.filter((id) => id !== userId),
+        },
+      };
+    });
   },
 
   addPendingFiles: (files: File[], forcedType?: 'image' | 'video' | 'file') => {
@@ -584,12 +834,24 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const socket = getSocket();
     if (!content.trim() || !conversationId) return;
 
+    const currentReplying = get().replyingMessage;
+    const { localReplyTo, socketReplyTo } = await buildReplySnapshots(
+      currentReplying,
+      conversationId,
+      recipientId,
+    );
+    if (localReplyTo) {
+      set({ replyingMessage: null });
+    }
+
     const tempMessage: MessageInterface = {
       _id: tempId,
       conversationId,
       content,
       type: 'text',
       senderId: currentUser?._id as string,
+      replyTo: localReplyTo,
+      reactions: [],
       createdAt: new Date(),
       status: 'sending',
     };
@@ -648,6 +910,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         tempId,
         type: 'text',
         isEncrypted,
+        ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
       });
     } catch (error) {
       console.error('Không thể gửi tin nhắn:', error);
@@ -666,6 +929,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const socket = getSocket();
     if (!stickerUrl || !conversationId) return;
 
+    const currentReplying = get().replyingMessage;
+    const { localReplyTo, socketReplyTo } = await buildReplySnapshots(
+      currentReplying,
+      conversationId,
+      recipientId,
+    );
+    if (localReplyTo) {
+      set({ replyingMessage: null });
+    }
+
     const tempMessage: MessageInterface = {
       _id: tempId,
       conversationId,
@@ -673,6 +946,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       type: 'sticker',
       fileUrl: stickerUrl,
       senderId: currentUser?._id as string,
+      replyTo: localReplyTo,
+      reactions: [],
       createdAt: new Date(),
       status: 'sending',
     };
@@ -711,6 +986,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         tempId,
         type: 'sticker',
         fileUrl: stickerUrl,
+        ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
       });
     } catch (error) {
       console.error('Không thể gửi sticker:', error);
@@ -746,6 +1022,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const socket = getSocket();
 
     // 1. Compressing – tạo tempMessage với status 'compressing'
+    const currentReplying = get().replyingMessage;
+    const { localReplyTo, socketReplyTo } = await buildReplySnapshots(
+      currentReplying,
+      conversationId,
+      recipientId,
+    );
+    if (localReplyTo) {
+      set({ replyingMessage: null });
+    }
+
     let compressedBlob: Blob = file;
     let mimeType = file.type;
     let fileName = file.name;
@@ -762,6 +1048,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       fileName: file.name,
       fileSize: file.size,
       mimeType: file.type,
+      replyTo: localReplyTo,
+      reactions: [],
       createdAt: new Date(),
       uploadProgress: 0,
     };
@@ -889,6 +1177,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         fileSize: compressedBlob.size,
         mimeType,
         duration,
+        ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
       });
     } catch (error) {
       console.error('[handleSendMedia] Lỗi:', error);
@@ -907,15 +1196,17 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     // Normalize type
     if (!realMessage.type) realMessage.type = 'text';
 
-    // Decrypt E2EE content
-    if (
-      realMessage.content &&
-      (realMessage.isEncrypted || realMessage.content.includes('-----BEGIN PGP MESSAGE-----')) &&
-      E2EEService.isInitialized()
-    ) {
-      realMessage.content = await E2EEService.decryptMessage(realMessage.content);
-      realMessage.isEncrypted = false; // mark as decrypted for display
+    // Ẩn ngay trạng thái "đang soạn tin..." khi nhận được tin nhắn mới từ người đó
+    if (realMessage.conversationId && realMessage.senderId) {
+      get().handleUserStopTyping({
+        conversationId: String(realMessage.conversationId),
+        userId: String(realMessage.senderId),
+      });
     }
+
+    // Decrypt E2EE content & quoted reply preview
+    const decryptedMsg = await decryptMessageIfNeeded(realMessage);
+    Object.assign(realMessage, decryptedMsg);
 
     let conversationExists = true;
 
@@ -1150,6 +1441,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       searchOpen: false,
       infoOpen: false,
       pendingAttachments: [],
+      replyingMessage: null,
+      typingUsers: {},
     });
   },
 }));

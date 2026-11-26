@@ -55,6 +55,26 @@ const runSocket = (server: any) => {
             socket.join(conversationId);
         });
 
+        socket.on('leave_room', (conversationId) => {
+            socket.leave(conversationId);
+        });
+
+        socket.on('typing', ({ conversationId }) => {
+            if (!conversationId) return;
+            socket.to(conversationId).emit('user_typing', {
+                conversationId,
+                userId,
+            });
+        });
+
+        socket.on('stop_typing', ({ conversationId }) => {
+            if (!conversationId) return;
+            socket.to(conversationId).emit('user_stop_typing', {
+                conversationId,
+                userId,
+            });
+        });
+
         socket.on('send_message', async (data) => {
             try {
                 const {
@@ -69,6 +89,7 @@ const runSocket = (server: any) => {
                     mimeType,
                     duration,
                     isEncrypted,
+                    replyTo,
                 } = data;
 
                 let media: MediaPayload | undefined;
@@ -90,7 +111,8 @@ const runSocket = (server: any) => {
                     conversationId,
                     media,
                     type,
-                    isEncrypted
+                    isEncrypted,
+                    replyTo
                 );
 
                 // Gửi về room (bao gồm người gửi & nhận)
@@ -127,6 +149,65 @@ const runSocket = (server: any) => {
                 });
             } catch (error) {
                 console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
+            }
+        });
+
+        socket.on('toggle_reaction', async ({ messageId, emoji }) => {
+            try {
+                const result = await MessageService.toggleReaction(
+                    messageId,
+                    userId,
+                    emoji
+                );
+                if (!result) return;
+                io.to(result.conversationId).emit(
+                    'message_reaction_updated',
+                    result
+                );
+            } catch (error) {
+                console.error('Lỗi thả cảm xúc:', error);
+            }
+        });
+
+        socket.on('recall_message', async ({ messageId }) => {
+            try {
+                const result = await MessageService.recallMessage(
+                    messageId,
+                    userId
+                );
+                if (!result) return;
+
+                io.to(result.conversationId).emit('message_recalled', {
+                    conversationId: result.conversationId,
+                    messageId: result.messageId,
+                });
+
+                if (result.updatedConversation) {
+                    result.updatedConversation.participants.forEach(
+                        (p: any) => {
+                            const pId = p._id.toString();
+                            io.to(`user_${pId}`).emit(
+                                'new_message_notification',
+                                result.updatedConversation
+                            );
+                        }
+                    );
+                }
+            } catch (error) {
+                console.error('Lỗi thu hồi tin nhắn:', error);
+            }
+        });
+
+        socket.on('delete_message_for_me', async ({ messageId }) => {
+            try {
+                const result = await MessageService.deleteMessageForMe(
+                    messageId,
+                    userId
+                );
+                if (!result) return;
+                io.to(`user_${userId}`).emit('message_deleted_for_me', result);
+            } catch (error) {
+                console.error('Lỗi xóa tin nhắn phía tôi:', error);
             }
         });
 

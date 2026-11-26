@@ -181,9 +181,13 @@ class ConversationService {
     static getConversationMessages = async (
         conversationId: string,
         limit: number,
-        cursor?: string
+        cursor?: string,
+        userId?: string
     ) => {
         const query: any = { conversationId };
+        if (userId) {
+            query.deletedFor = { $ne: userId };
+        }
 
         if (cursor) {
             const cursorDate = new Date(cursor);
