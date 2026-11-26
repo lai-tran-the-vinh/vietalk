@@ -77,30 +77,14 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     }
   },
 
-  verifySignupOtp: async ({
-    email,
-    otp,
-    avatarFile,
-    cachedAvatarUrl,
-  }: VerifySignupOtpPayload) => {
+  verifySignupOtp: async ({ email, otp }: VerifySignupOtpPayload) => {
     const toast = useMessageStore.getState();
-    let finalAvatarUrl = cachedAvatarUrl || '';
     try {
       set({ loading: true });
-
-      if (avatarFile && !finalAvatarUrl) {
-        try {
-          finalAvatarUrl = await AuthenticationService.uploadAvatar(avatarFile);
-        } catch {
-          toast.error('Không thể tải lên ảnh đại diện. Vui lòng thử lại.');
-          return { ok: false, message: 'Không thể tải lên ảnh đại diện.' };
-        }
-      }
 
       const { accessToken, message } = await AuthenticationService.verifySignupOtp({
         email,
         otp,
-        avatarUrl: finalAvatarUrl || undefined,
       });
 
       get().setAccessToken(accessToken);
@@ -112,12 +96,41 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
         );
       }
 
-      toast.success(message || 'Đăng ký thành công!');
-      return { ok: true, uploadedAvatarUrl: finalAvatarUrl };
+      toast.success(message || 'Xác thực email thành công!');
+      return { ok: true };
     } catch (error) {
       const { message } = extractApiError(error, 'Xác thực mã OTP không thành công.');
       toast.error(message);
-      return { ok: false, uploadedAvatarUrl: finalAvatarUrl, message };
+      return { ok: false, message };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  updateAvatar: async (file: File) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const { url, publicId } = await UserService.uploadAvatar(file);
+      const updatedUser = await UserService.updateAvatar(url, publicId);
+      set({ user: updatedUser });
+
+      if (updatedUser) {
+        await database.users.put({
+          _id: updatedUser._id,
+          username: updatedUser.username,
+          displayName: updatedUser.displayName,
+          email: updatedUser.email,
+          avatarUrl: updatedUser.avatarUrl,
+        });
+      }
+
+      toast.success('Đã cập nhật ảnh đại diện!');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể cập nhật ảnh đại diện.');
+      toast.error(message);
+      return false;
     } finally {
       set({ loading: false });
     }
@@ -193,7 +206,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           username: user.username,
           displayName: user.displayName,
           email: user.email,
-          avatarUrl: user.avatar,
+          avatarUrl: user.avatarUrl,
         });
       }
     } catch {

@@ -84,6 +84,54 @@ class UserController {
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };
+
+    static updateAvatar = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            const { avatarUrl, avatarId } = request.body;
+
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            if (
+                !avatarUrl ||
+                typeof avatarUrl !== 'string' ||
+                !avatarUrl.trim()
+            ) {
+                return response.status(400).json({
+                    success: false,
+                    message: 'Thiếu đường dẫn ảnh đại diện.',
+                });
+            }
+
+            const updatedUser = await UserService.updateAvatar(
+                userId.toString(),
+                avatarUrl.trim(),
+                typeof avatarId === 'string' ? avatarId.trim() : undefined
+            );
+
+            if (!updatedUser) {
+                return response.status(404).json({
+                    success: false,
+                    message: 'Không tìm thấy người dùng.',
+                });
+            }
+
+            return response.status(200).json({
+                success: true,
+                message: 'Cập nhật ảnh đại diện thành công.',
+                data: updatedUser,
+            });
+        } catch (error) {
+            console.error('Lỗi cập nhật ảnh đại diện:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
 }
 
 export default UserController;

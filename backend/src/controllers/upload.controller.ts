@@ -57,10 +57,11 @@ class UploadController {
                             .json({ message: 'Lỗi tải lên Cloudinary' });
                     }
                     if (result) {
-                        // Trả về secure_url để frontend nhận được
-                        return response
-                            .status(200)
-                            .json({ url: result.secure_url });
+                        // Trả về secure_url và public_id để frontend & backend quản lý ảnh sạch sẽ
+                        return response.status(200).json({
+                            url: result.secure_url,
+                            publicId: result.public_id,
+                        });
                     }
                 }
             );

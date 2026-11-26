@@ -44,7 +44,6 @@ class AuthenticationService {
   static verifySignupOtp = async (payload: {
     email: string;
     otp: string;
-    avatarUrl?: string;
   }): Promise<{ message: string; accessToken: string }> => {
     const response = await api.post<{ message: string; accessToken: string }>(
       '/authentication/signup/verify-otp',
@@ -52,17 +51,6 @@ class AuthenticationService {
       { withCredentials: true },
     );
     return response.data;
-  };
-
-  static uploadAvatar = async (file: File): Promise<string> => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('type', 'avatar');
-
-    const response = await api.post<{ url: string }>('/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return response.data.url;
   };
 
   static signup = async (

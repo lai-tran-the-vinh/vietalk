@@ -165,21 +165,28 @@ const AppLayout: React.FC = () => {
     <div className="flex flex-col md:flex-row h-svh w-full overflow-hidden bg-white">
       {/* Sidebar cho Desktop */}
       <div className="hidden md:flex shrink-0 w-65 bg-primary flex-col items-center py-12 select-none z-20">
-        {/* Avatar người dùng trên cùng */}
+        {/* Avatar người dùng trên cùng — luôn có viền trắng mảnh nổi bật trên nền xanh đậm kiểu Zalo */}
         <div
-          className={`flex flex-col items-center cursor-pointer mb-24 transition-all rounded-full p-2 ${
-            isProfile ? 'ring-2 ring-white' : 'hover:opacity-90'
+          className={`relative flex items-center justify-center cursor-pointer mb-24 rounded-full w-46 h-46 border-[1.5px] border-white/95 shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-all overflow-hidden ${
+            isProfile ? 'ring-2 ring-white/45 scale-[1.03]' : 'hover:border-white hover:brightness-105'
           }`}
           onClick={() => navigate('/profile')}
           title="Trang cá nhân"
         >
-          <Avatar
-            name={user?.displayName}
-            size="42"
-            round={true}
-            maxInitials={2}
-            src={user?.avatarUrl}
-          />
+          {user?.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt={user?.displayName || 'Avatar'}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <Avatar
+              name={user?.displayName}
+              size="44"
+              round={true}
+              maxInitials={2}
+            />
+          )}
         </div>
 
         <div className="flex flex-col gap-8 items-center">

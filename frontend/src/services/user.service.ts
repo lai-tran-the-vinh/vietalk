@@ -1,4 +1,5 @@
 import api from '@/helpers/axios.helper';
+import type { UserInterface } from '@/interfaces/user.interface';
 
 export type FriendStatus = 'none' | 'friend' | 'sent' | 'received';
 
@@ -18,8 +19,28 @@ export interface SearchUsersResponse {
 }
 
 class UserService {
-  static getUserInformation = async () => {
+  static getUserInformation = async (): Promise<UserInterface> => {
     const response = await api.get('/user/me', { withCredentials: true });
+    return response.data.data;
+  };
+
+  static uploadAvatar = async (file: File): Promise<{ url: string; publicId?: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', 'avatar');
+
+    const response = await api.post<{ url: string; publicId?: string }>('/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  };
+
+  static updateAvatar = async (avatarUrl: string, avatarId?: string): Promise<UserInterface> => {
+    const response = await api.patch<{ success: boolean; data: UserInterface }>(
+      '/user/avatar',
+      { avatarUrl, avatarId },
+      { withCredentials: true },
+    );
     return response.data.data;
   };
 

@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router';
-import { Typography, Card, Form, Input, Button, Flex, Upload, Avatar } from 'antd';
+import { Typography, Card, Form, Input, Button } from 'antd';
 import {
   ArrowLeftOutlined,
+  CameraOutlined,
   CheckCircleFilled,
   CloseCircleFilled,
-  CloudUploadOutlined,
   LoadingOutlined,
-  MailOutlined,
 } from '@ant-design/icons';
+import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 import AuthenticationService from '@/services/authentication.service';
 import type {
   AvailabilityStatus,
   SignupOtpRequestPayload,
 } from '@/interfaces/authentication.interface';
+import AvatarCropModal from '@/components/ui/avatar-crop-modal.component';
 
 const USERNAME_REGEX = /^[a-z0-9._]{3,30}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -45,19 +46,20 @@ interface FieldCheckState {
   message?: string;
 }
 
+type SignupStep = 'form' | 'otp' | 'avatar';
+
 export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   const navigate = useNavigate();
   const [form] = Form.useForm<SignupOtpRequestPayload>();
 
+  const user = useAuthenticationStore((s) => s.user);
   const loading = useAuthenticationStore((s) => s.loading);
   const requestSignupOtp = useAuthenticationStore((s) => s.requestSignupOtp);
   const resendSignupOtp = useAuthenticationStore((s) => s.resendSignupOtp);
   const verifySignupOtp = useAuthenticationStore((s) => s.verifySignupOtp);
+  const updateAvatar = useAuthenticationStore((s) => s.updateAvatar);
 
-  const [step, setStep] = useState<'form' | 'otp'>('form');
-  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string>('');
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const uploadedAvatarUrlRef = useRef<string>('');
+  const [step, setStep] = useState<SignupStep>('form');
 
   const [usernameInput, setUsernameInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
@@ -71,12 +73,19 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
   const [otpError, setOtpError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
 
-  // Giải phóng blob URL ảnh đại diện khi unmount
+  // Bước 3: Chọn & cắt ảnh đại diện 1:1 sau khi xác thực email thành công
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [rawAvatarFile, setRawAvatarFile] = useState<File | null>(null);
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [croppedAvatarFile, setCroppedAvatarFile] = useState<File | null>(null);
+  const [croppedPreviewUrl, setCroppedPreviewUrl] = useState<string>('');
+
+  // Giải phóng blob URL xem trước khi unmount
   useEffect(() => {
     return () => {
-      if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+      if (croppedPreviewUrl) URL.revokeObjectURL(croppedPreviewUrl);
     };
-  }, [avatarPreviewUrl]);
+  }, [croppedPreviewUrl]);
 
   // Kiểm tra realtime username (debounce 400ms + AbortController chống race condition)
   useEffect(() => {
@@ -86,16 +95,17 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
       return;
     }
 
-    const localError = validateUsernameLocally(trimmed);
-    if (localError) {
-      setUsernameCheck({ status: 'invalid', message: localError });
-      return;
-    }
-
-    setUsernameCheck({ status: 'checking' });
+    setUsernameCheck((prev) => (prev.status === 'idle' ? prev : { status: 'idle' }));
     const controller = new AbortController();
 
     const timer = setTimeout(async () => {
+      const localError = validateUsernameLocally(trimmed);
+      if (localError) {
+        setUsernameCheck({ status: 'invalid', message: localError });
+        return;
+      }
+
+      setUsernameCheck({ status: 'checking' });
       try {
         const res = await AuthenticationService.checkAvailability(
           { username: trimmed },
@@ -133,16 +143,17 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
       return;
     }
 
-    const localError = validateEmailLocally(trimmed);
-    if (localError) {
-      setEmailCheck({ status: 'invalid', message: localError });
-      return;
-    }
-
-    setEmailCheck({ status: 'checking' });
+    setEmailCheck((prev) => (prev.status === 'idle' ? prev : { status: 'idle' }));
     const controller = new AbortController();
 
     const timer = setTimeout(async () => {
+      const localError = validateEmailLocally(trimmed);
+      if (localError) {
+        setEmailCheck({ status: 'invalid', message: localError });
+        return;
+      }
+
+      setEmailCheck({ status: 'checking' });
       try {
         const res = await AuthenticationService.checkAvailability(
           { email: trimmed },
@@ -180,16 +191,6 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
     }, 1000);
     return () => clearInterval(timer);
   }, [cooldown]);
-
-  const handleBeforeUpload = (file: File) => {
-    setAvatarFile(file);
-    uploadedAvatarUrlRef.current = '';
-    setAvatarPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return URL.createObjectURL(file);
-    });
-    return false;
-  };
 
   const handleRequestOtp = async (values: SignupOtpRequestPayload) => {
     if (usernameCheck.status === 'taken' || usernameCheck.status === 'invalid') return;
@@ -241,16 +242,10 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
     const result = await verifySignupOtp({
       email: pendingEmail,
       otp: cleanOtp,
-      avatarFile,
-      cachedAvatarUrl: uploadedAvatarUrlRef.current || undefined,
     });
 
-    if (result.uploadedAvatarUrl) {
-      uploadedAvatarUrlRef.current = result.uploadedAvatarUrl;
-    }
-
     if (result.ok) {
-      navigate('/chat', { replace: true });
+      setStep('avatar');
     } else if (result.message) {
       setOtpError(result.message);
     }
@@ -266,6 +261,35 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
     }
   };
 
+  const handleAvatarFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setRawAvatarFile(file);
+    setCropModalOpen(true);
+  };
+
+  const handleCropConfirmed = (croppedFile: File, previewUrl: string) => {
+    setCroppedPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return previewUrl;
+    });
+    setCroppedAvatarFile(croppedFile);
+    setCropModalOpen(false);
+    setRawAvatarFile(null);
+  };
+
+  const handleSaveAvatarAndEnter = async () => {
+    if (!croppedAvatarFile) {
+      avatarInputRef.current?.click();
+      return;
+    }
+    const ok = await updateAvatar(croppedAvatarFile);
+    if (ok) {
+      navigate('/chat', { replace: true });
+    }
+  };
+
   const renderStatusSuffix = (state: FieldCheckState) => {
     if (state.status === 'checking') {
       return <LoadingOutlined className="text-gray-400" />;
@@ -276,7 +300,8 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
     if (state.status === 'taken' || state.status === 'invalid') {
       return <CloseCircleFilled className="text-error" />;
     }
-    return null;
+    // Luôn giữ node suffix tồn tại để AntD Input không bị remount gây mất focus khi bắt đầu gõ
+    return <span className="inline-block w-14" />;
   };
 
   const isSubmitBlocked =
@@ -288,17 +313,35 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
     emailCheck.status === 'taken' ||
     emailCheck.status === 'invalid';
 
+  const displayName =
+    user?.displayName ||
+    (draftValues ? `${draftValues.firstName} ${draftValues.lastName}` : 'Vietalk');
+
+  const stepIndex = step === 'form' ? 1 : step === 'otp' ? 2 : 3;
+
   return (
     <Card
       {...props}
       className={`border-none! w-full! [&_.ant-card-body]:p-16! sm:[&_.ant-card-body]:p-24! ${className || ''}`}
     >
-      {step === 'form' ? (
+      {/* Thanh tiến trình 3 bước tối giản */}
+      <div className="flex items-center gap-6 mb-18">
+        {[1, 2, 3].map((idx) => (
+          <div
+            key={idx}
+            className={`h-4 flex-1 rounded-full transition-colors duration-200 ${
+              idx <= stepIndex ? 'bg-primary' : 'bg-gray-200'
+            }`}
+          />
+        ))}
+      </div>
+
+      {step === 'form' && (
         <>
           <Typography.Title level={3} className="mb-4! font-medium!">
             Đăng ký
           </Typography.Title>
-          <Typography.Text className="block! mb-14! text-gray-500!">
+          <Typography.Text className="block! mb-18! text-gray-500!">
             Chào mừng bạn đến với Vietalk, vui lòng điền thông tin để tạo tài khoản!
           </Typography.Text>
 
@@ -306,44 +349,8 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             form={form}
             layout="vertical"
             onFinish={handleRequestOtp}
-            className="pt-8! [&_.ant-form-item]:mb-14"
+            className="[&_.ant-form-item]:mb-14"
           >
-            <Flex justify="center" className="mb-20">
-              <Upload.Dragger
-                name="avatar"
-                showUploadList={false}
-                beforeUpload={handleBeforeUpload}
-                accept="image/*"
-                disabled={loading}
-                className="w-full! bg-gray-50! hover:bg-gray-100! border-dashed! border-2! border-gray-300! hover:border-primary! rounded-xl! transition-colors! p-8! md:p-12!"
-              >
-                <Flex align="center" gap={14} className="text-left px-4">
-                  <div className="shrink-0">
-                    {avatarPreviewUrl ? (
-                      <Avatar
-                        size={{ xs: 52, sm: 56, md: 60, lg: 60, xl: 60, xxl: 60 }}
-                        src={avatarPreviewUrl}
-                        className="border border-gray-200 shadow-sm"
-                      />
-                    ) : (
-                      <div className="w-52 h-52 md:w-60 md:h-60 rounded-full bg-white flex items-center justify-center shadow-sm border border-gray-200">
-                        <CloudUploadOutlined className="text-xl md:text-2xl text-gray-400" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <Typography.Text className="block! text-gray-700! font-medium! mb-2! text-[13px]! md:text-[14px]!">
-                      {avatarPreviewUrl ? 'Thay đổi ảnh đại diện' : 'Kéo thả ảnh đại diện'}
-                    </Typography.Text>
-                    <Typography.Text className="block! text-gray-400! text-[11px]! md:text-xs!">
-                      Tùy chọn — sẽ được tải lên sau khi xác thực email
-                    </Typography.Text>
-                  </div>
-                </Flex>
-              </Upload.Dragger>
-            </Flex>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
               <Form.Item
                 name="firstName"
@@ -371,6 +378,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             <Form.Item
               name="username"
               label="Tên đăng nhập"
+              validateTrigger={['onBlur', 'onSubmit']}
               validateStatus={
                 usernameCheck.status === 'taken' || usernameCheck.status === 'invalid'
                   ? 'error'
@@ -411,6 +419,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             <Form.Item
               name="email"
               label="Email xác thực"
+              validateTrigger={['onBlur', 'onSubmit']}
               validateStatus={
                 emailCheck.status === 'taken' || emailCheck.status === 'invalid'
                   ? 'error'
@@ -470,7 +479,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
               <Button
                 htmlType="submit"
                 type="primary"
-                className="h-46! mt-12! shadow-none! w-full! font-medium!"
+                className="h-46! mt-10! shadow-none! w-full! font-medium!"
                 loading={loading}
                 disabled={isSubmitBlocked}
               >
@@ -486,96 +495,195 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             </Link>
           </div>
         </>
-      ) : (
-        <div className="py-6">
+      )}
+
+      {step === 'otp' && (
+        <div className="py-2">
           <button
             type="button"
             onClick={handleBackToForm}
             disabled={loading}
-            className="inline-flex items-center gap-6 text-[13px] text-gray-500 hover:text-gray-800 cursor-pointer transition-colors mb-18 disabled:opacity-50"
+            className="inline-flex items-center gap-6 text-[13px] text-gray-500 hover:text-gray-800 cursor-pointer transition-colors mb-16 disabled:opacity-50"
           >
             <ArrowLeftOutlined style={{ fontSize: 13 }} />
             <span>Quay lại chỉnh sửa</span>
           </button>
 
-          <div className="flex flex-col items-center text-center">
-            <div className="w-54 h-54 rounded-full bg-[#E3F5F2] text-primary flex items-center justify-center mb-14">
-              <MailOutlined style={{ fontSize: 24 }} />
+          <Typography.Title level={3} className="mb-6! font-medium!">
+            Xác thực địa chỉ email
+          </Typography.Title>
+
+          <Typography.Text className="block! text-gray-500! text-[14px]! leading-relaxed!">
+            Nhập mã 6 chữ số đã được gửi tới
+            <span className="block font-medium text-gray-900 mt-2 wrap-break-words">
+              {pendingEmail}
+            </span>
+          </Typography.Text>
+
+          {devFallback && (
+            <div className="mt-12 px-12 py-8 rounded-lg bg-[#E3F5F2] border border-[#CFE8E3] text-[12px] text-[#1F4E46] w-full">
+              Chưa cấu hình SMTP trong <code>backend/.env</code> — bạn xem mã OTP tại cửa sổ
+              terminal đang chạy backend nhé.
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (otpValue.length === 6 && !loading) {
+                handleVerifyOtp();
+              }
+            }}
+            className="w-full flex flex-col items-center"
+          >
+            <div className="mt-24 mb-8 w-full flex justify-center [&_.ant-otp]:gap-6! sm:[&_.ant-otp]:gap-8! [&_.ant-otp-input]:w-40! [&_.ant-otp-input]:h-46! sm:[&_.ant-otp-input]:w-48! sm:[&_.ant-otp-input]:h-50! [&_.ant-otp-input]:text-[18px]! [&_.ant-otp-input]:font-semibold!">
+              <Input.OTP
+                length={6}
+                size="large"
+                value={otpValue}
+                disabled={loading}
+                formatter={(str) => str.replace(/\D/g, '')}
+                onChange={(val) => {
+                  setOtpValue(val);
+                  if (otpError) setOtpError(null);
+                }}
+              />
             </div>
 
-            <Typography.Title level={4} className="mb-6! font-semibold!">
-              Xác thực địa chỉ email
-            </Typography.Title>
-
-            <Typography.Text className="text-gray-600! text-[13.5px]! leading-relaxed! max-w-360">
-              Nhập mã xác thực gồm <strong>6 chữ số</strong> đã được gửi đến{' '}
-              <span className="font-semibold text-gray-900 break-all">{pendingEmail}</span>
-            </Typography.Text>
-
-            {devFallback && (
-              <div className="mt-12 px-12 py-8 rounded-lg bg-[#E3F5F2] border border-[#CFE8E3] text-[12px] text-[#1F4E46] w-full">
-                Chưa cấu hình SMTP trong <code>backend/.env</code> — bạn xem mã OTP tại cửa sổ
-                terminal đang chạy backend nhé.
-              </div>
+            {otpError && (
+              <div className="text-[12.5px] text-error mt-4 text-center">{otpError}</div>
             )}
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (otpValue.length === 6 && !loading) {
-                  handleVerifyOtp();
-                }
-              }}
-              className="w-full flex flex-col items-center"
+            <Button
+              htmlType="submit"
+              type="primary"
+              size="large"
+              loading={loading}
+              disabled={otpValue.length < 6}
+              className="w-full! h-46! mt-20! shadow-none! font-medium!"
             >
-              <div className="mt-22 mb-8 w-full flex justify-center [&_.ant-otp]:gap-6! sm:[&_.ant-otp]:gap-8! [&_.ant-otp-input]:w-38! [&_.ant-otp-input]:h-44! sm:[&_.ant-otp-input]:w-44! sm:[&_.ant-otp-input]:h-48! [&_.ant-otp-input]:text-[18px]! [&_.ant-otp-input]:font-semibold!">
-                <Input.OTP
-                  length={6}
-                  size="large"
-                  value={otpValue}
-                  disabled={loading}
-                  formatter={(str) => str.replace(/\D/g, '')}
-                  onChange={(val) => {
-                    setOtpValue(val);
-                    if (otpError) setOtpError(null);
-                  }}
-                />
-              </div>
+              Xác thực email
+            </Button>
+          </form>
 
-              {otpError && (
-                <div className="text-[12.5px] text-error mt-4 text-center">{otpError}</div>
-              )}
-
-              <Button
-                htmlType="submit"
-                type="primary"
-                size="large"
-                loading={loading}
-                disabled={otpValue.length < 6}
-                className="w-full! h-46! mt-20! shadow-none! font-medium!"
+          <div className="mt-16 text-center text-[13px] text-gray-500">
+            Không nhận được mã?{' '}
+            {cooldown > 0 ? (
+              <span className="font-medium text-gray-400 tabular-nums">
+                Gửi lại sau {cooldown}s
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={loading}
+                className="font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
               >
-                Xác thực &amp; Hoàn tất đăng ký
-              </Button>
-            </form>
-
-            <div className="mt-16 text-[13px] text-gray-500">
-              Không nhận được mã?{' '}
-              {cooldown > 0 ? (
-                <span className="font-medium text-gray-400 tabular-nums">
-                  Gửi lại sau {cooldown}s
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={loading}
-                  className="font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
-                >
-                  Gửi lại mã mới
-                </button>
-              )}
-            </div>
+                Gửi lại mã mới
+              </button>
+            )}
           </div>
+        </div>
+      )}
+
+      {step === 'avatar' && (
+        <div className="py-4 flex flex-col items-center text-center">
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="hidden"
+            onChange={handleAvatarFilePicked}
+          />
+
+          <Typography.Title level={3} className="mb-6! font-medium! w-full text-left!">
+            Chọn ảnh đại diện
+          </Typography.Title>
+          <Typography.Text className="block! w-full text-left! text-gray-500! text-[14px]!">
+            Tài khoản đã được kích hoạt. Thêm ảnh đại diện để bạn bè dễ dàng nhận ra bạn.
+          </Typography.Text>
+
+          {/* Vòng tròn Avatar + nút Camera bấm để chọn/đổi ảnh */}
+          <div className="relative mt-24 mb-10">
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={loading}
+              className="relative w-120 h-120 rounded-full overflow-hidden border-3 border-[#E3F5F2] shadow-sm flex items-center justify-center cursor-pointer group focus:outline-none"
+              title="Chọn ảnh đại diện"
+            >
+              {croppedPreviewUrl ? (
+                <img
+                  src={croppedPreviewUrl}
+                  alt={displayName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Avatar
+                  name={displayName}
+                  size="120"
+                  round={true}
+                  maxInitials={2}
+                  color="var(--color-primary)"
+                />
+              )}
+
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                <CameraOutlined className="text-white! text-[22px]! opacity-0 group-hover:opacity-100 transition-opacity" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={loading}
+              className="absolute bottom-2 right-2 w-34 h-34 rounded-full bg-white border border-gray-200 shadow-sm text-gray-700 hover:text-primary hover:border-primary/40 flex items-center justify-center cursor-pointer transition-colors"
+              title="Tải ảnh lên"
+            >
+              <CameraOutlined style={{ fontSize: 16 }} />
+            </button>
+          </div>
+
+          <div className="text-[15px] font-semibold text-gray-900">{displayName}</div>
+          {croppedPreviewUrl && (
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={loading}
+              className="mt-4 text-[12.5px] font-medium text-primary hover:underline cursor-pointer"
+            >
+              Chọn ảnh khác
+            </button>
+          )}
+
+          <Button
+            type="primary"
+            size="large"
+            loading={loading}
+            onClick={handleSaveAvatarAndEnter}
+            className="w-full! h-46! mt-24! shadow-none! font-medium!"
+          >
+            {croppedAvatarFile ? 'Lưu ảnh & Bắt đầu trò chuyện' : 'Chọn ảnh đại diện'}
+          </Button>
+
+          <Button
+            type="text"
+            disabled={loading}
+            onClick={() => navigate('/chat', { replace: true })}
+            className="w-full! h-40! mt-8! text-gray-500! hover:text-gray-800!"
+          >
+            Bỏ qua, vào trò chuyện ngay
+          </Button>
+
+          <AvatarCropModal
+            open={cropModalOpen}
+            imageFile={rawAvatarFile}
+            onCancel={() => {
+              setCropModalOpen(false);
+              setRawAvatarFile(null);
+            }}
+            onConfirm={handleCropConfirmed}
+          />
         </div>
       )}
     </Card>

@@ -39,13 +39,10 @@ export interface SignupOtpActionResult {
 export interface VerifySignupOtpPayload {
   email: string;
   otp: string;
-  avatarFile?: File | null;
-  cachedAvatarUrl?: string;
 }
 
 export interface VerifySignupOtpResult {
   ok: boolean;
-  uploadedAvatarUrl?: string;
   message?: string;
 }
 
@@ -60,6 +57,7 @@ export interface AuthenticationStoreInterface {
   requestSignupOtp: (payload: SignupOtpRequestPayload) => Promise<SignupOtpActionResult>;
   resendSignupOtp: (email: string) => Promise<SignupOtpActionResult>;
   verifySignupOtp: (payload: VerifySignupOtpPayload) => Promise<VerifySignupOtpResult>;
+  updateAvatar: (file: File) => Promise<boolean>;
 
   signup: (
     username: string,

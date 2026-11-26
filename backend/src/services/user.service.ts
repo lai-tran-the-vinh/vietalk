@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import FriendRequestModel from '../models/friend-request.model';
 import FriendModel from '../models/friend.model';
 import UserModel from '../models/user.model';
+import cloudinary from '../helpers/cloudinary.helper';
 
 export enum FriendRequestStatus {
     NONE = 'none',
@@ -107,6 +108,36 @@ class UserService {
                 requestId: request?._id.toString(),
             };
         });
+    }
+
+    static async updateAvatar(
+        userId: string,
+        avatarUrl: string,
+        avatarId?: string
+    ) {
+        const existing = await UserModel.findById(userId)
+            .select('avatarId')
+            .lean<{ avatarId?: string } | null>();
+
+        const updatedUser = await UserModel.findByIdAndUpdate(
+            userId,
+            {
+                avatarUrl,
+                ...(avatarId ? { avatarId } : {}),
+            },
+            { new: true }
+        ).select('-hashedPassword');
+
+        // Xóa ảnh đại diện cũ trên Cloudinary (best-effort) để tránh rác lưu trữ
+        if (
+            existing?.avatarId &&
+            avatarId &&
+            existing.avatarId !== avatarId
+        ) {
+            cloudinary.uploader.destroy(existing.avatarId).catch(() => {});
+        }
+
+        return updatedUser;
     }
 }
 
