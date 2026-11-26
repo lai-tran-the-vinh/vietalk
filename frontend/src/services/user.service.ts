@@ -1,5 +1,9 @@
 import api from '@/helpers/axios.helper';
 import type { UserInterface } from '@/interfaces/user.interface';
+import type {
+  ChangePasswordPayload,
+  UpdateProfilePayload,
+} from '@/interfaces/authentication.interface';
 
 export type FriendStatus = 'none' | 'friend' | 'sent' | 'received';
 
@@ -42,6 +46,24 @@ class UserService {
       { withCredentials: true },
     );
     return response.data.data;
+  };
+
+  static updateProfile = async (payload: UpdateProfilePayload): Promise<UserInterface> => {
+    const response = await api.patch<{ success: boolean; data: UserInterface }>(
+      '/user/profile',
+      payload,
+      { withCredentials: true },
+    );
+    return response.data.data;
+  };
+
+  static changePassword = async (payload: ChangePasswordPayload): Promise<{ message: string }> => {
+    const response = await api.patch<{ success: boolean; message: string }>(
+      '/user/password',
+      payload,
+      { withCredentials: true },
+    );
+    return response.data;
   };
 
   static async searchUsers(keyword: string): Promise<SearchUsersResponse> {

@@ -132,6 +132,86 @@ class UserController {
                 .json({ success: false, message: 'Lỗi hệ thống.' });
         }
     };
+
+    static updateProfile = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            const { displayName, bio, phone } = request.body;
+            if (!displayName || typeof displayName !== 'string') {
+                return response.status(400).json({
+                    success: false,
+                    message: 'Tên hiển thị không được để trống.',
+                });
+            }
+
+            const updatedUser = await UserService.updateProfile(
+                userId.toString(),
+                { displayName, bio, phone }
+            );
+
+            if (!updatedUser) {
+                return response.status(404).json({
+                    success: false,
+                    message: 'Không tìm thấy người dùng.',
+                });
+            }
+
+            return response.status(200).json({
+                success: true,
+                message: 'Cập nhật thông tin cá nhân thành công.',
+                data: updatedUser,
+            });
+        } catch (error: any) {
+            if (error?.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ success: false, message: error.message });
+            }
+            console.error('Lỗi cập nhật thông tin cá nhân:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
+
+    static changePassword = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            const { currentPassword, newPassword } = request.body;
+            await UserService.changePassword(
+                userId.toString(),
+                currentPassword,
+                newPassword
+            );
+
+            return response.status(200).json({
+                success: true,
+                message: 'Đổi mật khẩu thành công.',
+            });
+        } catch (error: any) {
+            if (error?.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ success: false, message: error.message });
+            }
+            console.error('Lỗi đổi mật khẩu:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
 }
 
 export default UserController;

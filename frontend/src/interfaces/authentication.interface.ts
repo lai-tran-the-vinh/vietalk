@@ -46,6 +46,17 @@ export interface VerifySignupOtpResult {
   message?: string;
 }
 
+export interface UpdateProfilePayload {
+  displayName: string;
+  bio?: string;
+  phone?: string;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthenticationStoreInterface {
   accessToken: string | null;
   user: UserInterface | null;
@@ -58,6 +69,8 @@ export interface AuthenticationStoreInterface {
   resendSignupOtp: (email: string) => Promise<SignupOtpActionResult>;
   verifySignupOtp: (payload: VerifySignupOtpPayload) => Promise<VerifySignupOtpResult>;
   updateAvatar: (file: File) => Promise<boolean>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<boolean>;
+  changePassword: (payload: ChangePasswordPayload) => Promise<boolean>;
 
   signup: (
     username: string,

@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import bcrypt from 'bcrypt';
 import FriendRequestModel from '../models/friend-request.model';
 import FriendModel from '../models/friend.model';
 import UserModel from '../models/user.model';
@@ -138,6 +139,109 @@ class UserService {
         }
 
         return updatedUser;
+    }
+
+    static async updateProfile(
+        userId: string,
+        payload: { displayName: string; bio?: string; phone?: string }
+    ) {
+        const displayName = payload.displayName.trim();
+        if (!displayName || displayName.length > 60) {
+            throw Object.assign(
+                new Error('Tên hiển thị phải từ 1 đến 60 ký tự.'),
+                { statusCode: 400 }
+            );
+        }
+
+        const bio = typeof payload.bio === 'string' ? payload.bio.trim() : '';
+        if (bio.length > 500) {
+            throw Object.assign(
+                new Error('Phần giới thiệu tối đa 500 ký tự.'),
+                { statusCode: 400 }
+            );
+        }
+
+        const phone =
+            typeof payload.phone === 'string' ? payload.phone.trim() : '';
+        if (phone && !/^[0-9+\-\s]{8,20}$/.test(phone)) {
+            throw Object.assign(
+                new Error('Số điện thoại không đúng định dạng.'),
+                { statusCode: 400 }
+            );
+        }
+
+        const updateDoc: Record<string, unknown> = {
+            displayName,
+            bio,
+        };
+        const unsetDoc: Record<string, 1> = {};
+        if (phone) {
+            updateDoc.phone = phone;
+        } else {
+            unsetDoc.phone = 1;
+        }
+
+        const updatedUser = await UserModel.findByIdAndUpdate(
+            userId,
+            Object.keys(unsetDoc).length > 0
+                ? { $set: updateDoc, $unset: unsetDoc }
+                : { $set: updateDoc },
+            { new: true }
+        ).select('-hashedPassword');
+
+        return updatedUser;
+    }
+
+    static async changePassword(
+        userId: string,
+        currentPassword: string,
+        newPassword: string
+    ) {
+        if (!currentPassword || !newPassword) {
+            throw Object.assign(
+                new Error('Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.'),
+                { statusCode: 400 }
+            );
+        }
+
+        if (newPassword.length < 6 || newPassword.length > 128) {
+            throw Object.assign(
+                new Error('Mật khẩu mới phải từ 6 đến 128 ký tự.'),
+                { statusCode: 400 }
+            );
+        }
+
+        const user = await UserModel.findById(userId);
+        if (!user) {
+            throw Object.assign(new Error('Không tìm thấy người dùng.'), {
+                statusCode: 404,
+            });
+        }
+
+        const isMatch = await bcrypt.compare(
+            currentPassword,
+            user.hashedPassword
+        );
+        if (!isMatch) {
+            throw Object.assign(
+                new Error('Mật khẩu hiện tại không chính xác.'),
+                { statusCode: 400 }
+            );
+        }
+
+        const isSameAsOld = await bcrypt.compare(
+            newPassword,
+            user.hashedPassword
+        );
+        if (isSameAsOld) {
+            throw Object.assign(
+                new Error('Mật khẩu mới không được trùng với mật khẩu hiện tại.'),
+                { statusCode: 400 }
+            );
+        }
+
+        user.hashedPassword = await bcrypt.hash(newPassword, 10);
+        await user.save();
     }
 }
 

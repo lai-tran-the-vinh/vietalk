@@ -1,7 +1,8 @@
-import { Flex, Typography, Dropdown, type MenuProps } from 'antd';
+import { Flex, Typography, Popover } from 'antd';
 import { Outlet, useNavigate, useMatch } from 'react-router';
 import { useEffect, useMemo, useState } from 'react';
 import Avatar from 'react-avatar';
+import { ChevronRight, KeyRound, LogOut, UserRound } from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
@@ -11,21 +12,23 @@ import {
   MessageFilled,
   ContactsOutlined,
   ContactsFilled,
-  UserOutlined,
-  LogoutOutlined,
   SettingOutlined,
   SettingFilled,
 } from '@ant-design/icons';
 import CallOverlay from '@/components/ui/call-overlay.component';
+import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
 
 const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const isChat = useMatch('/chat') !== null;
   const isFriends = useMatch('/friends') !== null;
   const isProfile = useMatch('/profile') !== null;
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [settingOpen, setSettingOpen] = useState(false);
-  const user = useAuthenticationStore((store: any) => store.user);
-  const signout = useAuthenticationStore((store: any) => store.signout);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const user = useAuthenticationStore((store) => store.user);
+  const signout = useAuthenticationStore((store) => store.signout);
   const selectedConversation = useChatStore((store) => store.selectedConversation);
 
   const conversations = useChatStore((store) => store.conversations);
@@ -41,7 +44,7 @@ const AppLayout: React.FC = () => {
   useEffect(() => {
     getAllConversations();
     fetchFriendData({ silent: true });
-  }, []);
+  }, [getAllConversations, fetchFriendData]);
 
   // Global socket listener for notifications
   useEffect(() => {
@@ -72,7 +75,7 @@ const AppLayout: React.FC = () => {
 
   const totalUnreadMessages = useMemo(() => {
     if (!user?._id || !conversations) return 0;
-    return conversations.reduce((sum: number, conv: any) => {
+    return conversations.reduce((sum, conv) => {
       const count = conv?.unreadCount?.[user._id] ?? 0;
       return sum + (typeof count === 'number' ? count : 0);
     }, 0);
@@ -136,58 +139,182 @@ const AppLayout: React.FC = () => {
     },
   ];
 
-  const settingMenuItems: MenuProps['items'] = [
-    {
-      key: 'profile',
-      label: 'Thông tin tài khoản',
-      icon: <UserOutlined />,
-      onClick: () => {
-        setSettingOpen(false);
-        navigate('/profile');
-      },
-    },
-    {
-      type: 'divider',
-    },
-    {
-      key: 'logout',
-      label: 'Đăng xuất',
-      icon: <LogoutOutlined />,
-      danger: true,
-      onClick: () => {
-        setSettingOpen(false);
-        signout();
-      },
-    },
-  ];
+  const displayName = user?.displayName || user?.username || 'Người dùng';
+
+  const popoverContainerStyle: React.CSSProperties = {
+    padding: 0,
+    borderRadius: 12,
+    overflow: 'hidden',
+    border: '1px solid rgba(15, 23, 42, 0.08)',
+    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06)',
+  };
+
+  const avatarPopoverContent = (
+    <div className="w-268 bg-white select-none">
+      {/* Thẻ thông tin người dùng — bấm mở nhanh Hồ sơ */}
+      <button
+        type="button"
+        onClick={() => {
+          setAvatarMenuOpen(false);
+          setProfileModalOpen(true);
+        }}
+        className="w-full px-14 py-13 flex items-center gap-11 hover:bg-[#F7F8FA] transition-colors cursor-pointer text-left"
+      >
+        <div className="relative shrink-0">
+          <div className="w-42 h-42 rounded-full overflow-hidden ring-1 ring-black/8 bg-gray-100 flex items-center justify-center">
+            {user?.avatarUrl ? (
+              <img src={user.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+            ) : (
+              <Avatar
+                name={displayName}
+                size="42"
+                round={true}
+                maxInitials={2}
+                color="var(--color-primary)"
+              />
+            )}
+          </div>
+          <span className="absolute -bottom-1 -right-1 w-12 h-12 rounded-full bg-emerald-500 border-2 border-white" />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-semibold text-[#111827] truncate leading-snug">
+            {displayName}
+          </div>
+          <div className="text-[12.5px] text-[#6B7280] truncate leading-snug mt-1">
+            {user?.username ? `@${user.username}` : user?.email || ''}
+          </div>
+        </div>
+
+        <ChevronRight size={16} className="text-gray-400 shrink-0" />
+      </button>
+
+      <div className="h-1 bg-gray-100 mx-10" />
+
+      <div className="p-6 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setAvatarMenuOpen(false);
+            setProfileModalOpen(true);
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <UserRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <span>Hồ sơ của bạn</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setAvatarMenuOpen(false);
+            setPasswordModalOpen(true);
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <span>Đổi mật khẩu</span>
+        </button>
+      </div>
+
+      <div className="h-1 bg-gray-100 mx-10" />
+
+      <div className="p-6">
+        <button
+          type="button"
+          onClick={() => {
+            setAvatarMenuOpen(false);
+            signout();
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
+        >
+          <LogOut size={16} strokeWidth={1.8} className="text-red-500 shrink-0" />
+          <span>Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  const settingPopoverContent = (
+    <div className="w-228 bg-white select-none">
+      <div className="p-6 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setSettingOpen(false);
+            setProfileModalOpen(true);
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <UserRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <span>Thông tin tài khoản</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSettingOpen(false);
+            setPasswordModalOpen(true);
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <span>Đổi mật khẩu</span>
+        </button>
+      </div>
+
+      <div className="h-1 bg-gray-100 mx-10" />
+
+      <div className="p-6">
+        <button
+          type="button"
+          onClick={() => {
+            setSettingOpen(false);
+            signout();
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
+        >
+          <LogOut size={16} strokeWidth={1.8} className="text-red-500 shrink-0" />
+          <span>Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="flex flex-col md:flex-row h-svh w-full overflow-hidden bg-white">
       {/* Sidebar cho Desktop */}
       <div className="hidden md:flex shrink-0 w-65 bg-primary flex-col items-center py-12 select-none z-20">
-        {/* Avatar người dùng trên cùng — luôn có viền trắng mảnh nổi bật trên nền xanh đậm kiểu Zalo */}
-        <div
-          className={`relative flex items-center justify-center cursor-pointer mb-24 rounded-full w-46 h-46 border-[1.5px] border-white/95 shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-all overflow-hidden ${
-            isProfile ? 'ring-2 ring-white/45 scale-[1.03]' : 'hover:border-white hover:brightness-105'
-          }`}
-          onClick={() => navigate('/profile')}
-          title="Trang cá nhân"
+        {/* Avatar người dùng trên cùng — bấm mở popover sang phải giống Zalo PC */}
+        <Popover
+          content={avatarPopoverContent}
+          trigger="click"
+          placement="rightTop"
+          arrow={false}
+          align={{ offset: [10, 0] }}
+          open={avatarMenuOpen}
+          onOpenChange={setAvatarMenuOpen}
+          styles={{ container: popoverContainerStyle }}
         >
-          {user?.avatarUrl ? (
-            <img
-              src={user.avatarUrl}
-              alt={user?.displayName || 'Avatar'}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <Avatar
-              name={user?.displayName}
-              size="44"
-              round={true}
-              maxInitials={2}
-            />
-          )}
-        </div>
+          <div
+            className={`relative flex items-center justify-center cursor-pointer mb-24 rounded-full w-46 h-46 border-[1.5px] border-white/95 shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-all overflow-hidden ${
+              avatarMenuOpen || profileModalOpen
+                ? 'ring-2 ring-white/45 scale-[1.03]'
+                : 'hover:border-white hover:brightness-105'
+            }`}
+            title={displayName}
+          >
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={displayName}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Avatar name={displayName} size="44" round={true} maxInitials={2} />
+            )}
+          </div>
+        </Popover>
 
         <div className="flex flex-col gap-8 items-center">
           {/* Icon Đoạn chat */}
@@ -237,12 +364,15 @@ const AppLayout: React.FC = () => {
 
         {/* Nút Cài đặt ở dưới cùng giống Zalo */}
         <div className="mt-auto">
-          <Dropdown
-            menu={{ items: settingMenuItems }}
-            trigger={['click']}
-            placement="topLeft"
+          <Popover
+            content={settingPopoverContent}
+            trigger="click"
+            placement="rightBottom"
+            arrow={false}
+            align={{ offset: [10, 0] }}
             open={settingOpen}
             onOpenChange={setSettingOpen}
+            styles={{ container: popoverContainerStyle }}
           >
             <div
               className={`w-50 h-50 cursor-pointer rounded-lg transition-all flex items-center justify-center text-white ${
@@ -256,7 +386,7 @@ const AppLayout: React.FC = () => {
                 <SettingOutlined style={{ fontSize: 26, color: '#ffffff' }} />
               )}
             </div>
-          </Dropdown>
+          </Popover>
         </div>
       </div>
 
@@ -265,6 +395,11 @@ const AppLayout: React.FC = () => {
         <Outlet />
       </div>
       <CallOverlay />
+      <ProfileModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
+      <ChangePasswordModal
+        open={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+      />
 
       {/* Bottom Navigation cho Mobile */}
       {!selectedConversation && (

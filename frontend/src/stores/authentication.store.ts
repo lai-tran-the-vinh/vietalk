@@ -9,7 +9,9 @@ import { disconnectSocket } from '@/socket';
 import E2EEService from '@/services/e2ee.service';
 import type {
   AuthenticationStoreInterface,
+  ChangePasswordPayload,
   SignupOtpRequestPayload,
+  UpdateProfilePayload,
   VerifySignupOtpPayload,
 } from '@/interfaces/authentication.interface';
 
@@ -129,6 +131,52 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       return true;
     } catch (error) {
       const { message } = extractApiError(error, 'Không thể cập nhật ảnh đại diện.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  updateProfile: async (payload: UpdateProfilePayload) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const updatedUser = await UserService.updateProfile(payload);
+      set({ user: updatedUser });
+
+      if (updatedUser) {
+        await database.users.put({
+          _id: updatedUser._id,
+          username: updatedUser.username,
+          displayName: updatedUser.displayName,
+          email: updatedUser.email,
+          avatarUrl: updatedUser.avatarUrl,
+          bio: updatedUser.bio,
+          phone: updatedUser.phone,
+        });
+      }
+
+      toast.success('Đã cập nhật thông tin cá nhân!');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể cập nhật thông tin cá nhân.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  changePassword: async (payload: ChangePasswordPayload) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const res = await UserService.changePassword(payload);
+      toast.success(res.message || 'Đổi mật khẩu thành công!');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể đổi mật khẩu.');
       toast.error(message);
       return false;
     } finally {
