@@ -2,6 +2,8 @@ import api from '@/helpers/axios.helper';
 import type { UserInterface } from '@/interfaces/user.interface';
 import type {
   ChangePasswordPayload,
+  PgpKeyBackupResponse,
+  SavePgpKeyBackupPayload,
   UpdateProfilePayload,
 } from '@/interfaces/authentication.interface';
 
@@ -64,6 +66,28 @@ class UserService {
       { withCredentials: true },
     );
     return response.data;
+  };
+
+  static getPgpKeyBackup = async (): Promise<PgpKeyBackupResponse> => {
+    const response = await api.get<{ success: boolean; data: PgpKeyBackupResponse }>(
+      '/user/pgp-key-backup',
+      { withCredentials: true },
+    );
+    return response.data.data;
+  };
+
+  static savePgpKeyBackup = async (
+    payload: SavePgpKeyBackupPayload,
+  ): Promise<{ hasBackup: boolean; updatedAt: string | null }> => {
+    const response = await api.put<{
+      success: boolean;
+      data: { hasBackup: boolean; updatedAt: string | null };
+    }>('/user/pgp-key-backup', payload, { withCredentials: true });
+    return response.data.data;
+  };
+
+  static deletePgpKeyBackup = async (): Promise<void> => {
+    await api.delete('/user/pgp-key-backup', { withCredentials: true });
   };
 
   static async searchUsers(keyword: string): Promise<SearchUsersResponse> {

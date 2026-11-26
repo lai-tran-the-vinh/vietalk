@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { Typography, Card, Form, Input, Button } from 'antd';
-import {
-  ArrowLeftOutlined,
-  CameraOutlined,
-  CheckCircleFilled,
-  CloseCircleFilled,
-  LoadingOutlined,
-} from '@ant-design/icons';
+import { ArrowLeft, Camera, Check, Loader2, X } from 'lucide-react';
 import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 import AuthenticationService from '@/services/authentication.service';
@@ -292,13 +286,13 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
 
   const renderStatusSuffix = (state: FieldCheckState) => {
     if (state.status === 'checking') {
-      return <LoadingOutlined className="text-gray-400" />;
+      return <Loader2 size={15} className="text-gray-400 animate-spin" />;
     }
     if (state.status === 'available') {
-      return <CheckCircleFilled className="text-primary" />;
+      return <Check size={15} strokeWidth={2.2} className="text-primary" />;
     }
     if (state.status === 'taken' || state.status === 'invalid') {
-      return <CloseCircleFilled className="text-error" />;
+      return <X size={15} strokeWidth={2.2} className="text-error" />;
     }
     // Luôn giữ node suffix tồn tại để AntD Input không bị remount gây mất focus khi bắt đầu gõ
     return <span className="inline-block w-14" />;
@@ -505,7 +499,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             disabled={loading}
             className="inline-flex items-center gap-6 text-[13px] text-gray-500 hover:text-gray-800 cursor-pointer transition-colors mb-16 disabled:opacity-50"
           >
-            <ArrowLeftOutlined style={{ fontSize: 13 }} />
+            <ArrowLeft size={14} strokeWidth={2} />
             <span>Quay lại chỉnh sửa</span>
           </button>
 
@@ -629,7 +623,11 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
               )}
 
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                <CameraOutlined className="text-white! text-[22px]! opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Camera
+                  size={22}
+                  strokeWidth={1.8}
+                  className="text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                />
               </div>
             </button>
 
@@ -640,7 +638,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
               className="absolute bottom-2 right-2 w-34 h-34 rounded-full bg-white border border-gray-200 shadow-sm text-gray-700 hover:text-primary hover:border-primary/40 flex items-center justify-center cursor-pointer transition-colors"
               title="Tải ảnh lên"
             >
-              <CameraOutlined style={{ fontSize: 16 }} />
+              <Camera size={16} strokeWidth={1.8} />
             </button>
           </div>
 

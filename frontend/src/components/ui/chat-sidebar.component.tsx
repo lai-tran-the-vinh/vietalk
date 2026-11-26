@@ -1,5 +1,5 @@
 import { Layout, Typography, Flex, Dropdown } from 'antd';
-import { EllipsisOutlined } from '@ant-design/icons';
+import { Ellipsis } from 'lucide-react';
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
@@ -138,7 +138,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             trigger={['click']}
                           >
                             <div className="flex items-center justify-center p-1 rounded-full hover:bg-gray-200 transition-colors">
-                              <EllipsisOutlined className="text-gray-500 text-lg" />
+                              <Ellipsis size={18} className="text-gray-500" />
                             </div>
                           </Dropdown>
                         </div>

@@ -29,6 +29,22 @@ router.post(
     AuthenticationController.verifySignupOtp
 );
 
+router.post(
+    '/forgot-password/request-otp',
+    otpRequestRateLimiter,
+    AuthenticationController.requestPasswordResetOtp
+);
+router.post(
+    '/forgot-password/resend-otp',
+    otpRequestRateLimiter,
+    AuthenticationController.resendPasswordResetOtp
+);
+router.post(
+    '/forgot-password/reset',
+    otpVerifyRateLimiter,
+    AuthenticationController.resetPasswordWithOtp
+);
+
 router.post('/signup', AuthenticationController.signup);
 router.post('/signin', AuthenticationController.signin);
 router.post('/signout', AuthenticationController.signout);

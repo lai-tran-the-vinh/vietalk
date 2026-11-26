@@ -25,6 +25,13 @@ const userSchema = new mongoose.Schema<UserInterface>(
         bio: { type: String, maxLength: 500 },
         phone: { type: String, sparse: true },
         pgpPublicKey: { type: String },
+        pgpKeyBackup: {
+            encryptedPrivateKey: { type: String },
+            salt: { type: String },
+            iv: { type: String },
+            version: { type: Number, default: 1 },
+            updatedAt: { type: Date },
+        },
     },
     { timestamps: true }
 );

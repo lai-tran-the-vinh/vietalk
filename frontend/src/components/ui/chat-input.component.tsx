@@ -1,18 +1,18 @@
 import React, { useRef, useState, useCallback, useEffect, memo } from 'react';
 import { Flex, Input, Tooltip, type InputRef } from 'antd';
 import {
-  PictureOutlined,
-  PlaySquareOutlined,
-  PaperClipOutlined,
-  AudioOutlined,
-  SendOutlined,
-  DeleteOutlined,
-  PauseOutlined,
-  PlusOutlined,
-  SmileOutlined,
-  CloseOutlined,
-} from '@ant-design/icons';
-import { Sticker } from 'lucide-react';
+  Image as ImageIcon,
+  Mic,
+  Paperclip,
+  Pause,
+  Plus,
+  SendHorizontal,
+  Smile,
+  Sticker,
+  Trash2,
+  Video,
+  X,
+} from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useMessageStore from '@/stores/message.store';
@@ -518,7 +518,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
             className="w-26 h-26 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 shrink-0 cursor-pointer transition-colors"
             title="Hủy trả lời (Esc)"
           >
-            <CloseOutlined style={{ fontSize: 12 }} />
+            <X size={14} strokeWidth={2} />
           </button>
         </div>
       )}
@@ -544,7 +544,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={() => imageInputRef.current?.click()}
               className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <PictureOutlined style={{ fontSize: 18 }} />
+              <ImageIcon size={18} strokeWidth={1.8} />
             </button>
           </Tooltip>
           <Tooltip title="Gửi video">
@@ -553,7 +553,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={() => videoInputRef.current?.click()}
               className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <PlaySquareOutlined style={{ fontSize: 18 }} />
+              <Video size={18} strokeWidth={1.8} />
             </button>
           </Tooltip>
           <Tooltip title="Đính kèm tập tin">
@@ -562,7 +562,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={() => fileInputRef.current?.click()}
               className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <PaperClipOutlined style={{ fontSize: 18 }} />
+              <Paperclip size={18} strokeWidth={1.8} />
             </button>
           </Tooltip>
           <Tooltip title="Tin nhắn thoại">
@@ -574,7 +574,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               }}
               className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <AudioOutlined style={{ fontSize: 18 }} />
+              <Mic size={18} strokeWidth={1.8} />
             </button>
           </Tooltip>
         </Flex>
@@ -590,7 +590,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={cancelRecording}
               className="w-36 h-36 sm:w-38 sm:h-38 shrink-0 rounded-full flex items-center justify-center text-gray-500 hover:text-error hover:bg-error/8 transition-colors cursor-pointer"
             >
-              <DeleteOutlined style={{ fontSize: 18 }} />
+              <Trash2 size={18} strokeWidth={1.8} />
             </button>
           </Tooltip>
 
@@ -629,9 +629,9 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                 className="w-28 h-28 sm:w-30 sm:h-30 shrink-0 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-200/80 transition-colors cursor-pointer"
               >
                 {isPaused ? (
-                  <AudioOutlined style={{ fontSize: 15 }} />
+                  <Mic size={16} strokeWidth={1.8} />
                 ) : (
-                  <PauseOutlined style={{ fontSize: 14 }} />
+                  <Pause size={15} strokeWidth={2} />
                 )}
               </button>
             </Tooltip>
@@ -644,7 +644,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={stopAndSendRecording}
               className="w-36 h-36 sm:w-38 sm:h-38 shrink-0 rounded-full bg-primary hover:bg-primary/90 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer"
             >
-              <SendOutlined style={{ fontSize: 16 }} />
+              <SendHorizontal size={16} strokeWidth={2} />
             </button>
           </Tooltip>
         </div>
@@ -685,7 +685,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                     : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
                 }`}
               >
-                <SmileOutlined style={{ fontSize: 18 }} />
+                <Smile size={18} strokeWidth={1.8} />
               </button>
             </Tooltip>
             <Tooltip title="Gửi tin nhắn">
@@ -699,7 +699,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                     : 'text-gray-300 cursor-not-allowed'
                 }`}
               >
-                <SendOutlined style={{ fontSize: 18 }} />
+                <SendHorizontal size={18} strokeWidth={1.9} />
               </button>
             </Tooltip>
           </Flex>
@@ -778,7 +778,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                         className="absolute top-4 right-4 w-26 h-26 rounded-md bg-white hover:bg-gray-100 text-gray-700 hover:text-gray-900 border border-gray-300 shadow-xs flex items-center justify-center cursor-pointer transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                         title="Xóa"
                       >
-                        <DeleteOutlined style={{ fontSize: 15 }} />
+                        <Trash2 size={14} strokeWidth={1.8} />
                       </button>
                     </div>
                   ))}
@@ -791,7 +791,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                       onClick={() => fileInputRef.current?.click()}
                       className="w-68 h-68 sm:w-76 sm:h-76 rounded-lg border-[1.5px] border-dashed border-gray-400 bg-gray-200/55 hover:bg-gray-200/85 hover:border-gray-500 text-gray-600 hover:text-gray-800 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                     >
-                      <PlusOutlined style={{ fontSize: 22 }} />
+                      <Plus size={22} strokeWidth={1.8} />
                     </button>
                   </Tooltip>
                 )}

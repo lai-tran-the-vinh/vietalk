@@ -3,6 +3,7 @@ import Chat from './pages/chat.page';
 import Friend from './pages/friend.page';
 import SignIn from './pages/sign-in.page';
 import SignUp from './pages/sign-up.page';
+import ForgotPassword from './pages/forgot-password.page';
 import Profile from './pages/profile.page';
 import AppLayout from './layouts/app.layout';
 import { ConfigProvider, message } from 'antd';
@@ -41,6 +42,7 @@ const App: React.FC = () => {
           {/* Đường dẫn công khai */}
           <Route path="signin" element={<SignIn />} />
           <Route path="signup" element={<SignUp />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
 
           {/* Đường dẫn cần xác thực */}
           <Route element={<ProtectedRoute />}>

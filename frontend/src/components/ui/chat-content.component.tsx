@@ -3,16 +3,6 @@ import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
 import { useEffect, useRef, memo, useState, useMemo, useCallback } from 'react';
 import useAuthenticationStore from '@/stores/authentication.store';
-import {
-  ArrowLeftOutlined,
-  ArrowDownOutlined,
-  PhoneOutlined,
-  VideoCameraOutlined,
-  SearchOutlined,
-  EllipsisOutlined,
-  SendOutlined,
-  EyeOutlined,
-} from '@ant-design/icons';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
 import { Layout, Flex, Typography, Button, Image, Spin, Tooltip } from 'antd';
 import MediaMessage from './media-message.component';
@@ -22,7 +12,18 @@ import {
   MessageReactionPills,
   QuotedReplyBlock,
 } from './message-actions.component';
-import { PhoneIncoming, PhoneOutgoing, Video as VideoIcon } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  Ellipsis,
+  Eye,
+  Phone,
+  PhoneIncoming,
+  PhoneOutgoing,
+  Search,
+  SendHorizontal,
+  Video as VideoIcon,
+} from 'lucide-react';
 import { useCallStore } from '@/stores/call.store';
 
 const COLORS = [
@@ -292,7 +293,7 @@ const ChatContent = () => {
           >
             <Button
               type="text"
-              icon={<ArrowLeftOutlined />}
+              icon={<ArrowLeft size={18} strokeWidth={1.9} />}
               className="md:hidden! mr-8!"
               onClick={() => setSelectedConversation(null)}
             />
@@ -341,7 +342,7 @@ const ChatContent = () => {
                       onClick={handleVoiceCall}
                       className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
                     >
-                      <PhoneOutlined style={{ fontSize: 18 }} />
+                      <Phone size={18} strokeWidth={1.8} />
                     </div>
                   </Tooltip>
 
@@ -350,7 +351,7 @@ const ChatContent = () => {
                       onClick={handleVideoCall}
                       className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
                     >
-                      <VideoCameraOutlined style={{ fontSize: 18 }} />
+                      <VideoIcon size={19} strokeWidth={1.8} />
                     </div>
                   </Tooltip>
                 </>
@@ -364,7 +365,7 @@ const ChatContent = () => {
                       : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                   }`}
                 >
-                  <SearchOutlined style={{ fontSize: 18 }} />
+                  <Search size={18} strokeWidth={1.8} />
                 </div>
               </Tooltip>
 
@@ -377,7 +378,7 @@ const ChatContent = () => {
                       : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                   }`}
                 >
-                  <EllipsisOutlined style={{ fontSize: 19 }} />
+                  <Ellipsis size={19} strokeWidth={1.8} />
                 </div>
               </Tooltip>
             </Flex>
@@ -485,7 +486,7 @@ const ChatContent = () => {
                                 ? 'bg-[#E3F5F2]! border! border-[#CFE8E3]/70! shadow-[0_1px_2px_rgba(0,0,0,0.07)]!'
                                 : `bg-white! ${
                                     !isMediaNoText
-                                      ? 'border! border-black/[0.04]! shadow-[0_1px_2px_rgba(0,0,0,0.06)]!'
+                                      ? 'border! border-black/4! shadow-[0_1px_2px_rgba(0,0,0,0.06)]!'
                                       : 'border! border-gray-300!'
                                   }`
                           } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia && !hasReply ? 'p-0!' : isFileBubble ? 'px-12! pt-10! pb-8!' : 'p-10!'}`}
@@ -679,7 +680,7 @@ const ChatContent = () => {
               <Button
                 type="default"
                 shape="circle"
-                icon={<ArrowDownOutlined />}
+                icon={<ArrowDown size={18} strokeWidth={2} />}
                 size="large"
                 className="shadow-lg! flex! items-center! justify-center! bg-white! text-primary! border-gray-200! hover:bg-gray-50!"
                 onClick={scrollToBottom}
@@ -745,7 +746,7 @@ const ChatContent = () => {
                       : 'bg-primary/15 text-primary'
                   }`}
                 >
-                  <SendOutlined style={{ fontSize: 20 }} />
+                  <SendHorizontal size={20} strokeWidth={1.9} />
                 </div>
                 <div className="text-[15px] sm:text-[16px] font-semibold text-gray-800">
                   Thả vào đây để gửi ngay
@@ -791,7 +792,7 @@ const ChatContent = () => {
                       : 'bg-gray-200 text-gray-700'
                   }`}
                 >
-                  <EyeOutlined style={{ fontSize: 16 }} />
+                  <Eye size={16} strokeWidth={1.9} />
                 </div>
                 <div className="text-left min-w-0">
                   <div className="text-[14px] font-semibold text-gray-800 leading-snug">

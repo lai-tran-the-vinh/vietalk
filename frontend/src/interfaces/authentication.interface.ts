@@ -57,10 +57,43 @@ export interface ChangePasswordPayload {
   newPassword: string;
 }
 
+export interface ResetPasswordWithOtpPayload {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
+export type E2EEStatus = 'idle' | 'ready' | 'needs_restore';
+
+export interface PgpKeyBackupData {
+  encryptedPrivateKey: string;
+  salt: string;
+  iv: string;
+  version: number;
+  updatedAt: string | null;
+}
+
+export interface PgpKeyBackupResponse {
+  hasBackup: boolean;
+  backup: PgpKeyBackupData | null;
+  pgpPublicKey: string | null;
+}
+
+export interface SavePgpKeyBackupPayload {
+  encryptedPrivateKey: string;
+  salt: string;
+  iv: string;
+  version?: number;
+  pgpPublicKey?: string;
+}
+
 export interface AuthenticationStoreInterface {
   accessToken: string | null;
   user: UserInterface | null;
   loading: boolean;
+  e2eeStatus: E2EEStatus;
+  hasE2eeBackup: boolean;
+  e2eeBackupUpdatedAt: string | null;
 
   setAccessToken: (accessToken: string) => void;
   clearState: () => void;
@@ -68,9 +101,17 @@ export interface AuthenticationStoreInterface {
   requestSignupOtp: (payload: SignupOtpRequestPayload) => Promise<SignupOtpActionResult>;
   resendSignupOtp: (email: string) => Promise<SignupOtpActionResult>;
   verifySignupOtp: (payload: VerifySignupOtpPayload) => Promise<VerifySignupOtpResult>;
+  requestPasswordResetOtp: (email: string) => Promise<SignupOtpActionResult>;
+  resendPasswordResetOtp: (email: string) => Promise<SignupOtpActionResult>;
+  resetPasswordWithOtp: (payload: ResetPasswordWithOtpPayload) => Promise<VerifySignupOtpResult>;
   updateAvatar: (file: File) => Promise<boolean>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<boolean>;
   changePassword: (payload: ChangePasswordPayload) => Promise<boolean>;
+
+  backupE2eeKey: (pin: string) => Promise<boolean>;
+  restoreE2eeKey: (pin: string) => Promise<VerifySignupOtpResult>;
+  resetE2eeKey: () => Promise<boolean>;
+  deleteE2eeBackup: () => Promise<boolean>;
 
   signup: (
     username: string,

@@ -33,7 +33,7 @@ const protectedRoute = async (
                 // Lấy thông tin người dùng từ cơ sở dữ liệu
                 const user = await User.findById(
                     (payload as CustomJwtPayloadInterface)?.userId
-                ).select('-hashedPassword');
+                ).select('-hashedPassword -pgpKeyBackup');
                 if (!user) {
                     return response
                         .status(404)

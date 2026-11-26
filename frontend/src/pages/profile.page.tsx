@@ -1,15 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Flex, Typography } from 'antd';
-import {
-  CameraOutlined,
-  LockOutlined,
-  RightOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
+import { Camera, ChevronRight, Cloud, KeyRound, UserRound } from 'lucide-react';
 import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
+import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
 import AvatarCropModal from '@/components/ui/avatar-crop-modal.component';
 
 const ProfilePage: React.FC = () => {
@@ -18,9 +14,12 @@ const ProfilePage: React.FC = () => {
   const loading = useAuthenticationStore((store) => store.loading);
   const signout = useAuthenticationStore((store) => store.signout);
   const updateAvatar = useAuthenticationStore((store) => store.updateAvatar);
+  const e2eeStatus = useAuthenticationStore((store) => store.e2eeStatus);
+  const hasE2eeBackup = useAuthenticationStore((store) => store.hasE2eeBackup);
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [e2eeModalOpen, setE2eeModalOpen] = useState(false);
   const [rawAvatarFile, setRawAvatarFile] = useState<File | null>(null);
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
@@ -57,17 +56,29 @@ const ProfilePage: React.FC = () => {
   const menuItems = [
     {
       key: 'info',
-      icon: <UserOutlined className="text-gray-600! text-[17px]!" />,
+      icon: <UserRound size={18} strokeWidth={1.8} className="text-gray-600" />,
       label: 'Thông tin cá nhân',
       desc: 'Tên hiển thị, số điện thoại, giới thiệu',
       onClick: () => setProfileModalOpen(true),
     },
     {
       key: 'password',
-      icon: <LockOutlined className="text-gray-600! text-[17px]!" />,
+      icon: <KeyRound size={18} strokeWidth={1.8} className="text-gray-600" />,
       label: 'Đổi mật khẩu',
       desc: 'Cập nhật mật khẩu bảo vệ tài khoản',
       onClick: () => setPasswordModalOpen(true),
+    },
+    {
+      key: 'e2ee',
+      icon: <Cloud size={18} strokeWidth={1.8} className="text-gray-600" />,
+      label: 'Sao lưu tin nhắn',
+      desc:
+        e2eeStatus === 'needs_restore'
+          ? 'Cần nhập mã PIN để khôi phục tin nhắn cũ'
+          : hasE2eeBackup
+            ? 'Đã bật sao lưu khóa bằng mã PIN'
+            : 'Chưa bật — bảo vệ lịch sử chat khi đổi máy',
+      onClick: () => setE2eeModalOpen(true),
     },
   ];
 
@@ -110,7 +121,7 @@ const ProfilePage: React.FC = () => {
             className="absolute -bottom-2 -right-2 w-22 h-22 rounded-full bg-white border border-gray-200 shadow-xs text-gray-600 flex items-center justify-center cursor-pointer"
             title="Đổi ảnh đại diện"
           >
-            <CameraOutlined style={{ fontSize: 11 }} />
+            <Camera size={12} strokeWidth={2} />
           </button>
         </div>
 
@@ -149,7 +160,7 @@ const ProfilePage: React.FC = () => {
               </div>
               <div className="text-[12px] text-gray-500 truncate mt-1">{item.desc}</div>
             </div>
-            <RightOutlined className="text-gray-300! text-xs! shrink-0" />
+            <ChevronRight size={16} className="text-gray-300 shrink-0" />
           </button>
         ))}
       </div>
@@ -171,6 +182,11 @@ const ProfilePage: React.FC = () => {
         open={passwordModalOpen}
         onClose={() => setPasswordModalOpen(false)}
       />
+      {e2eeStatus === 'needs_restore' ? (
+        <E2EERestoreModal open={e2eeModalOpen} onClose={() => setE2eeModalOpen(false)} />
+      ) : (
+        <E2EEBackupModal open={e2eeModalOpen} onClose={() => setE2eeModalOpen(false)} />
+      )}
       <AvatarCropModal
         open={cropModalOpen}
         imageFile={rawAvatarFile}

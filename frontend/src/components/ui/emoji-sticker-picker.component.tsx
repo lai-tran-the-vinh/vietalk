@@ -1,12 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import EmojiPicker, { EmojiStyle, Theme, type EmojiClickData } from 'emoji-picker-react';
 import { Input, Spin, Tooltip } from 'antd';
-import {
-  ClockCircleOutlined,
-  CloseOutlined,
-  FireOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
+import { Clock, Flame, Search, X } from 'lucide-react';
 import { STICKER_PACKS } from '@/data/stickers.data';
 import { GIPHY_API_KEY } from '@/services/sticker.service';
 import useStickerStore from '@/stores/sticker.store';
@@ -120,7 +115,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
           className="w-28 h-28 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors"
           title="Đóng"
         >
-          <CloseOutlined style={{ fontSize: 13 }} />
+          <X size={15} strokeWidth={2} />
         </button>
       </div>
 
@@ -133,7 +128,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm sticker (cười, yêu, mèo, ok...)"
-              prefix={<SearchOutlined className="text-gray-400" />}
+              prefix={<Search size={14} className="text-gray-400" />}
               allowClear
               className="h-32! text-[13px]!"
             />
@@ -191,7 +186,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
                     : 'text-gray-500 hover:bg-gray-200/70'
                 }`}
               >
-                <ClockCircleOutlined style={{ fontSize: 17 }} />
+                <Clock size={17} strokeWidth={1.8} />
               </button>
             </Tooltip>
 
@@ -233,7 +228,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
                       : 'text-gray-500 hover:bg-gray-200/70'
                   }`}
                 >
-                  <FireOutlined style={{ fontSize: 17 }} />
+                  <Flame size={17} strokeWidth={1.8} />
                 </button>
               </Tooltip>
             )}

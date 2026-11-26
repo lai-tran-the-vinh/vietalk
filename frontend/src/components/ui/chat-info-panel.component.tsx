@@ -1,18 +1,18 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Flex, Image, Modal, Typography } from 'antd';
 import {
-  ArrowLeftOutlined,
-  CaretDownOutlined,
-  CaretRightOutlined,
-  CloseOutlined,
-  DeleteOutlined,
-  DownloadOutlined,
-  SearchOutlined,
-  TeamOutlined,
-  UserAddOutlined,
-  UserDeleteOutlined,
-  UsergroupAddOutlined,
-} from '@ant-design/icons';
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Search,
+  Trash2,
+  UserMinus,
+  UserPlus,
+  Users,
+  UsersRound,
+  X,
+} from 'lucide-react';
 import FileTypeIcon from './file-type-icon.component';
 import Avatar from 'react-avatar';
 import useChatStore from '@/stores/chat.store';
@@ -266,7 +266,11 @@ const ChatInfoPanel = () => {
           <span className="shrink-0">{formatShortDate(item.createdAt)}</span>
         </div>
       </div>
-      <DownloadOutlined className="text-gray-400! group-hover:text-gray-800! shrink-0 text-sm" />
+      <Download
+        size={15}
+        strokeWidth={1.8}
+        className="text-gray-400 group-hover:text-gray-800 shrink-0"
+      />
     </a>
   );
 
@@ -287,7 +291,7 @@ const ChatInfoPanel = () => {
             className="w-32 h-32 rounded-md flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors"
             title="Quay lại"
           >
-            <ArrowLeftOutlined style={{ fontSize: 16 }} />
+            <ArrowLeft size={17} strokeWidth={1.9} />
           </button>
         ) : (
           <div className="w-32" />
@@ -303,7 +307,7 @@ const ChatInfoPanel = () => {
           className="w-32 h-32 rounded-md flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors"
           title="Đóng"
         >
-          <CloseOutlined style={{ fontSize: 15 }} />
+          <X size={17} strokeWidth={1.9} />
         </button>
       </Flex>
 
@@ -403,7 +407,7 @@ const ChatInfoPanel = () => {
                 className="flex flex-col items-center gap-6 group cursor-pointer"
               >
                 <div className="w-38 h-38 rounded-full bg-gray-100 group-hover:bg-gray-200/80 text-gray-700 flex items-center justify-center transition-colors">
-                  <SearchOutlined style={{ fontSize: 17 }} />
+                  <Search size={17} strokeWidth={1.8} />
                 </div>
                 <span className="text-[12px] text-gray-600 text-center leading-tight max-w-72">
                   Tìm tin nhắn
@@ -417,7 +421,7 @@ const ChatInfoPanel = () => {
                   className="flex flex-col items-center gap-6 group cursor-pointer"
                 >
                   <div className="w-38 h-38 rounded-full bg-gray-100 group-hover:bg-gray-200/80 text-gray-700 flex items-center justify-center transition-colors">
-                    <UsergroupAddOutlined style={{ fontSize: 17 }} />
+                    <UsersRound size={17} strokeWidth={1.8} />
                   </div>
                   <span className="text-[12px] text-gray-600 text-center leading-tight max-w-76">
                     Tạo nhóm trò chuyện
@@ -438,15 +442,15 @@ const ChatInfoPanel = () => {
                 className="w-full flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-10">
-                  <TeamOutlined className="text-gray-600 text-base" />
+                  <Users size={16} strokeWidth={1.8} className="text-gray-600" />
                   <span className="text-[14px] font-medium text-gray-800">
                     Thành viên nhóm ({selectedConversation.participants?.length || 0})
                   </span>
                 </div>
                 {membersExpanded ? (
-                  <CaretDownOutlined className="text-gray-400 text-xs" />
+                  <ChevronDown size={15} strokeWidth={2} className="text-gray-400" />
                 ) : (
-                  <CaretRightOutlined className="text-gray-400 text-xs" />
+                  <ChevronRight size={15} strokeWidth={2} className="text-gray-400" />
                 )}
               </button>
 
@@ -490,16 +494,16 @@ const ChatInfoPanel = () => {
                 }`}
               >
                 <div className="flex items-center gap-10">
-                  <TeamOutlined className="text-gray-600 text-base" />
+                  <Users size={16} strokeWidth={1.8} className="text-gray-600" />
                   <span className="text-[14px] text-gray-700">
                     {commonGroups.length} nhóm chung
                   </span>
                 </div>
                 {commonGroups.length > 0 &&
                   (commonGroupsExpanded ? (
-                    <CaretDownOutlined className="text-gray-400 text-xs" />
+                    <ChevronDown size={15} strokeWidth={2} className="text-gray-400" />
                   ) : (
-                    <CaretRightOutlined className="text-gray-400 text-xs" />
+                    <ChevronRight size={15} strokeWidth={2} className="text-gray-400" />
                   ))}
               </button>
 
@@ -549,9 +553,9 @@ const ChatInfoPanel = () => {
                 Ảnh/Video {mediaItems.length > 0 ? `(${mediaItems.length})` : ''}
               </span>
               {mediaExpanded ? (
-                <CaretDownOutlined className="text-gray-400 text-xs" />
+                <ChevronDown size={15} strokeWidth={2} className="text-gray-400" />
               ) : (
-                <CaretRightOutlined className="text-gray-400 text-xs" />
+                <ChevronRight size={15} strokeWidth={2} className="text-gray-400" />
               )}
             </button>
 
@@ -591,9 +595,9 @@ const ChatInfoPanel = () => {
                 File {fileItems.length > 0 ? `(${fileItems.length})` : ''}
               </span>
               {fileExpanded ? (
-                <CaretDownOutlined className="text-gray-400 text-xs" />
+                <ChevronDown size={15} strokeWidth={2} className="text-gray-400" />
               ) : (
-                <CaretRightOutlined className="text-gray-400 text-xs" />
+                <ChevronRight size={15} strokeWidth={2} className="text-gray-400" />
               )}
             </button>
 
@@ -629,12 +633,12 @@ const ChatInfoPanel = () => {
                   onClick={confirmRemoveFriend}
                   className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-error hover:bg-error/6 transition-colors cursor-pointer text-[14px] font-medium"
                 >
-                  <UserDeleteOutlined style={{ fontSize: 16 }} />
+                  <UserMinus size={16} strokeWidth={1.8} />
                   <span>Xóa bạn</span>
                 </button>
               ) : hasSentRequest ? (
                 <div className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-gray-400 text-[14px] font-medium">
-                  <UserAddOutlined style={{ fontSize: 16 }} />
+                  <UserPlus size={16} strokeWidth={1.8} />
                   <span>Đã gửi lời mời kết bạn</span>
                 </div>
               ) : !hasReceivedRequest ? (
@@ -644,7 +648,7 @@ const ChatInfoPanel = () => {
                   onClick={() => sendRequest(friend._id)}
                   className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-primary hover:bg-primary/8 transition-colors cursor-pointer disabled:opacity-50 text-[14px] font-medium"
                 >
-                  <UserAddOutlined style={{ fontSize: 16 }} />
+                  <UserPlus size={16} strokeWidth={1.8} />
                   <span>{actionLoadingId === friend._id ? 'Đang gửi lời mời...' : 'Kết bạn'}</span>
                 </button>
               ) : null
@@ -655,7 +659,7 @@ const ChatInfoPanel = () => {
               onClick={confirmDeleteConversation}
               className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-error hover:bg-error/6 transition-colors cursor-pointer text-[14px] font-medium"
             >
-              <DeleteOutlined style={{ fontSize: 16 }} />
+              <Trash2 size={16} strokeWidth={1.8} />
               <span>Xóa lịch sử trò chuyện</span>
             </button>
           </div>

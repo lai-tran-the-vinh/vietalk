@@ -212,6 +212,81 @@ class UserController {
                 .json({ success: false, message: 'Lỗi hệ thống.' });
         }
     };
+
+    static getPgpKeyBackup = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            const data = await UserService.getPgpKeyBackup(userId.toString());
+            return response.status(200).json({ success: true, data });
+        } catch (error) {
+            console.error('Lỗi lấy bản sao lưu khóa E2EE:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
+
+    static savePgpKeyBackup = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            const data = await UserService.savePgpKeyBackup(
+                userId.toString(),
+                request.body
+            );
+            return response.status(200).json({
+                success: true,
+                message: 'Đã lưu bản sao lưu khóa mã hóa E2EE.',
+                data,
+            });
+        } catch (error: any) {
+            if (error?.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ success: false, message: error.message });
+            }
+            console.error('Lỗi lưu bản sao lưu khóa E2EE:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
+
+    static deletePgpKeyBackup = async (
+        request: Request,
+        response: Response
+    ) => {
+        try {
+            const userId = request.user?._id;
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            await UserService.deletePgpKeyBackup(userId.toString());
+            return response.status(200).json({
+                success: true,
+                message: 'Đã xóa bản sao lưu khóa mã hóa E2EE.',
+            });
+        } catch (error) {
+            console.error('Lỗi xóa bản sao lưu khóa E2EE:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
 }
 
 export default UserController;

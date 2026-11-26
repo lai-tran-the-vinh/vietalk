@@ -2,21 +2,15 @@ import { Flex, Typography, Popover } from 'antd';
 import { Outlet, useNavigate, useMatch } from 'react-router';
 import { useEffect, useMemo, useState } from 'react';
 import Avatar from 'react-avatar';
-import { ChevronRight, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { ChevronRight, Cloud, KeyRound, LogOut, UserRound } from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import { getSocket } from '@/socket';
-import {
-  MessageOutlined,
-  MessageFilled,
-  ContactsOutlined,
-  ContactsFilled,
-  SettingOutlined,
-  SettingFilled,
-} from '@ant-design/icons';
 import CallOverlay from '@/components/ui/call-overlay.component';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
+import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
+import { ChatNavIcon, ContactsNavIcon, SettingsNavIcon } from '@/components/ui/nav-icons.component';
 
 const AppLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -27,8 +21,11 @@ const AppLayout: React.FC = () => {
   const [settingOpen, setSettingOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [e2eeBackupModalOpen, setE2eeBackupModalOpen] = useState(false);
+  const [e2eeRestoreModalOpen, setE2eeRestoreModalOpen] = useState(false);
   const user = useAuthenticationStore((store) => store.user);
   const signout = useAuthenticationStore((store) => store.signout);
+  const e2eeStatus = useAuthenticationStore((store) => store.e2eeStatus);
   const selectedConversation = useChatStore((store) => store.selectedConversation);
 
   const conversations = useChatStore((store) => store.conversations);
@@ -39,6 +36,23 @@ const AppLayout: React.FC = () => {
 
   const receivedRequests = useFriendStore((store) => store.receivedRequests);
   const fetchFriendData = useFriendStore((store) => store.fetchData);
+
+  // Tự động mở modal khôi phục khóa E2EE khi đăng nhập trên thiết bị/trình duyệt mới
+  useEffect(() => {
+    if (e2eeStatus === 'needs_restore') {
+      setE2eeRestoreModalOpen(true);
+    } else {
+      setE2eeRestoreModalOpen(false);
+    }
+  }, [e2eeStatus]);
+
+  const openE2eeModal = () => {
+    if (e2eeStatus === 'needs_restore') {
+      setE2eeRestoreModalOpen(true);
+    } else {
+      setE2eeBackupModalOpen(true);
+    }
+  };
 
   // Load initial conversations & friend requests globally
   useEffect(() => {
@@ -90,7 +104,7 @@ const AppLayout: React.FC = () => {
       key: 'chat',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          {isChat ? <MessageFilled className="text-xl" /> : <MessageOutlined className="text-xl" />}
+          <ChatNavIcon filled={isChat} size={22} />
           {totalUnreadMessages > 0 && (
             <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
@@ -106,11 +120,7 @@ const AppLayout: React.FC = () => {
       key: 'friends',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          {isFriends ? (
-            <ContactsFilled className="text-xl" />
-          ) : (
-            <ContactsOutlined className="text-xl" />
-          )}
+          <ContactsNavIcon filled={isFriends} size={22} />
           {totalFriendRequests > 0 && (
             <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
@@ -215,6 +225,23 @@ const AppLayout: React.FC = () => {
           <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Đổi mật khẩu</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setAvatarMenuOpen(false);
+            openE2eeModal();
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <span className="flex items-center gap-10 min-w-0">
+            <Cloud size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+            <span className="truncate">Sao lưu tin nhắn</span>
+          </span>
+          {e2eeStatus === 'needs_restore' && (
+            <span className="text-[11.5px] text-amber-600 shrink-0">Khôi phục</span>
+          )}
+        </button>
       </div>
 
       <div className="h-1 bg-gray-100 mx-10" />
@@ -236,7 +263,7 @@ const AppLayout: React.FC = () => {
   );
 
   const settingPopoverContent = (
-    <div className="w-228 bg-white select-none">
+    <div className="w-244 bg-white select-none">
       <div className="p-6 flex flex-col gap-2">
         <button
           type="button"
@@ -260,6 +287,23 @@ const AppLayout: React.FC = () => {
         >
           <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Đổi mật khẩu</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSettingOpen(false);
+            openE2eeModal();
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <span className="flex items-center gap-10 min-w-0">
+            <Cloud size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+            <span className="truncate">Sao lưu tin nhắn</span>
+          </span>
+          {e2eeStatus === 'needs_restore' && (
+            <span className="text-[11.5px] text-amber-600 shrink-0">Khôi phục</span>
+          )}
         </button>
       </div>
 
@@ -326,11 +370,7 @@ const AppLayout: React.FC = () => {
               onClick={() => navigate('/chat')}
               title="Đoạn chat"
             >
-              {isChat ? (
-                <MessageFilled style={{ fontSize: 26, color: '#ffffff' }} />
-              ) : (
-                <MessageOutlined style={{ fontSize: 26, color: '#ffffff' }} />
-              )}
+              <ChatNavIcon filled={isChat} size={25} className="text-white" />
             </div>
             {totalUnreadMessages > 0 && (
               <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
@@ -348,11 +388,7 @@ const AppLayout: React.FC = () => {
               onClick={() => navigate('/friends')}
               title="Danh bạ bạn bè"
             >
-              {isFriends ? (
-                <ContactsFilled style={{ fontSize: 26, color: '#ffffff' }} />
-              ) : (
-                <ContactsOutlined style={{ fontSize: 26, color: '#ffffff' }} />
-              )}
+              <ContactsNavIcon filled={isFriends} size={25} className="text-white" />
             </div>
             {totalFriendRequests > 0 && (
               <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
@@ -380,11 +416,7 @@ const AppLayout: React.FC = () => {
               }`}
               title="Cài đặt"
             >
-              {settingOpen || isProfile ? (
-                <SettingFilled style={{ fontSize: 26, color: '#ffffff' }} />
-              ) : (
-                <SettingOutlined style={{ fontSize: 26, color: '#ffffff' }} />
-              )}
+              <SettingsNavIcon filled={settingOpen || isProfile} size={25} className="text-white" />
             </div>
           </Popover>
         </div>
@@ -399,6 +431,14 @@ const AppLayout: React.FC = () => {
       <ChangePasswordModal
         open={passwordModalOpen}
         onClose={() => setPasswordModalOpen(false)}
+      />
+      <E2EEBackupModal
+        open={e2eeBackupModalOpen}
+        onClose={() => setE2eeBackupModalOpen(false)}
+      />
+      <E2EERestoreModal
+        open={e2eeRestoreModalOpen}
+        onClose={() => setE2eeRestoreModalOpen(false)}
       />
 
       {/* Bottom Navigation cho Mobile */}

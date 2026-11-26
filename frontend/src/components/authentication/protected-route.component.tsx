@@ -6,27 +6,29 @@ import { initSocket } from '@/socket';
 import { useCallStore } from '@/stores/call.store';
 
 const ProtectedRoute = () => {
-  const { accessToken, user, loading, refresh, getUserInformation } = useAuthenticationStore();
+  const { accessToken, user, refresh, getUserInformation } = useAuthenticationStore();
   const initSocketListeners = useCallStore((state) => state.initSocketListeners);
 
-  // Xác định ứng dụng có đang ở trạng thái khởi động hay không?
+  // Chỉ hiển thị màn hình chờ lúc khởi động app; không unmount toàn bộ app khi user thao tác (đổi mật khẩu, cập nhật hồ sơ...)
   const [starting, setStarting] = useState<boolean>(true);
 
-  const init = async () => {
-    // Có thể xảy ra khi làm mới trang
-    if (!accessToken) {
-      await refresh();
-    }
-
-    if (accessToken && !user) {
-      await getUserInformation();
-    }
-
-    setStarting(false);
-  };
-
   useEffect(() => {
+    let active = true;
+    const init = async () => {
+      if (!accessToken) {
+        await refresh();
+      }
+      const latest = useAuthenticationStore.getState();
+      if (latest.accessToken && !latest.user) {
+        await getUserInformation();
+      }
+      if (active) setStarting(false);
+    };
     init();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -37,7 +39,7 @@ const ProtectedRoute = () => {
     }
   }, [accessToken, initSocketListeners]);
 
-  if (starting || loading) {
+  if (starting) {
     return (
       <div className="flex w-screen h-svh bg-primary items-center justify-center">
         <Typography.Text className="text-white! font-bold! text-5xl! md:text-7xl! tracking-tight! animate-pulse">
@@ -47,7 +49,7 @@ const ProtectedRoute = () => {
     );
   }
 
-  if (!accessToken) {
+  if (!accessToken || !user) {
     return <Navigate to="/signin" replace />;
   }
 

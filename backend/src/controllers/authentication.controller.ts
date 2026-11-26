@@ -257,6 +257,115 @@ class AuthenticationController {
             return response.status(500).json({ message: 'Lỗi hệ thống' });
         }
     };
+
+    // [POST] /authentication/forgot-password/request-otp
+    static requestPasswordResetOtp = async (
+        request: Request,
+        response: Response
+    ) => {
+        try {
+            const { email } = request.body;
+            if (!email || typeof email !== 'string') {
+                return response
+                    .status(400)
+                    .json({ message: 'Vui lòng nhập địa chỉ email.' });
+            }
+
+            const result =
+                await AuthenticationService.requestPasswordResetOtp(email);
+            return response.status(200).json({
+                message: result.devFallback
+                    ? 'Đã tạo mã đặt lại mật khẩu (kiểm tra terminal backend).'
+                    : 'Đã gửi mã xác thực 6 chữ số đến email của bạn.',
+                ...result,
+            });
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response.status(error.statusCode).json({
+                    message: error.message,
+                    ...(error.retryAfter !== undefined
+                        ? { retryAfter: error.retryAfter }
+                        : {}),
+                });
+            }
+            console.error('Lỗi gửi OTP quên mật khẩu:', error);
+            return response.status(500).json({
+                message: 'Không thể gửi email xác thực. Vui lòng thử lại sau.',
+            });
+        }
+    };
+
+    // [POST] /authentication/forgot-password/resend-otp
+    static resendPasswordResetOtp = async (
+        request: Request,
+        response: Response
+    ) => {
+        try {
+            const { email } = request.body;
+            if (!email || typeof email !== 'string') {
+                return response
+                    .status(400)
+                    .json({ message: 'Thiếu địa chỉ email.' });
+            }
+
+            const result =
+                await AuthenticationService.resendPasswordResetOtp(email);
+            return response.status(200).json({
+                message: result.devFallback
+                    ? 'Đã tạo mã mới (kiểm tra terminal backend).'
+                    : 'Đã gửi lại mã xác thực mới đến email của bạn.',
+                ...result,
+            });
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response.status(error.statusCode).json({
+                    message: error.message,
+                    ...(error.retryAfter !== undefined
+                        ? { retryAfter: error.retryAfter }
+                        : {}),
+                });
+            }
+            console.error('Lỗi gửi lại OTP quên mật khẩu:', error);
+            return response.status(500).json({
+                message: 'Không thể gửi lại email xác thực.',
+            });
+        }
+    };
+
+    // [POST] /authentication/forgot-password/reset
+    static resetPasswordWithOtp = async (
+        request: Request,
+        response: Response
+    ) => {
+        try {
+            const { email, otp, newPassword } = request.body;
+            if (!email || !otp || !newPassword) {
+                return response.status(400).json({
+                    message:
+                        'Vui lòng nhập đầy đủ email, mã xác thực và mật khẩu mới.',
+                });
+            }
+
+            await AuthenticationService.resetPasswordWithOtp({
+                email,
+                otp,
+                newPassword,
+            });
+
+            return response.status(200).json({
+                message:
+                    'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.',
+            });
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ message: error.message });
+            }
+            console.error('Lỗi đặt lại mật khẩu:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống' });
+        }
+    };
 }
 
 export default AuthenticationController;

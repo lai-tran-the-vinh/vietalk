@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Modal, Slider, Tooltip } from 'antd';
-import { RotateRightOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons';
+import { RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
 
 interface AvatarCropModalProps {
   open: boolean;
@@ -318,7 +318,7 @@ const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
             className="w-28 h-28 rounded-md flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-35 cursor-pointer transition-colors"
             title="Thu nhỏ"
           >
-            <ZoomOutOutlined />
+            <ZoomOut size={16} strokeWidth={1.8} />
           </button>
 
           <div className="flex-1">
@@ -339,7 +339,7 @@ const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
             className="w-28 h-28 rounded-md flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-35 cursor-pointer transition-colors"
             title="Phóng to"
           >
-            <ZoomInOutlined />
+            <ZoomIn size={16} strokeWidth={1.8} />
           </button>
 
           <Tooltip title="Xoay 90°">
@@ -348,7 +348,7 @@ const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
               onClick={handleRotate}
               className="w-30 h-30 rounded-md border border-gray-200 flex items-center justify-center text-gray-600 hover:text-primary hover:border-primary/40 hover:bg-gray-50 cursor-pointer transition-colors ml-2"
             >
-              <RotateRightOutlined />
+              <RotateCw size={15} strokeWidth={1.8} />
             </button>
           </Tooltip>
         </div>

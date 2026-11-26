@@ -11,7 +11,7 @@ import {
   Input,
   Select,
 } from 'antd';
-import { EllipsisOutlined, TeamOutlined, SearchOutlined } from '@ant-design/icons';
+import { Ellipsis, Search, Users } from 'lucide-react';
 import Avatar from 'react-avatar';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
@@ -165,7 +165,7 @@ const Friend: React.FC = () => {
               <Flex gap={8} className="mb-16! w-full max-w-xl" align="center">
                 <Input
                   placeholder="Tìm bạn"
-                  prefix={<SearchOutlined className="text-gray-400" />}
+                  prefix={<Search size={15} className="text-gray-400" />}
                   className="h-36! flex-1 min-w-0"
                   allowClear
                   value={searchFriend}
@@ -259,7 +259,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
+                            icon={<Ellipsis size={17} className="text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -307,7 +307,7 @@ const Friend: React.FC = () => {
                           <Flex vertical gap={2}>
                             <Typography.Text>{group.group?.name}</Typography.Text>
                             <Flex gap={6} align="center">
-                              <TeamOutlined className="text-gray-400 text-xs" />
+                              <Users size={13} className="text-gray-400" />
                               <Typography.Text className="text-gray-400! text-xs!">
                                 {group.participants.length} thành viên
                               </Typography.Text>
@@ -350,7 +350,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
+                            icon={<Ellipsis size={17} className="text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -436,7 +436,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
+                            icon={<Ellipsis size={17} className="text-gray-600" />}
                           />
                         </Dropdown>
                       </div>
@@ -535,7 +535,7 @@ const Friend: React.FC = () => {
                         >
                           <Button
                             type="text"
-                            icon={<EllipsisOutlined className="text-gray-600 text-base" />}
+                            icon={<Ellipsis size={17} className="text-gray-600" />}
                           />
                         </Dropdown>
                       </div>

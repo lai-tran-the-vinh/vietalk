@@ -243,6 +243,100 @@ class UserService {
         user.hashedPassword = await bcrypt.hash(newPassword, 10);
         await user.save();
     }
+
+    static async getPgpKeyBackup(userId: string) {
+        const user = await UserModel.findById(userId)
+            .select('pgpKeyBackup pgpPublicKey')
+            .lean<{
+                pgpPublicKey?: string;
+                pgpKeyBackup?: {
+                    encryptedPrivateKey?: string;
+                    salt?: string;
+                    iv?: string;
+                    version?: number;
+                    updatedAt?: Date;
+                };
+            } | null>();
+
+        const backup = user?.pgpKeyBackup;
+        const hasBackup = !!(
+            backup?.encryptedPrivateKey &&
+            backup?.salt &&
+            backup?.iv
+        );
+
+        return {
+            hasBackup,
+            backup: hasBackup
+                ? {
+                      encryptedPrivateKey: backup!.encryptedPrivateKey!,
+                      salt: backup!.salt!,
+                      iv: backup!.iv!,
+                      version: backup!.version ?? 1,
+                      updatedAt: backup!.updatedAt ?? null,
+                  }
+                : null,
+            pgpPublicKey: user?.pgpPublicKey || null,
+        };
+    }
+
+    static async savePgpKeyBackup(
+        userId: string,
+        payload: {
+            encryptedPrivateKey: string;
+            salt: string;
+            iv: string;
+            version?: number;
+            pgpPublicKey?: string;
+        }
+    ) {
+        const { encryptedPrivateKey, salt, iv, version, pgpPublicKey } = payload;
+
+        if (
+            !encryptedPrivateKey ||
+            typeof encryptedPrivateKey !== 'string' ||
+            encryptedPrivateKey.length > 32768 ||
+            !salt ||
+            typeof salt !== 'string' ||
+            salt.length > 256 ||
+            !iv ||
+            typeof iv !== 'string' ||
+            iv.length > 256
+        ) {
+            throw Object.assign(
+                new Error('Dữ liệu sao lưu khóa mã hóa không hợp lệ.'),
+                { statusCode: 400 }
+            );
+        }
+
+        const now = new Date();
+        const updateDoc: Record<string, unknown> = {
+            pgpKeyBackup: {
+                encryptedPrivateKey,
+                salt,
+                iv,
+                version: typeof version === 'number' ? version : 1,
+                updatedAt: now,
+            },
+        };
+
+        if (pgpPublicKey && typeof pgpPublicKey === 'string') {
+            updateDoc.pgpPublicKey = pgpPublicKey;
+        }
+
+        await UserModel.findByIdAndUpdate(userId, { $set: updateDoc });
+
+        return {
+            hasBackup: true,
+            updatedAt: now,
+        };
+    }
+
+    static async deletePgpKeyBackup(userId: string) {
+        await UserModel.findByIdAndUpdate(userId, {
+            $unset: { pgpKeyBackup: 1 },
+        });
+    }
 }
 
 export default UserService;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Flex, Image, Input, Typography } from 'antd';
-import { SearchOutlined, UserAddOutlined, UsergroupAddOutlined } from '@ant-design/icons';
+import { Search, UserPlus, UsersRound } from 'lucide-react';
 import Avatar from 'react-avatar';
 import { useNavigate } from 'react-router';
 import useChatStore from '@/stores/chat.store';
@@ -252,7 +252,7 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         <Flex align="center" gap={6} className="px-10! py-8!">
           <Input
             placeholder="Tìm kiếm"
-            prefix={<SearchOutlined className="text-gray-400" />}
+            prefix={<Search size={15} className="text-gray-400" />}
             className="flex-1! min-w-0! h-32!"
             allowClear
             value={searchQuery}
@@ -267,16 +267,22 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
             </Typography.Text>
           ) : (
             <Flex gap={4} className="shrink-0">
-              <UserAddOutlined
-                className="hover:bg-gray-100 cursor-pointer p-8 rounded-lg! text-gray-500! text-base!"
+              <button
+                type="button"
+                className="w-32 h-32 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-500 hover:text-gray-800 transition-colors"
                 onClick={() => setOpen(true)}
                 title="Thêm bạn"
-              />
-              <UsergroupAddOutlined
-                className="hover:bg-gray-100 cursor-pointer p-8 rounded-lg! text-gray-500! text-base!"
+              >
+                <UserPlus size={18} strokeWidth={1.8} />
+              </button>
+              <button
+                type="button"
+                className="w-32 h-32 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-500 hover:text-gray-800 transition-colors"
                 onClick={() => setGroupModalOpen(true)}
                 title="Tạo nhóm"
-              />
+              >
+                <UsersRound size={18} strokeWidth={1.8} />
+              </button>
             </Flex>
           )}
         </Flex>

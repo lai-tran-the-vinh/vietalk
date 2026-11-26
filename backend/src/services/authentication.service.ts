@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import UserModel from '../models/user.model';
 import Session from '../models/session.model';
 import PendingSignupModel from '../models/pending-signup.model';
+import PasswordResetModel from '../models/password-reset.model';
 import IdentityBloomRegistry from '../helpers/bloom-filter.helper';
 import MailHelper from '../helpers/mail.helper';
 
@@ -526,6 +527,217 @@ class AuthenticationService {
         );
 
         return { accessToken };
+    };
+
+    /**
+     * Bước 1 Quên mật khẩu: kiểm tra email tồn tại, tạo OTP 6 số và gửi mail.
+     */
+    static requestPasswordResetOtp = async (rawEmail: string) => {
+        const email = normalizeEmail(rawEmail);
+        const emailErr = validateEmailFormat(email);
+        if (emailErr) throw createHttpError(emailErr, 400);
+
+        const user = await UserModel.findOne({ email });
+        if (!user) {
+            throw createHttpError(
+                'Không tìm thấy tài khoản nào được đăng ký với email này.',
+                404
+            );
+        }
+
+        const now = Date.now();
+        const existing = await PasswordResetModel.findOne({ email });
+        if (existing) {
+            const elapsedMs = now - existing.lastSentAt.getTime();
+            if (elapsedMs < RESEND_COOLDOWN_MS) {
+                const retryAfter = Math.ceil(
+                    (RESEND_COOLDOWN_MS - elapsedMs) / 1000
+                );
+                throw createHttpError(
+                    `Vui lòng chờ ${retryAfter} giây trước khi gửi lại mã xác thực.`,
+                    429,
+                    retryAfter
+                );
+            }
+            if (existing.resendCount >= MAX_RESEND_COUNT) {
+                throw createHttpError(
+                    'Bạn đã yêu cầu gửi mã quá nhiều lần. Vui lòng thử lại sau 15 phút.',
+                    429
+                );
+            }
+        }
+
+        const otp = generateOtpCode();
+        const otpHash = hashOtp(email, otp);
+
+        await PasswordResetModel.findOneAndUpdate(
+            { email },
+            {
+                userId: user._id,
+                email,
+                otpHash,
+                otpExpiresAt: new Date(now + OTP_TTL_MS),
+                lastSentAt: new Date(now),
+                resendCount: existing ? existing.resendCount + 1 : 1,
+                attempts: 0,
+                expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
+            },
+            { upsert: true, new: true }
+        );
+
+        const mailResult = await MailHelper.sendPasswordResetOtpEmail(
+            email,
+            user.displayName,
+            otp
+        );
+
+        return {
+            email,
+            cooldownSeconds: Math.floor(RESEND_COOLDOWN_MS / 1000),
+            otpExpiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+            devFallback: mailResult.devFallback,
+        };
+    };
+
+    /**
+     * Gửi lại mã OTP đặt lại mật khẩu
+     */
+    static resendPasswordResetOtp = async (rawEmail: string) => {
+        const email = normalizeEmail(rawEmail);
+        const emailErr = validateEmailFormat(email);
+        if (emailErr) throw createHttpError(emailErr, 400);
+
+        const record = await PasswordResetModel.findOne({ email });
+        if (!record) {
+            throw createHttpError(
+                'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu lại.',
+                404
+            );
+        }
+
+        const user = await UserModel.findById(record.userId);
+        if (!user) {
+            await PasswordResetModel.deleteOne({ _id: record._id });
+            throw createHttpError('Tài khoản không tồn tại.', 404);
+        }
+
+        const now = Date.now();
+        const elapsedMs = now - record.lastSentAt.getTime();
+        if (elapsedMs < RESEND_COOLDOWN_MS) {
+            const retryAfter = Math.ceil(
+                (RESEND_COOLDOWN_MS - elapsedMs) / 1000
+            );
+            throw createHttpError(
+                `Vui lòng chờ ${retryAfter} giây trước khi gửi lại mã.`,
+                429,
+                retryAfter
+            );
+        }
+
+        if (record.resendCount >= MAX_RESEND_COUNT) {
+            throw createHttpError(
+                'Bạn đã gửi lại mã quá số lần quy định. Vui lòng thử lại sau ít phút.',
+                429
+            );
+        }
+
+        const otp = generateOtpCode();
+        record.otpHash = hashOtp(email, otp);
+        record.otpExpiresAt = new Date(now + OTP_TTL_MS);
+        record.lastSentAt = new Date(now);
+        record.resendCount += 1;
+        record.attempts = 0;
+        record.expiresAt = new Date(now + PENDING_SIGNUP_TTL_MS);
+        await record.save();
+
+        const mailResult = await MailHelper.sendPasswordResetOtpEmail(
+            email,
+            user.displayName,
+            otp
+        );
+
+        return {
+            email,
+            cooldownSeconds: Math.floor(RESEND_COOLDOWN_MS / 1000),
+            otpExpiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+            devFallback: mailResult.devFallback,
+        };
+    };
+
+    /**
+     * Bước 2 Quên mật khẩu: xác thực OTP 6 số, cập nhật mật khẩu mới và thu hồi các phiên cũ.
+     */
+    static resetPasswordWithOtp = async (payload: {
+        email: string;
+        otp: string;
+        newPassword: string;
+    }) => {
+        const email = normalizeEmail(payload.email);
+        const otp = payload.otp.trim();
+        const newPassword = payload.newPassword;
+
+        if (!/^\d{6}$/.test(otp)) {
+            throw createHttpError('Mã xác thực phải gồm đúng 6 chữ số.', 400);
+        }
+
+        if (
+            !newPassword ||
+            newPassword.length < 6 ||
+            newPassword.length > 128
+        ) {
+            throw createHttpError(
+                'Mật khẩu mới phải dài từ 6 đến 128 ký tự.',
+                400
+            );
+        }
+
+        const record = await PasswordResetModel.findOne({ email });
+        if (!record) {
+            throw createHttpError(
+                'Mã xác thực đã hết hạn hoặc không tồn tại. Vui lòng yêu cầu lại.',
+                400
+            );
+        }
+
+        if (record.otpExpiresAt.getTime() < Date.now()) {
+            throw createHttpError(
+                'Mã xác thực đã hết hạn (quá 5 phút). Vui lòng bấm gửi lại mã mới.',
+                400
+            );
+        }
+
+        if (record.attempts >= MAX_OTP_ATTEMPTS) {
+            throw createHttpError(
+                'Bạn đã nhập sai mã quá nhiều lần. Vui lòng yêu cầu gửi lại mã mới.',
+                429
+            );
+        }
+
+        const isValid = verifyOtpHash(email, otp, record.otpHash);
+        if (!isValid) {
+            record.attempts += 1;
+            await record.save();
+            const remaining = MAX_OTP_ATTEMPTS - record.attempts;
+            throw createHttpError(
+                remaining > 0
+                    ? `Mã xác thực không chính xác. Còn ${remaining} lần thử.`
+                    : 'Bạn đã nhập sai mã quá 5 lần. Vui lòng bấm gửi lại mã mới.',
+                400
+            );
+        }
+
+        const user = await UserModel.findById(record.userId);
+        if (!user) {
+            await PasswordResetModel.deleteOne({ _id: record._id });
+            throw createHttpError('Tài khoản không tồn tại.', 404);
+        }
+
+        user.hashedPassword = await bcrypt.hash(newPassword, 10);
+        await user.save();
+
+        // Thu hồi toàn bộ refresh token cũ để đảm bảo an toàn sau khi đặt lại mật khẩu
+        await Session.deleteMany({ userId: user._id });
+        await PasswordResetModel.deleteOne({ _id: record._id });
     };
 }
 

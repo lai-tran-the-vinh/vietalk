@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Input, Button, List, message, Typography, Image, Skeleton, Flex } from 'antd';
 import Avatar from 'react-avatar';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeft } from 'lucide-react';
 import UserService, { type UserSearchItem } from '@/services/user.service';
 import FriendService from '@/services/friend.service';
 import useChatStore from '@/stores/chat.store';
@@ -143,7 +143,7 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
           {!!requestUser && (
             <Button
               type="text"
-              icon={<ArrowLeftOutlined />}
+              icon={<ArrowLeft size={17} strokeWidth={2} />}
               onClick={() => setRequestUser(null)}
               className="p-0! min-w-0! h-auto! flex items-center justify-center mr-4!"
             />

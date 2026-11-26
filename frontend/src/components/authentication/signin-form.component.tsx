@@ -18,7 +18,7 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
   };
 
   return (
-    <Card {...props} className=" border-none!">
+    <Card {...props} className={`border-none! ${className || ''}`}>
       <Typography.Title level={3} className="mb-4! font-medium!">
         Đăng nhập
       </Typography.Title>
@@ -53,15 +53,25 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
               message: 'Mật khẩu phải có ít nhất 6 ký tự.',
             },
           ]}
+          className="mb-8!"
         >
           <Input.Password placeholder="Mật khẩu" className="h-48! " disabled={loading} />
         </Form.Item>
+
+        <div className="flex justify-end mb-12">
+          <Link
+            to="/forgot-password"
+            className="text-[13px] text-primary! hover:underline underline-offset-4"
+          >
+            Quên mật khẩu?
+          </Link>
+        </div>
 
         <Form.Item>
           <Button
             htmlType="submit"
             type="primary"
-            className="h-48! mt-20! shadow-none!  w-full!"
+            className="h-48! mt-4! shadow-none! w-full!"
             loading={loading}
           >
             Đăng nhập

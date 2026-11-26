@@ -45,3 +45,9 @@ body {
 .highlight-message {
   background-color: #fff3cd !important;
 }
+
+/* Tránh lộ ký tự gốc và nền chọn màu tím ở ô cuối của AntD Input.OTP khi bật mask */
+.ant-otp-mask-input::selection {
+  background-color: transparent !important;
+  color: transparent !important;
+}

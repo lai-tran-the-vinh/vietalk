@@ -1,6 +1,6 @@
 import { Modal, Input, List, Checkbox, Typography, Flex, Button, message } from 'antd';
 import Avatar from 'react-avatar';
-import { SearchOutlined } from '@ant-design/icons';
+import { Search } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import FriendService from '@/services/friend.service';
 import useChatStore from '@/stores/chat.store';
@@ -124,7 +124,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
 
         <Input
           placeholder="Tìm kiếm bạn bè..."
-          prefix={<SearchOutlined />}
+          prefix={<Search size={15} className="text-gray-400" />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="h-40! rounded-lg!"

@@ -11,5 +11,8 @@ router.get('/search', UserController.searchUsers);
 router.get('/test', UserController.test);
 router.post('/pgp-key', UserController.savePgpKey);
 router.get('/pgp-key/:userId', UserController.getPgpKey);
+router.get('/pgp-key-backup', UserController.getPgpKeyBackup);
+router.put('/pgp-key-backup', UserController.savePgpKeyBackup);
+router.delete('/pgp-key-backup', UserController.deletePgpKeyBackup);
 
 export default router;

@@ -1,13 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Dropdown, Popover, Tooltip, type MenuProps } from 'antd';
-import {
-  CopyOutlined,
-  DeleteOutlined,
-  EllipsisOutlined,
-  SmileOutlined,
-  UndoOutlined,
-} from '@ant-design/icons';
-import { CornerUpLeft } from 'lucide-react';
+import { Copy, CornerUpLeft, Ellipsis, Smile, Trash2, Undo2 } from 'lucide-react';
 import { QUICK_REACTIONS } from '@/interfaces/chat.interface';
 import type {
   MessageInterface,
@@ -75,7 +68,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
     if (!isRecalled && message.content?.trim()) {
       items.push({
         key: 'copy',
-        icon: <CopyOutlined />,
+        icon: <Copy size={14} strokeWidth={1.8} />,
         label: 'Sao chép',
         onClick: async () => {
           try {
@@ -91,7 +84,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
     if (isMe && !isRecalled && !isSending) {
       items.push({
         key: 'recall',
-        icon: <UndoOutlined />,
+        icon: <Undo2 size={14} strokeWidth={1.8} />,
         label: 'Thu hồi',
         danger: true,
         onClick: () => {
@@ -104,7 +97,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
     if (!isSending) {
       items.push({
         key: 'delete-me',
-        icon: <DeleteOutlined />,
+        icon: <Trash2 size={14} strokeWidth={1.8} />,
         label: 'Xóa ở phía tôi',
         onClick: () => {
           onDeleteForMe(message._id);
@@ -174,7 +167,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
                 type="button"
                 className="w-26 h-26 rounded-full bg-white/95 hover:bg-white text-gray-500 hover:text-gray-800 border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer transition-colors"
               >
-                <SmileOutlined style={{ fontSize: 13 }} />
+                <Smile size={14} strokeWidth={1.9} />
               </button>
             </Tooltip>
           </Popover>
@@ -194,7 +187,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
               type="button"
               className="w-26 h-26 rounded-full bg-white/95 hover:bg-white text-gray-500 hover:text-gray-800 border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer transition-colors"
             >
-              <EllipsisOutlined style={{ fontSize: 14 }} />
+              <Ellipsis size={15} strokeWidth={1.9} />
             </button>
           </Tooltip>
         </Dropdown>

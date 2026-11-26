@@ -1,6 +1,7 @@
 import api from '@/helpers/axios.helper';
 import type {
   AvailabilityResponse,
+  ResetPasswordWithOtpPayload,
   SignupOtpRequestPayload,
   SignupOtpResponse,
 } from '@/interfaces/authentication.interface';
@@ -93,6 +94,35 @@ class AuthenticationService {
   static refresh = async () => {
     const response = await api.post('/authentication/refresh', {}, { withCredentials: true });
     return response.data.accessToken;
+  };
+
+  static requestPasswordResetOtp = async (email: string): Promise<SignupOtpResponse> => {
+    const response = await api.post<SignupOtpResponse>(
+      '/authentication/forgot-password/request-otp',
+      { email },
+      { withCredentials: true },
+    );
+    return response.data;
+  };
+
+  static resendPasswordResetOtp = async (email: string): Promise<SignupOtpResponse> => {
+    const response = await api.post<SignupOtpResponse>(
+      '/authentication/forgot-password/resend-otp',
+      { email },
+      { withCredentials: true },
+    );
+    return response.data;
+  };
+
+  static resetPasswordWithOtp = async (
+    payload: ResetPasswordWithOtpPayload,
+  ): Promise<{ message: string }> => {
+    const response = await api.post<{ message: string }>(
+      '/authentication/forgot-password/reset',
+      payload,
+      { withCredentials: true },
+    );
+    return response.data;
   };
 }
 

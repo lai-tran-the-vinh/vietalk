@@ -84,7 +84,7 @@ const conversationSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-conversationSchema.index({ 'participant.userId': 1, lastMessageAt: -1 });
+conversationSchema.index({ 'participants.userId': 1, lastMessageAt: -1 });
 
 const ConversationModel =
     mongoose.models.ConversationModel ||

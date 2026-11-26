@@ -10,6 +10,7 @@ import E2EEService from '@/services/e2ee.service';
 import type {
   AuthenticationStoreInterface,
   ChangePasswordPayload,
+  ResetPasswordWithOtpPayload,
   SignupOtpRequestPayload,
   UpdateProfilePayload,
   VerifySignupOtpPayload,
@@ -25,6 +26,9 @@ const extractApiError = (error: unknown, fallback: string) => {
       retryAfter: data?.retryAfter,
     };
   }
+  if (error instanceof Error && error.message) {
+    return { message: error.message, retryAfter: undefined };
+  }
   return { message: fallback, retryAfter: undefined };
 };
 
@@ -32,13 +36,23 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
   accessToken: null,
   user: null,
   loading: false,
+  e2eeStatus: 'idle',
+  hasE2eeBackup: false,
+  e2eeBackupUpdatedAt: null,
 
   setAccessToken: (accessToken: string) => {
     set({ accessToken });
   },
 
   clearState: () => {
-    set({ accessToken: null, user: null, loading: false });
+    set({
+      accessToken: null,
+      user: null,
+      loading: false,
+      e2eeStatus: 'idle',
+      hasE2eeBackup: false,
+      e2eeBackupUpdatedAt: null,
+    });
   },
 
   requestSignupOtp: async (payload: SignupOtpRequestPayload) => {
@@ -93,15 +107,78 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       await get().getUserInformation();
       const userInfo = get().user;
       if (userInfo) {
-        await E2EEService.initialize(userInfo._id, userInfo.email, userInfo.displayName).catch(
-          console.error,
-        );
+        const initRes = await E2EEService.initialize(
+          userInfo._id,
+          userInfo.email,
+          userInfo.displayName,
+        ).catch(() => null);
+        if (initRes) {
+          set({
+            e2eeStatus: initRes.status,
+            hasE2eeBackup: initRes.hasBackup,
+            e2eeBackupUpdatedAt: initRes.updatedAt,
+          });
+        }
       }
 
       toast.success(message || 'Xác thực email thành công!');
       return { ok: true };
     } catch (error) {
       const { message } = extractApiError(error, 'Xác thực mã OTP không thành công.');
+      toast.error(message);
+      return { ok: false, message };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  requestPasswordResetOtp: async (email: string) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const data = await AuthenticationService.requestPasswordResetOtp(email);
+      toast.success(data.message || 'Đã gửi mã đặt lại mật khẩu đến email của bạn.');
+      return { ok: true, data };
+    } catch (error) {
+      const { message, retryAfter } = extractApiError(
+        error,
+        'Không thể gửi mã đặt lại mật khẩu.',
+      );
+      toast.error(message);
+      return { ok: false, message, retryAfter };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  resendPasswordResetOtp: async (email: string) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const data = await AuthenticationService.resendPasswordResetOtp(email);
+      toast.success(data.message || 'Đã gửi lại mã xác thực mới.');
+      return { ok: true, data };
+    } catch (error) {
+      const { message, retryAfter } = extractApiError(
+        error,
+        'Không thể gửi lại mã xác thực.',
+      );
+      toast.error(message);
+      return { ok: false, message, retryAfter };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  resetPasswordWithOtp: async (payload: ResetPasswordWithOtpPayload) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const data = await AuthenticationService.resetPasswordWithOtp(payload);
+      toast.success(data.message || 'Đặt lại mật khẩu thành công!');
+      return { ok: true };
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể đặt lại mật khẩu.');
       toast.error(message);
       return { ok: false, message };
     } finally {
@@ -124,6 +201,8 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           displayName: updatedUser.displayName,
           email: updatedUser.email,
           avatarUrl: updatedUser.avatarUrl,
+          bio: updatedUser.bio,
+          phone: updatedUser.phone,
         });
       }
 
@@ -184,6 +263,104 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     }
   },
 
+  backupE2eeKey: async (pin: string) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const res = await E2EEService.backupCurrentKeyWithPin(pin);
+      set({
+        hasE2eeBackup: res.hasBackup,
+        e2eeBackupUpdatedAt: res.updatedAt,
+      });
+      toast.success('Đã sao lưu khóa mã hóa E2EE an toàn!');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể sao lưu khóa mã hóa.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  restoreE2eeKey: async (pin: string) => {
+    const toast = useMessageStore.getState();
+    const user = get().user;
+    if (!user?._id) {
+      return { ok: false, message: 'Chưa xác định được tài khoản.' };
+    }
+    try {
+      set({ loading: true });
+      const res = await E2EEService.restoreKeyWithPin(user._id, pin);
+      set({
+        e2eeStatus: 'ready',
+        hasE2eeBackup: true,
+        e2eeBackupUpdatedAt: res.updatedAt,
+      });
+
+      // Xóa cache tin nhắn chưa giải mã cục bộ và đồng bộ giải mã lại từ server
+      await Promise.all([database.messages.clear(), database.conversations.clear()]).catch(
+        () => {},
+      );
+      const chatStore = useChatStore.getState();
+      await chatStore.getAllConversations(true);
+      if (chatStore.selectedConversation?._id) {
+        await chatStore.getConversationMessages(chatStore.selectedConversation._id, null);
+      }
+
+      toast.success('Khôi phục khóa mã hóa thành công!');
+      return { ok: true };
+    } catch (error) {
+      const { message } = extractApiError(error, 'Mã PIN khôi phục không chính xác.');
+      return { ok: false, message };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  resetE2eeKey: async () => {
+    const toast = useMessageStore.getState();
+    const user = get().user;
+    if (!user?._id) return false;
+    try {
+      set({ loading: true });
+      await E2EEService.resetAndGenerateNewKey(user._id, user.email, user.displayName);
+      set({
+        e2eeStatus: 'ready',
+        hasE2eeBackup: false,
+        e2eeBackupUpdatedAt: null,
+      });
+      toast.success('Đã tạo khóa mã hóa mới cho thiết bị này.');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể tạo khóa mã hóa mới.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  deleteE2eeBackup: async () => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      await E2EEService.deleteBackup();
+      set({
+        hasE2eeBackup: false,
+        e2eeBackupUpdatedAt: null,
+      });
+      toast.success('Đã xóa bản sao lưu khóa mã hóa khỏi máy chủ.');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể xóa bản sao lưu.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
   signup: async (
     username: string,
     password: string,
@@ -216,7 +393,16 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       await get().getUserInformation();
       const userInfo = get().user;
       if (userInfo) {
-        await E2EEService.initialize(userInfo._id, userInfo.email, userInfo.displayName);
+        const initRes = await E2EEService.initialize(
+          userInfo._id,
+          userInfo.email,
+          userInfo.displayName,
+        );
+        set({
+          e2eeStatus: initRes.status,
+          hasE2eeBackup: initRes.hasBackup,
+          e2eeBackupUpdatedAt: initRes.updatedAt,
+        });
       }
       toast.success('Chào mừng bạn quay lại với Vietalk.');
     } catch (error) {
@@ -247,7 +433,6 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       set({ loading: true });
       const user = await UserService.getUserInformation();
       set({ user });
-      // Sync to IndexedDB
       if (user) {
         await database.users.put({
           _id: user._id,
@@ -255,6 +440,8 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           displayName: user.displayName,
           email: user.email,
           avatarUrl: user.avatarUrl,
+          bio: user.bio,
+          phone: user.phone,
         });
       }
     } catch {
@@ -274,17 +461,22 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       if (!user) {
         await getUserInformation();
       }
-      // Always try to init E2EE after refresh
       const latestUser = get().user;
       if (latestUser) {
-        await E2EEService.initialize(
+        const initRes = await E2EEService.initialize(
           latestUser._id,
           latestUser.email,
           latestUser.displayName,
-        ).catch(console.error);
+        ).catch(() => null);
+        if (initRes) {
+          set({
+            e2eeStatus: initRes.status,
+            hasE2eeBackup: initRes.hasBackup,
+            e2eeBackupUpdatedAt: initRes.updatedAt,
+          });
+        }
       }
     } catch {
-      // Không có session hợp lệ — clear state im lặng, không hiện thông báo lỗi
       get().clearState();
     } finally {
       set({ loading: false });
