@@ -341,7 +341,7 @@ const AppLayout: React.FC = () => {
           styles={{ container: popoverContainerStyle }}
         >
           <div
-            className={`relative flex items-center justify-center cursor-pointer mb-24 rounded-full w-46 h-46 border-[1.5px] border-white/95 shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-all overflow-hidden ${
+            className={`relative flex items-center justify-center cursor-pointer mb-24 rounded-full w-44 h-44 border-[1.5px] border-white/95 shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-all overflow-hidden ${
               avatarMenuOpen || profileModalOpen
                 ? 'ring-2 ring-white/45 scale-[1.03]'
                 : 'hover:border-white hover:brightness-105'
@@ -355,7 +355,7 @@ const AppLayout: React.FC = () => {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Avatar name={displayName} size="44" round={true} maxInitials={2} />
+              <Avatar name={displayName} size="40" round={true} maxInitials={2} />
             )}
           </div>
         </Popover>
