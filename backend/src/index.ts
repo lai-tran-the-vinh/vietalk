@@ -7,6 +7,7 @@ import route from './routes/index.route';
 import connectToDatabase from './helpers/database.helper';
 import UserInterface from './interfaces/user.interface';
 import runSocket from './sockets/index.socket';
+import IdentityBloomRegistry from './helpers/bloom-filter.helper';
 dotenv.config();
 
 const app = express();
@@ -29,7 +30,8 @@ declare global {
 
 route(app);
 
-connectToDatabase().then(() => {
+connectToDatabase().then(async () => {
+    await IdentityBloomRegistry.initAndSchedule();
     server.listen(PORT, () => {
         console.log(`Ứng dụng đang được chạy ở cổng ${PORT}`);
     });

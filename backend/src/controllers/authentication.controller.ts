@@ -2,6 +2,151 @@ import { Request, Response } from 'express';
 import AuthenticationService from '../services/authentication.service';
 
 class AuthenticationController {
+    // [GET] /authentication/check-availability?username=...&email=...
+    static checkAvailability = async (request: Request, response: Response) => {
+        try {
+            const username =
+                typeof request.query.username === 'string'
+                    ? request.query.username
+                    : undefined;
+            const email =
+                typeof request.query.email === 'string'
+                    ? request.query.email
+                    : undefined;
+
+            if (username === undefined && email === undefined) {
+                return response.status(400).json({
+                    message: 'Vui lòng cung cấp username hoặc email cần kiểm tra.',
+                });
+            }
+
+            const data = await AuthenticationService.checkAvailability({
+                username,
+                email,
+            });
+
+            return response.status(200).json(data);
+        } catch (error) {
+            console.error('Lỗi kiểm tra khả dụng:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống' });
+        }
+    };
+
+    // [POST] /authentication/signup/request-otp
+    static requestSignupOtp = async (request: Request, response: Response) => {
+        try {
+            const { username, password, email, firstName, lastName } =
+                request.body;
+
+            if (!username || !password || !email || !firstName || !lastName) {
+                return response.status(400).json({
+                    message:
+                        'Không thể thiếu tên đăng nhập, mật khẩu, email, họ và tên.',
+                });
+            }
+
+            const result = await AuthenticationService.requestSignupOtp({
+                username,
+                password,
+                email,
+                firstName,
+                lastName,
+            });
+
+            return response.status(200).json({
+                message: result.devFallback
+                    ? 'Đã tạo mã xác thực (kiểm tra terminal backend vì chưa cấu hình SMTP).'
+                    : 'Đã gửi mã xác thực 6 chữ số đến email của bạn.',
+                ...result,
+            });
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response.status(error.statusCode).json({
+                    message: error.message,
+                    ...(error.retryAfter !== undefined
+                        ? { retryAfter: error.retryAfter }
+                        : {}),
+                });
+            }
+            console.error('Lỗi gửi mã OTP đăng ký:', error);
+            return response.status(500).json({
+                message: 'Không thể gửi email xác thực. Vui lòng thử lại sau.',
+            });
+        }
+    };
+
+    // [POST] /authentication/signup/resend-otp
+    static resendSignupOtp = async (request: Request, response: Response) => {
+        try {
+            const { email } = request.body;
+            if (!email) {
+                return response
+                    .status(400)
+                    .json({ message: 'Thiếu địa chỉ email.' });
+            }
+
+            const result = await AuthenticationService.resendSignupOtp(email);
+            return response.status(200).json({
+                message: result.devFallback
+                    ? 'Đã tạo mã mới (kiểm tra terminal backend vì chưa cấu hình SMTP).'
+                    : 'Đã gửi lại mã xác thực mới đến email của bạn.',
+                ...result,
+            });
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response.status(error.statusCode).json({
+                    message: error.message,
+                    ...(error.retryAfter !== undefined
+                        ? { retryAfter: error.retryAfter }
+                        : {}),
+                });
+            }
+            console.error('Lỗi gửi lại OTP:', error);
+            return response.status(500).json({
+                message: 'Không thể gửi lại email xác thực.',
+            });
+        }
+    };
+
+    // [POST] /authentication/signup/verify-otp
+    static verifySignupOtp = async (request: Request, response: Response) => {
+        try {
+            const { email, otp, avatarUrl } = request.body;
+            if (!email || !otp) {
+                return response.status(400).json({
+                    message: 'Thiếu email hoặc mã xác thực OTP.',
+                });
+            }
+
+            const { accessToken, refreshToken, refreshTokenTTL } =
+                await AuthenticationService.verifySignupOtp({
+                    email,
+                    otp,
+                    avatarUrl,
+                });
+
+            response.cookie('refreshToken', refreshToken, {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'none',
+                maxAge: refreshTokenTTL,
+            });
+
+            return response.status(201).json({
+                message: 'Đăng ký và xác thực email thành công!',
+                accessToken,
+            });
+        } catch (error: any) {
+            if (error.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ message: error.message });
+            }
+            console.error('Lỗi xác thực OTP đăng ký:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống' });
+        }
+    };
+
     // [POST] /authentication/signup
     static signup = async (request: Request, response: Response) => {
         try {

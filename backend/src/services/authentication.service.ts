@@ -3,24 +3,468 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import UserModel from '../models/user.model';
 import Session from '../models/session.model';
+import PendingSignupModel from '../models/pending-signup.model';
+import IdentityBloomRegistry from '../helpers/bloom-filter.helper';
+import MailHelper from '../helpers/mail.helper';
 
 const ACCESS_TOKEN_TTL = '10000000000000s';
 const REFRESH_TOKEN_TTL = 14 * 24 * 60 * 60 * 1000; // 14 ngày theo mili giây
 
+const OTP_TTL_MS = 5 * 60 * 1000; // Mã OTP có hiệu lực 5 phút
+const PENDING_SIGNUP_TTL_MS = 15 * 60 * 1000; // Phiên đăng ký tạm tự xóa sau 15 phút
+const RESEND_COOLDOWN_MS = 60 * 1000; // Chờ 60 giây giữa 2 lần gửi OTP
+const MAX_RESEND_COUNT = 5;
+const MAX_OTP_ATTEMPTS = 5;
+
+const USERNAME_REGEX = /^[a-z0-9._]{3,30}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+interface HttpError extends Error {
+    statusCode?: number;
+    retryAfter?: number;
+}
+
+const createHttpError = (
+    message: string,
+    statusCode: number,
+    retryAfter?: number
+): HttpError => {
+    const err: HttpError = new Error(message);
+    err.statusCode = statusCode;
+    if (retryAfter !== undefined) err.retryAfter = retryAfter;
+    return err;
+};
+
+const normalizeUsername = (value: string) => value.trim().toLowerCase();
+const normalizeEmail = (value: string) => value.trim().toLowerCase();
+
+const validateUsernameFormat = (username: string): string | null => {
+    if (!USERNAME_REGEX.test(username)) {
+        return 'Tên đăng nhập dài 3–30 ký tự, chỉ gồm chữ thường không dấu, số, dấu chấm (.) hoặc gạch dưới (_).';
+    }
+    if (
+        username.startsWith('.') ||
+        username.endsWith('.') ||
+        username.includes('..')
+    ) {
+        return 'Tên đăng nhập không được bắt đầu/kết thúc bằng dấu chấm hoặc có 2 dấu chấm liên tiếp.';
+    }
+    return null;
+};
+
+const validateEmailFormat = (email: string): string | null => {
+    if (!EMAIL_REGEX.test(email)) {
+        return 'Địa chỉ email không đúng định dạng.';
+    }
+    return null;
+};
+
+const generateOtpCode = (): string =>
+    crypto.randomInt(100000, 1000000).toString();
+
+const hashOtp = (email: string, otp: string): string =>
+    crypto.createHash('sha256').update(`${email}:${otp}`).digest('hex');
+
+const verifyOtpHash = (
+    email: string,
+    otp: string,
+    expectedHash: string
+): boolean => {
+    const actualBuf = Buffer.from(hashOtp(email, otp), 'hex');
+    const expectedBuf = Buffer.from(expectedHash, 'hex');
+    if (actualBuf.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(actualBuf, expectedBuf);
+};
+
+const issueSessionTokens = async (userId: unknown) => {
+    const accessToken = jwt.sign(
+        { userId },
+        process.env.ACCESS_TOKEN_SECRET as string,
+        { expiresIn: ACCESS_TOKEN_TTL }
+    );
+
+    const refreshToken = crypto.randomBytes(40).toString('hex');
+
+    await Session.create({
+        userId,
+        refreshToken,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL),
+    });
+
+    return {
+        accessToken,
+        refreshToken,
+        refreshTokenTTL: REFRESH_TOKEN_TTL,
+    };
+};
+
+export interface AvailabilityResult {
+    username?: {
+        valid: boolean;
+        available: boolean;
+        message?: string;
+    };
+    email?: {
+        valid: boolean;
+        available: boolean;
+        message?: string;
+    };
+}
+
 class AuthenticationService {
+    /**
+     * Kiểm tra username & email tồn tại theo kiến trúc 2 tầng:
+     * Tầng 1: Bloom Filter trên RAM (false => chắc chắn 100% khả dụng, 0 query DB)
+     * Tầng 2: Chỉ khi Bloom Filter trả true mới tra Unique Index trong MongoDB
+     */
+    static checkAvailability = async (params: {
+        username?: string;
+        email?: string;
+    }): Promise<AvailabilityResult> => {
+        const result: AvailabilityResult = {};
+
+        if (params.username !== undefined) {
+            const normalized = normalizeUsername(params.username);
+            const formatError = validateUsernameFormat(normalized);
+
+            if (formatError) {
+                result.username = {
+                    valid: false,
+                    available: false,
+                    message: formatError,
+                };
+            } else if (!IdentityBloomRegistry.mightContainUsername(normalized)) {
+                result.username = { valid: true, available: true };
+            } else {
+                const existed = await UserModel.exists({
+                    username: normalized,
+                });
+                result.username = {
+                    valid: true,
+                    available: !existed,
+                    message: existed
+                        ? 'Tên đăng nhập đã được sử dụng.'
+                        : undefined,
+                };
+            }
+        }
+
+        if (params.email !== undefined) {
+            const normalized = normalizeEmail(params.email);
+            const formatError = validateEmailFormat(normalized);
+
+            if (formatError) {
+                result.email = {
+                    valid: false,
+                    available: false,
+                    message: formatError,
+                };
+            } else if (!IdentityBloomRegistry.mightContainEmail(normalized)) {
+                result.email = { valid: true, available: true };
+            } else {
+                const existed = await UserModel.exists({ email: normalized });
+                result.email = {
+                    valid: true,
+                    available: !existed,
+                    message: existed
+                        ? 'Email này đã được đăng ký tài khoản.'
+                        : undefined,
+                };
+            }
+        }
+
+        return result;
+    };
+
+    /**
+     * Bước 1 đăng ký: Validate, kiểm tra trùng username/email, lưu phiên tạm PendingSignup
+     * và gửi mã OTP 6 số về email để xác thực chống spam.
+     */
+    static requestSignupOtp = async (payload: {
+        username: string;
+        password: string;
+        email: string;
+        firstName: string;
+        lastName: string;
+    }) => {
+        const username = normalizeUsername(payload.username);
+        const email = normalizeEmail(payload.email);
+        const firstName = payload.firstName.trim();
+        const lastName = payload.lastName.trim();
+        const password = payload.password;
+
+        if (!firstName || !lastName) {
+            throw createHttpError('Họ và tên không được để trống.', 400);
+        }
+
+        const usernameError = validateUsernameFormat(username);
+        if (usernameError) throw createHttpError(usernameError, 400);
+
+        const emailError = validateEmailFormat(email);
+        if (emailError) throw createHttpError(emailError, 400);
+
+        if (password.length < 6 || password.length > 128) {
+            throw createHttpError('Mật khẩu phải có từ 6 đến 128 ký tự.', 400);
+        }
+
+        const [existingUsername, existingEmail] = await Promise.all([
+            UserModel.exists({ username }),
+            UserModel.exists({ email }),
+        ]);
+
+        if (existingUsername) {
+            throw createHttpError('Tên đăng nhập đã tồn tại.', 409);
+        }
+        if (existingEmail) {
+            throw createHttpError('Email này đã được đăng ký tài khoản.', 409);
+        }
+
+        const now = Date.now();
+        const existingPending = await PendingSignupModel.findOne({ email });
+
+        if (existingPending) {
+            const elapsed = now - existingPending.lastSentAt.getTime();
+            if (elapsed < RESEND_COOLDOWN_MS) {
+                const retryAfter = Math.ceil(
+                    (RESEND_COOLDOWN_MS - elapsed) / 1000
+                );
+                throw createHttpError(
+                    `Vui lòng chờ ${retryAfter} giây trước khi gửi lại mã xác thực.`,
+                    429,
+                    retryAfter
+                );
+            }
+            if (existingPending.resendCount >= MAX_RESEND_COUNT) {
+                throw createHttpError(
+                    'Bạn đã yêu cầu gửi mã quá nhiều lần. Vui lòng thử lại sau 15 phút.',
+                    429
+                );
+            }
+        }
+
+        const otp = generateOtpCode();
+        const otpHash = hashOtp(email, otp);
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const displayName = `${firstName} ${lastName}`;
+
+        await PendingSignupModel.findOneAndUpdate(
+            { email },
+            {
+                email,
+                username,
+                hashedPassword,
+                displayName,
+                otpHash,
+                otpExpiresAt: new Date(now + OTP_TTL_MS),
+                lastSentAt: new Date(now),
+                resendCount: existingPending
+                    ? existingPending.resendCount + 1
+                    : 1,
+                attempts: 0,
+                expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
+            },
+            { upsert: true, new: true }
+        );
+
+        const mailResult = await MailHelper.sendSignupOtpEmail(
+            email,
+            displayName,
+            otp
+        );
+
+        return {
+            email,
+            cooldownSeconds: Math.round(RESEND_COOLDOWN_MS / 1000),
+            otpExpiresInSeconds: Math.round(OTP_TTL_MS / 1000),
+            devFallback: mailResult.devFallback,
+        };
+    };
+
+    /**
+     * Gửi lại mã OTP mới cho phiên đăng ký tạm đang mở (có cooldown 60s & giới hạn 5 lần)
+     */
+    static resendSignupOtp = async (rawEmail: string) => {
+        const email = normalizeEmail(rawEmail);
+        const emailError = validateEmailFormat(email);
+        if (emailError) throw createHttpError(emailError, 400);
+
+        const pending = await PendingSignupModel.findOne({ email });
+        if (!pending) {
+            throw createHttpError(
+                'Phiên đăng ký đã hết hạn. Vui lòng điền lại thông tin đăng ký.',
+                404
+            );
+        }
+
+        const now = Date.now();
+        const elapsed = now - pending.lastSentAt.getTime();
+        if (elapsed < RESEND_COOLDOWN_MS) {
+            const retryAfter = Math.ceil(
+                (RESEND_COOLDOWN_MS - elapsed) / 1000
+            );
+            throw createHttpError(
+                `Vui lòng chờ ${retryAfter} giây trước khi gửi lại mã.`,
+                429,
+                retryAfter
+            );
+        }
+
+        if (pending.resendCount >= MAX_RESEND_COUNT) {
+            throw createHttpError(
+                'Bạn đã gửi lại mã quá nhiều lần. Vui lòng thử lại sau 15 phút.',
+                429
+            );
+        }
+
+        const otp = generateOtpCode();
+        pending.otpHash = hashOtp(email, otp);
+        pending.otpExpiresAt = new Date(now + OTP_TTL_MS);
+        pending.lastSentAt = new Date(now);
+        pending.resendCount += 1;
+        pending.attempts = 0;
+        pending.expiresAt = new Date(now + PENDING_SIGNUP_TTL_MS);
+        await pending.save();
+
+        const mailResult = await MailHelper.sendSignupOtpEmail(
+            email,
+            pending.displayName,
+            otp
+        );
+
+        return {
+            email,
+            cooldownSeconds: Math.round(RESEND_COOLDOWN_MS / 1000),
+            otpExpiresInSeconds: Math.round(OTP_TTL_MS / 1000),
+            devFallback: mailResult.devFallback,
+        };
+    };
+
+    /**
+     * Bước 2 đăng ký: Xác thực mã OTP 6 số, tạo tài khoản User chính thức,
+     * nạp username & email vào Bloom Filter và đăng nhập tự động.
+     */
+    static verifySignupOtp = async (payload: {
+        email: string;
+        otp: string;
+        avatarUrl?: string;
+    }) => {
+        const email = normalizeEmail(payload.email);
+        const otp = payload.otp.trim();
+
+        if (!/^\d{6}$/.test(otp)) {
+            throw createHttpError('Mã xác thực phải gồm đúng 6 chữ số.', 400);
+        }
+
+        const pending = await PendingSignupModel.findOne({ email });
+        if (!pending) {
+            throw createHttpError(
+                'Phiên đăng ký không tồn tại hoặc đã hết hạn. Vui lòng đăng ký lại.',
+                404
+            );
+        }
+
+        if (pending.otpExpiresAt.getTime() < Date.now()) {
+            throw createHttpError(
+                'Mã xác thực đã hết hạn. Vui lòng bấm gửi lại mã mới.',
+                400
+            );
+        }
+
+        if (pending.attempts >= MAX_OTP_ATTEMPTS) {
+            throw createHttpError(
+                'Bạn đã nhập sai quá 5 lần. Vui lòng bấm gửi lại mã mới.',
+                429
+            );
+        }
+
+        const isMatch = verifyOtpHash(email, otp, pending.otpHash);
+        if (!isMatch) {
+            pending.attempts += 1;
+            await pending.save();
+            const remaining = MAX_OTP_ATTEMPTS - pending.attempts;
+            throw createHttpError(
+                remaining > 0
+                    ? `Mã xác thực không chính xác (còn ${remaining} lần thử).`
+                    : 'Bạn đã nhập sai quá 5 lần. Vui lòng bấm gửi lại mã mới.',
+                remaining > 0 ? 400 : 429
+            );
+        }
+
+        // Chốt chặn cuối chống race condition nếu có người khác vừa lấy trùng username/email
+        const [existingUsername, existingEmail] = await Promise.all([
+            UserModel.exists({ username: pending.username }),
+            UserModel.exists({ email: pending.email }),
+        ]);
+
+        if (existingUsername) {
+            await PendingSignupModel.deleteOne({ _id: pending._id });
+            throw createHttpError(
+                'Tên đăng nhập vừa có người khác đăng ký. Vui lòng chọn tên khác.',
+                409
+            );
+        }
+        if (existingEmail) {
+            await PendingSignupModel.deleteOne({ _id: pending._id });
+            throw createHttpError('Email này đã được đăng ký tài khoản.', 409);
+        }
+
+        let createdUser;
+        try {
+            createdUser = await UserModel.create({
+                username: pending.username,
+                hashedPassword: pending.hashedPassword,
+                email: pending.email,
+                displayName: pending.displayName,
+                avatarUrl: payload.avatarUrl || undefined,
+            });
+        } catch (err: any) {
+            if (err?.code === 11000) {
+                const isEmailDup = Boolean(err?.keyPattern?.email);
+                throw createHttpError(
+                    isEmailDup
+                        ? 'Email này đã được đăng ký tài khoản.'
+                        : 'Tên đăng nhập đã tồn tại.',
+                    409
+                );
+            }
+            throw err;
+        }
+
+        // Nạp ngay vào Bloom Filter để các lần kiểm tra tiếp theo chặn tức thì
+        IdentityBloomRegistry.addUsername(createdUser.username);
+        IdentityBloomRegistry.addEmail(createdUser.email);
+
+        await PendingSignupModel.deleteOne({ _id: pending._id });
+
+        return issueSessionTokens(createdUser._id);
+    };
+
     static signup = async (
-        username: string,
+        rawUsername: string,
         password: string,
-        email: string,
+        rawEmail: string,
         firstName: string,
         lastName: string,
         avatarUrl?: string
     ) => {
-        const duplicate = await UserModel.findOne({ username });
-        if (duplicate) {
-            throw Object.assign(new Error('Tên đăng nhập đã tồn tại.'), {
-                statusCode: 409,
-            });
+        const username = normalizeUsername(rawUsername);
+        const email = normalizeEmail(rawEmail);
+
+        const usernameError = validateUsernameFormat(username);
+        if (usernameError) throw createHttpError(usernameError, 400);
+
+        const emailError = validateEmailFormat(email);
+        if (emailError) throw createHttpError(emailError, 400);
+
+        const [duplicateUsername, duplicateEmail] = await Promise.all([
+            UserModel.exists({ username }),
+            UserModel.exists({ email }),
+        ]);
+        if (duplicateUsername) {
+            throw createHttpError('Tên đăng nhập đã tồn tại.', 409);
+        }
+        if (duplicateEmail) {
+            throw createHttpError('Email này đã được đăng ký tài khoản.', 409);
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -29,17 +473,21 @@ class AuthenticationService {
             username,
             hashedPassword,
             email,
-            displayName: `${firstName} ${lastName}`,
+            displayName: `${firstName.trim()} ${lastName.trim()}`,
             avatarUrl,
         });
+
+        IdentityBloomRegistry.addUsername(username);
+        IdentityBloomRegistry.addEmail(email);
     };
 
-    static signin = async (username: string, password: string) => {
+    static signin = async (rawUsername: string, password: string) => {
+        const username = normalizeUsername(rawUsername);
         const user = await UserModel.findOne({ username });
         if (!user) {
-            throw Object.assign(
-                new Error('Tên đăng nhập hoặc mật khẩu không chính xác.'),
-                { statusCode: 401 }
+            throw createHttpError(
+                'Tên đăng nhập hoặc mật khẩu không chính xác.',
+                401
             );
         }
 
@@ -48,31 +496,13 @@ class AuthenticationService {
             user.hashedPassword
         );
         if (!isPasswordCorrect) {
-            throw Object.assign(
-                new Error('Tên đăng nhập hoặc mật khẩu không chính xác.'),
-                { statusCode: 401 }
+            throw createHttpError(
+                'Tên đăng nhập hoặc mật khẩu không chính xác.',
+                401
             );
         }
 
-        const accessToken = jwt.sign(
-            { userId: user._id },
-            process.env.ACCESS_TOKEN_SECRET as string,
-            { expiresIn: ACCESS_TOKEN_TTL }
-        );
-
-        const refreshToken = crypto.randomBytes(40).toString('hex');
-
-        await Session.create({
-            userId: user._id,
-            refreshToken,
-            expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL),
-        });
-
-        return {
-            accessToken,
-            refreshToken,
-            refreshTokenTTL: REFRESH_TOKEN_TTL,
-        };
+        return issueSessionTokens(user._id);
     };
 
     static signout = async (refreshToken: string) => {
@@ -82,16 +512,11 @@ class AuthenticationService {
     static refreshAccessToken = async (token: string) => {
         const session = await Session.findOne({ refreshToken: token });
         if (!session) {
-            throw Object.assign(
-                new Error('Token không hợp lệ hoặc đã hết hạn.'),
-                { statusCode: 403 }
-            );
+            throw createHttpError('Token không hợp lệ hoặc đã hết hạn.', 403);
         }
 
         if (session.expiresAt < new Date()) {
-            throw Object.assign(new Error('Token đã hết hạn.'), {
-                statusCode: 403,
-            });
+            throw createHttpError('Token đã hết hạn.', 403);
         }
 
         const accessToken = jwt.sign(

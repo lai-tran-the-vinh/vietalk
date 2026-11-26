@@ -1,41 +1,30 @@
 import { create } from 'zustand';
+import axios from 'axios';
 import useMessageStore from './message.store';
 import useChatStore from './chat.store';
-import type { UserInterface } from '@/interfaces/user.interface';
 import UserService from '@/services/user.service';
-import AuthenticationService from '@/services/authentication.service.ts';
+import AuthenticationService from '@/services/authentication.service';
 import database from '@/database/index.database';
 import { disconnectSocket } from '@/socket';
 import E2EEService from '@/services/e2ee.service';
+import type {
+  AuthenticationStoreInterface,
+  SignupOtpRequestPayload,
+  VerifySignupOtpPayload,
+} from '@/interfaces/authentication.interface';
 
-const messageStore = useMessageStore.getState();
+export type { AuthenticationStoreInterface };
 
-export interface AuthenticationStoreInterface {
-  accessToken: string | null;
-  user: UserInterface | null;
-  loading: boolean;
-
-  setAccessToken: (accessToken: string) => void;
-
-  clearState: () => void;
-
-  signup: (
-    username: string,
-    password: string,
-    email: string,
-    firstName: string,
-    lastName: string,
-    avatarUrl?: string,
-  ) => Promise<void>;
-
-  signin: (username: string, password: string) => Promise<void>;
-
-  signout: () => Promise<void>;
-
-  getUserInformation: () => Promise<void>;
-
-  refresh: () => Promise<void>;
-}
+const extractApiError = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as { message?: string; retryAfter?: number } | undefined;
+    return {
+      message: data?.message || fallback,
+      retryAfter: data?.retryAfter,
+    };
+  }
+  return { message: fallback, retryAfter: undefined };
+};
 
 const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) => ({
   accessToken: null,
@@ -50,6 +39,90 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     set({ accessToken: null, user: null, loading: false });
   },
 
+  requestSignupOtp: async (payload: SignupOtpRequestPayload) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const data = await AuthenticationService.requestSignupOtp(payload);
+      toast.success(data.message || 'Đã gửi mã xác thực đến email của bạn.');
+      return { ok: true, data };
+    } catch (error) {
+      const { message, retryAfter } = extractApiError(
+        error,
+        'Không thể gửi mã xác thực. Vui lòng thử lại.',
+      );
+      toast.error(message);
+      return { ok: false, message, retryAfter };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  resendSignupOtp: async (email: string) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const data = await AuthenticationService.resendSignupOtp(email);
+      toast.success(data.message || 'Đã gửi lại mã xác thực mới.');
+      return { ok: true, data };
+    } catch (error) {
+      const { message, retryAfter } = extractApiError(
+        error,
+        'Không thể gửi lại mã xác thực. Vui lòng thử lại.',
+      );
+      toast.error(message);
+      return { ok: false, message, retryAfter };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  verifySignupOtp: async ({
+    email,
+    otp,
+    avatarFile,
+    cachedAvatarUrl,
+  }: VerifySignupOtpPayload) => {
+    const toast = useMessageStore.getState();
+    let finalAvatarUrl = cachedAvatarUrl || '';
+    try {
+      set({ loading: true });
+
+      if (avatarFile && !finalAvatarUrl) {
+        try {
+          finalAvatarUrl = await AuthenticationService.uploadAvatar(avatarFile);
+        } catch {
+          toast.error('Không thể tải lên ảnh đại diện. Vui lòng thử lại.');
+          return { ok: false, message: 'Không thể tải lên ảnh đại diện.' };
+        }
+      }
+
+      const { accessToken, message } = await AuthenticationService.verifySignupOtp({
+        email,
+        otp,
+        avatarUrl: finalAvatarUrl || undefined,
+      });
+
+      get().setAccessToken(accessToken);
+      await get().getUserInformation();
+      const userInfo = get().user;
+      if (userInfo) {
+        await E2EEService.initialize(userInfo._id, userInfo.email, userInfo.displayName).catch(
+          console.error,
+        );
+      }
+
+      toast.success(message || 'Đăng ký thành công!');
+      return { ok: true, uploadedAvatarUrl: finalAvatarUrl };
+    } catch (error) {
+      const { message } = extractApiError(error, 'Xác thực mã OTP không thành công.');
+      toast.error(message);
+      return { ok: false, uploadedAvatarUrl: finalAvatarUrl, message };
+    } finally {
+      set({ loading: false });
+    }
+  },
+
   signup: async (
     username: string,
     password: string,
@@ -58,18 +131,23 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     lastname: string,
     avatarUrl?: string,
   ) => {
+    const toast = useMessageStore.getState();
     try {
       set({ loading: true });
       await AuthenticationService.signup(username, password, email, firstname, lastname, avatarUrl);
-      messageStore.success('Đăng ký thành công!');
+      toast.success('Đăng ký thành công!');
+      return true;
     } catch (error) {
-      messageStore.error('Đăng ký không thành công!');
+      const { message } = extractApiError(error, 'Đăng ký không thành công!');
+      toast.error(message);
+      return false;
     } finally {
       set({ loading: false });
     }
   },
 
   signin: async (username: string, password: string) => {
+    const toast = useMessageStore.getState();
     try {
       set({ loading: true });
       const { accessToken } = await AuthenticationService.signin(username, password);
@@ -79,28 +157,31 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       if (userInfo) {
         await E2EEService.initialize(userInfo._id, userInfo.email, userInfo.displayName);
       }
-      messageStore.success('Chào mừng bạn quay lại với Vietalk.');
+      toast.success('Chào mừng bạn quay lại với Vietalk.');
     } catch (error) {
-      messageStore.error('Đăng nhập không thành công.');
+      const { message } = extractApiError(error, 'Đăng nhập không thành công.');
+      toast.error(message);
     } finally {
       set({ loading: false });
     }
   },
 
   signout: async () => {
+    const toast = useMessageStore.getState();
     try {
       E2EEService.clearSession();
       get().clearState();
       useChatStore.getState().clearState();
       disconnectSocket();
       await AuthenticationService.signout();
-      messageStore.success('Đăng xuất thành công.');
-    } catch (error) {
-      messageStore.error('Đã có lỗi xảy ra khi đăng xuất.');
+      toast.success('Đăng xuất thành công.');
+    } catch {
+      toast.error('Đã có lỗi xảy ra khi đăng xuất.');
     }
   },
 
   getUserInformation: async () => {
+    const toast = useMessageStore.getState();
     try {
       set({ loading: true });
       const user = await UserService.getUserInformation();
@@ -115,9 +196,9 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           avatarUrl: user.avatar,
         });
       }
-    } catch (error) {
+    } catch {
       set({ user: null, accessToken: null });
-      messageStore.error('Có lỗi xảy ra khi lấy thông tin người dùng.');
+      toast.error('Có lỗi xảy ra khi lấy thông tin người dùng.');
     } finally {
       set({ loading: false });
     }
@@ -141,7 +222,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           latestUser.displayName,
         ).catch(console.error);
       }
-    } catch (error) {
+    } catch {
       // Không có session hợp lệ — clear state im lặng, không hiện thông báo lỗi
       get().clearState();
     } finally {

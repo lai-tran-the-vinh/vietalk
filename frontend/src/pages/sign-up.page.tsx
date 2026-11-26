@@ -2,8 +2,8 @@ import { SignupForm } from '@/components/authentication/signup-form.component';
 
 const SignUp = () => {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center p-6 md:p-10 inset-0 z-0">
-      <div className="w-550 max-w-sm md:max-w-4xl">
+    <div className="flex min-h-svh flex-col items-center justify-center px-12 py-20 sm:p-24">
+      <div className="w-full max-w-500">
         <SignupForm />
       </div>
     </div>

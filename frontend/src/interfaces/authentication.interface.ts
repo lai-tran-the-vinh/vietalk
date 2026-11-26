@@ -1,0 +1,77 @@
+import type { UserInterface } from './user.interface';
+
+export type AvailabilityStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
+
+export interface FieldAvailabilityCheck {
+  valid: boolean;
+  available: boolean;
+  message?: string;
+}
+
+export interface AvailabilityResponse {
+  username?: FieldAvailabilityCheck;
+  email?: FieldAvailabilityCheck;
+}
+
+export interface SignupOtpRequestPayload {
+  username: string;
+  password: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface SignupOtpResponse {
+  message: string;
+  email: string;
+  cooldownSeconds: number;
+  otpExpiresInSeconds: number;
+  devFallback?: boolean;
+}
+
+export interface SignupOtpActionResult {
+  ok: boolean;
+  data?: SignupOtpResponse;
+  retryAfter?: number;
+  message?: string;
+}
+
+export interface VerifySignupOtpPayload {
+  email: string;
+  otp: string;
+  avatarFile?: File | null;
+  cachedAvatarUrl?: string;
+}
+
+export interface VerifySignupOtpResult {
+  ok: boolean;
+  uploadedAvatarUrl?: string;
+  message?: string;
+}
+
+export interface AuthenticationStoreInterface {
+  accessToken: string | null;
+  user: UserInterface | null;
+  loading: boolean;
+
+  setAccessToken: (accessToken: string) => void;
+  clearState: () => void;
+
+  requestSignupOtp: (payload: SignupOtpRequestPayload) => Promise<SignupOtpActionResult>;
+  resendSignupOtp: (email: string) => Promise<SignupOtpActionResult>;
+  verifySignupOtp: (payload: VerifySignupOtpPayload) => Promise<VerifySignupOtpResult>;
+
+  signup: (
+    username: string,
+    password: string,
+    email: string,
+    firstName: string,
+    lastName: string,
+    avatarUrl?: string,
+  ) => Promise<boolean>;
+
+  signin: (username: string, password: string) => Promise<void>;
+  signout: () => Promise<void>;
+  getUserInformation: () => Promise<void>;
+  refresh: () => Promise<void>;
+}
