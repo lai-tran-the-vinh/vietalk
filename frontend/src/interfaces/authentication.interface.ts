@@ -105,6 +105,7 @@ export interface AuthenticationStoreInterface {
   resendPasswordResetOtp: (email: string) => Promise<SignupOtpActionResult>;
   resetPasswordWithOtp: (payload: ResetPasswordWithOtpPayload) => Promise<VerifySignupOtpResult>;
   updateAvatar: (file: File) => Promise<boolean>;
+  updateCover: (file: File) => Promise<boolean>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<boolean>;
   changePassword: (payload: ChangePasswordPayload) => Promise<boolean>;
 
@@ -122,7 +123,7 @@ export interface AuthenticationStoreInterface {
     avatarUrl?: string,
   ) => Promise<boolean>;
 
-  signin: (username: string, password: string) => Promise<void>;
+  signin: (username: string, password: string) => Promise<boolean>;
   signout: () => Promise<void>;
   getUserInformation: () => Promise<void>;
   refresh: () => Promise<void>;

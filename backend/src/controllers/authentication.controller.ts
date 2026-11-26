@@ -223,8 +223,13 @@ class AuthenticationController {
 
             if (refreshToken) {
                 await AuthenticationService.signout(refreshToken);
-                response.clearCookie('refreshToken');
             }
+
+            response.clearCookie('refreshToken', {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'none',
+            });
 
             return response.sendStatus(204);
         } catch (error) {

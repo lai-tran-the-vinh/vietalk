@@ -7,12 +7,12 @@ import {
   Download,
   Search,
   Trash2,
-  UserMinus,
-  UserPlus,
+  UserRoundMinus,
+  UserRoundPlus,
   Users,
-  UsersRound,
   X,
 } from 'lucide-react';
+import { UsersRoundPlusIcon } from './nav-icons.component';
 import FileTypeIcon from './file-type-icon.component';
 import Avatar from 'react-avatar';
 import useChatStore from '@/stores/chat.store';
@@ -421,7 +421,7 @@ const ChatInfoPanel = () => {
                   className="flex flex-col items-center gap-6 group cursor-pointer"
                 >
                   <div className="w-38 h-38 rounded-full bg-gray-100 group-hover:bg-gray-200/80 text-gray-700 flex items-center justify-center transition-colors">
-                    <UsersRound size={17} strokeWidth={1.8} />
+                    <UsersRoundPlusIcon size={17} strokeWidth={1.8} />
                   </div>
                   <span className="text-[12px] text-gray-600 text-center leading-tight max-w-76">
                     Tạo nhóm trò chuyện
@@ -633,12 +633,12 @@ const ChatInfoPanel = () => {
                   onClick={confirmRemoveFriend}
                   className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-error hover:bg-error/6 transition-colors cursor-pointer text-[14px] font-medium"
                 >
-                  <UserMinus size={16} strokeWidth={1.8} />
+                  <UserRoundMinus size={16} strokeWidth={1.8} />
                   <span>Xóa bạn</span>
                 </button>
               ) : hasSentRequest ? (
                 <div className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-gray-400 text-[14px] font-medium">
-                  <UserPlus size={16} strokeWidth={1.8} />
+                  <UserRoundPlus size={16} strokeWidth={1.8} />
                   <span>Đã gửi lời mời kết bạn</span>
                 </div>
               ) : !hasReceivedRequest ? (
@@ -648,7 +648,7 @@ const ChatInfoPanel = () => {
                   onClick={() => sendRequest(friend._id)}
                   className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-primary hover:bg-primary/8 transition-colors cursor-pointer disabled:opacity-50 text-[14px] font-medium"
                 >
-                  <UserPlus size={16} strokeWidth={1.8} />
+                  <UserRoundPlus size={16} strokeWidth={1.8} />
                   <span>{actionLoadingId === friend._id ? 'Đang gửi lời mời...' : 'Kết bạn'}</span>
                 </button>
               ) : null

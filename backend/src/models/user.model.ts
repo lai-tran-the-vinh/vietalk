@@ -22,6 +22,8 @@ const userSchema = new mongoose.Schema<UserInterface>(
         lastOnlineAt: { type: Date, default: Date.now },
         avatarUrl: { type: String },
         avatarId: { type: String },
+        coverUrl: { type: String },
+        coverId: { type: String },
         bio: { type: String, maxLength: 500 },
         phone: { type: String, sparse: true },
         pgpPublicKey: { type: String },

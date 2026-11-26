@@ -28,6 +28,9 @@ class UploadController {
             } else if (type === 'avatar') {
                 resourceType = 'image';
                 folderName = 'vietalk/avatar';
+            } else if (type === 'cover') {
+                resourceType = 'image';
+                folderName = 'vietalk/cover';
             } else if (type === 'file') {
                 resourceType = 'raw';
                 folderName = 'vietalk/files';

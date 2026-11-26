@@ -133,6 +133,54 @@ class UserController {
         }
     };
 
+    static updateCover = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            const { coverUrl, coverId } = request.body;
+
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            if (
+                !coverUrl ||
+                typeof coverUrl !== 'string' ||
+                !coverUrl.trim()
+            ) {
+                return response.status(400).json({
+                    success: false,
+                    message: 'Thiếu đường dẫn ảnh bìa.',
+                });
+            }
+
+            const updatedUser = await UserService.updateCover(
+                userId.toString(),
+                coverUrl.trim(),
+                typeof coverId === 'string' ? coverId.trim() : undefined
+            );
+
+            if (!updatedUser) {
+                return response.status(404).json({
+                    success: false,
+                    message: 'Không tìm thấy người dùng.',
+                });
+            }
+
+            return response.status(200).json({
+                success: true,
+                message: 'Cập nhật ảnh bìa thành công.',
+                data: updatedUser,
+            });
+        } catch (error) {
+            console.error('Lỗi cập nhật ảnh bìa:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
+
     static updateProfile = async (request: Request, response: Response) => {
         try {
             const userId = request.user?._id;
@@ -193,7 +241,8 @@ class UserController {
             await UserService.changePassword(
                 userId.toString(),
                 currentPassword,
-                newPassword
+                newPassword,
+                request.cookies?.refreshToken
             );
 
             return response.status(200).json({

@@ -13,8 +13,10 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
   };
 
   const onFinish = async (values: FieldType) => {
-    await signin(values.username, values.password);
-    navigate('/chat');
+    const ok = await signin(values.username, values.password);
+    if (ok) {
+      navigate('/chat', { replace: true });
+    }
   };
 
   return (

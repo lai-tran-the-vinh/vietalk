@@ -4,6 +4,7 @@ export interface UserInterface {
   email: string;
   displayName: string;
   avatarUrl?: string;
+  coverUrl?: string;
   lastOnlineAt?: Date | string;
   bio?: string;
   phone?: string;

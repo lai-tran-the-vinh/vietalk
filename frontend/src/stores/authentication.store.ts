@@ -201,6 +201,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           displayName: updatedUser.displayName,
           email: updatedUser.email,
           avatarUrl: updatedUser.avatarUrl,
+          coverUrl: updatedUser.coverUrl,
           bio: updatedUser.bio,
           phone: updatedUser.phone,
         });
@@ -210,6 +211,38 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       return true;
     } catch (error) {
       const { message } = extractApiError(error, 'Không thể cập nhật ảnh đại diện.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  updateCover: async (file: File) => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const { url, publicId } = await UserService.uploadCover(file);
+      const updatedUser = await UserService.updateCover(url, publicId);
+      set({ user: updatedUser });
+
+      if (updatedUser) {
+        await database.users.put({
+          _id: updatedUser._id,
+          username: updatedUser.username,
+          displayName: updatedUser.displayName,
+          email: updatedUser.email,
+          avatarUrl: updatedUser.avatarUrl,
+          coverUrl: updatedUser.coverUrl,
+          bio: updatedUser.bio,
+          phone: updatedUser.phone,
+        });
+      }
+
+      toast.success('Đã cập nhật ảnh bìa!');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể cập nhật ảnh bìa.');
       toast.error(message);
       return false;
     } finally {
@@ -231,6 +264,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           displayName: updatedUser.displayName,
           email: updatedUser.email,
           avatarUrl: updatedUser.avatarUrl,
+          coverUrl: updatedUser.coverUrl,
           bio: updatedUser.bio,
           phone: updatedUser.phone,
         });
@@ -405,9 +439,11 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
         });
       }
       toast.success('Chào mừng bạn quay lại với Vietalk.');
+      return true;
     } catch (error) {
       const { message } = extractApiError(error, 'Đăng nhập không thành công.');
       toast.error(message);
+      return false;
     } finally {
       set({ loading: false });
     }
@@ -416,13 +452,17 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
   signout: async () => {
     const toast = useMessageStore.getState();
     try {
-      E2EEService.clearSession();
-      get().clearState();
-      useChatStore.getState().clearState();
-      disconnectSocket();
       await AuthenticationService.signout();
+      E2EEService.clearSession();
+      disconnectSocket();
+      useChatStore.getState().clearState();
+      get().clearState();
       toast.success('Đăng xuất thành công.');
     } catch {
+      E2EEService.clearSession();
+      disconnectSocket();
+      useChatStore.getState().clearState();
+      get().clearState();
       toast.error('Đã có lỗi xảy ra khi đăng xuất.');
     }
   },
@@ -440,6 +480,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
           displayName: user.displayName,
           email: user.email,
           avatarUrl: user.avatarUrl,
+          coverUrl: user.coverUrl,
           bio: user.bio,
           phone: user.phone,
         });

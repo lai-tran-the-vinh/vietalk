@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import FriendRequestModel from '../models/friend-request.model';
 import FriendModel from '../models/friend.model';
 import UserModel from '../models/user.model';
+import Session from '../models/session.model';
 import cloudinary from '../helpers/cloudinary.helper';
 
 export enum FriendRequestStatus {
@@ -141,6 +142,35 @@ class UserService {
         return updatedUser;
     }
 
+    static async updateCover(
+        userId: string,
+        coverUrl: string,
+        coverId?: string
+    ) {
+        const existing = await UserModel.findById(userId)
+            .select('coverId')
+            .lean<{ coverId?: string } | null>();
+
+        const updatedUser = await UserModel.findByIdAndUpdate(
+            userId,
+            {
+                coverUrl,
+                ...(coverId ? { coverId } : {}),
+            },
+            { new: true }
+        ).select('-hashedPassword -pgpKeyBackup');
+
+        if (
+            existing?.coverId &&
+            coverId &&
+            existing.coverId !== coverId
+        ) {
+            cloudinary.uploader.destroy(existing.coverId).catch(() => {});
+        }
+
+        return updatedUser;
+    }
+
     static async updateProfile(
         userId: string,
         payload: { displayName: string; bio?: string; phone?: string }
@@ -195,7 +225,8 @@ class UserService {
     static async changePassword(
         userId: string,
         currentPassword: string,
-        newPassword: string
+        newPassword: string,
+        currentRefreshToken?: string
     ) {
         if (!currentPassword || !newPassword) {
             throw Object.assign(
@@ -242,6 +273,14 @@ class UserService {
 
         user.hashedPassword = await bcrypt.hash(newPassword, 10);
         await user.save();
+
+        // Thu hồi các phiên đăng nhập trên thiết bị khác sau khi đổi mật khẩu
+        await Session.deleteMany({
+            userId: user._id,
+            ...(currentRefreshToken
+                ? { refreshToken: { $ne: currentRefreshToken } }
+                : {}),
+        });
     }
 
     static async getPgpKeyBackup(userId: string) {

@@ -50,6 +50,26 @@ class UserService {
     return response.data.data;
   };
 
+  static uploadCover = async (file: File): Promise<{ url: string; publicId?: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', 'cover');
+
+    const response = await api.post<{ url: string; publicId?: string }>('/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  };
+
+  static updateCover = async (coverUrl: string, coverId?: string): Promise<UserInterface> => {
+    const response = await api.patch<{ success: boolean; data: UserInterface }>(
+      '/user/cover',
+      { coverUrl, coverId },
+      { withCredentials: true },
+    );
+    return response.data.data;
+  };
+
   static updateProfile = async (payload: UpdateProfilePayload): Promise<UserInterface> => {
     const response = await api.patch<{ success: boolean; data: UserInterface }>(
       '/user/profile',

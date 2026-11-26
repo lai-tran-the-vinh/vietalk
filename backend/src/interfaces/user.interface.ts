@@ -17,6 +17,8 @@ interface UserInterface extends Document {
     lastOnlineAt: Date;
     avatarUrl?: string;
     avatarId?: string;
+    coverUrl?: string;
+    coverId?: string;
     bio?: string;
     phone?: string;
     pgpPublicKey?: string;

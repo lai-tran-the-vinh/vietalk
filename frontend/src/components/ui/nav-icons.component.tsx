@@ -141,3 +141,39 @@ export const SettingsNavIcon: React.FC<NavIconProps> = ({
     </svg>
   );
 };
+
+interface StrokeIconProps {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}
+
+/**
+ * Icon Tạo nhóm đồng bộ 100% nét vẽ Lucide UserRoundPlus + UsersRound (2 người kèm dấu +)
+ */
+export const UsersRoundPlusIcon: React.FC<StrokeIconProps> = ({
+  size = 18,
+  strokeWidth = 1.8,
+  className,
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M2 21a7.5 7.5 0 0 1 12.2-5.8" />
+    <circle cx="9.5" cy="8" r="4.5" />
+    <path d="M16 3.7a4.3 4.3 0 0 1 .4 8.3" />
+    <path d="M16.4 12.2a7 7 0 0 1 2.8 1.9" />
+    <path d="M19 16v6" />
+    <path d="M22 19h-6" />
+  </svg>
+);

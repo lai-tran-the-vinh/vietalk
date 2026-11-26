@@ -6,6 +6,7 @@ const router = express.Router();
 router.get('/me', UserController.getInformation);
 router.patch('/profile', UserController.updateProfile);
 router.patch('/avatar', UserController.updateAvatar);
+router.patch('/cover', UserController.updateCover);
 router.patch('/password', UserController.changePassword);
 router.get('/search', UserController.searchUsers);
 router.get('/test', UserController.test);

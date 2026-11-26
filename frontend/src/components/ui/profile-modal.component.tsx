@@ -1,17 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Form, Input, Modal } from 'antd';
-import {
-  ArrowLeft,
-  AtSign,
-  Camera,
-  Check,
-  Copy,
-  FileText,
-  Mail,
-  Pencil,
-  Phone,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Camera, Check, Copy, Pencil, X } from 'lucide-react';
 import Avatar from 'react-avatar';
 import { toast } from 'sonner';
 import useAuthenticationStore from '@/stores/authentication.store';
@@ -21,11 +10,13 @@ import type {
 } from '@/interfaces/authentication.interface';
 import AvatarCropModal from './avatar-crop-modal.component';
 
+const DEFAULT_COVER_URL = '/default-cover.jpg';
+
 const modalStyles = {
   container: {
     padding: 0,
     overflow: 'hidden',
-    borderRadius: 14,
+    borderRadius: 10,
     boxShadow: '0 20px 50px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08)',
   },
   body: {
@@ -37,6 +28,49 @@ const modalStyles = {
   },
 };
 
+/**
+ * Căn giữa và nén ảnh bìa theo tỉ lệ ngang (1200x456) trước khi tải lên Cloudinary
+ */
+const prepareCoverFile = (file: File): Promise<File> =>
+  new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const targetW = 1200;
+      const targetH = 456;
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(file);
+
+      const scale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight);
+      const drawW = img.naturalWidth * scale;
+      const drawH = img.naturalHeight * scale;
+      const dx = (targetW - drawW) / 2;
+      const dy = (targetH - drawH) / 2;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return resolve(file);
+          resolve(new File([blob], `cover_${Date.now()}.webp`, { type: 'image/webp' }));
+        },
+        'image/webp',
+        0.88,
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+
 interface ProfileModalProps {
   open: boolean;
   onClose: () => void;
@@ -47,16 +81,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
   const loading = useAuthenticationStore((s) => s.loading);
   const updateProfile = useAuthenticationStore((s) => s.updateProfile);
   const updateAvatar = useAuthenticationStore((s) => s.updateAvatar);
+  const updateCover = useAuthenticationStore((s) => s.updateCover);
 
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [form] = Form.useForm<UpdateProfilePayload>();
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
   const [rawAvatarFile, setRawAvatarFile] = useState<File | null>(null);
   const [cropModalOpen, setCropModalOpen] = useState(false);
 
-  // Reset về chế độ xem mỗi khi mở modal
   useEffect(() => {
     if (open) {
       setMode('view');
@@ -92,6 +127,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
     setCropModalOpen(true);
   };
 
+  const handlePickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const processed = await prepareCoverFile(file);
+    await updateCover(processed);
+  };
+
   const handleCropConfirmed = async (croppedFile: File, previewUrl: string) => {
     URL.revokeObjectURL(previewUrl);
     setCropModalOpen(false);
@@ -113,6 +156,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
   };
 
   const displayName = user?.displayName || user?.username || 'Người dùng';
+  const coverSrc = user?.coverUrl || DEFAULT_COVER_URL;
 
   return (
     <>
@@ -124,7 +168,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
         closable={false}
         title={null}
         footer={null}
-        width={440}
+        width={400}
         styles={modalStyles}
       >
         <input
@@ -134,9 +178,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
           className="hidden"
           onChange={handlePickAvatar}
         />
+        <input
+          ref={coverInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={handlePickCover}
+        />
 
-        {/* Thanh tiêu đề tùy biến gọn gàng, không có viền focus thừa */}
-        <div className="h-50 px-18 flex items-center justify-between border-b border-gray-100 bg-white">
+        {/* Thanh tiêu đề chuẩn desktop */}
+        <div className="h-48 px-16 flex items-center justify-between border-b border-gray-200/80 bg-white">
           <div className="flex items-center gap-8 min-w-0">
             {mode === 'edit' && (
               <button
@@ -146,10 +197,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 className="w-28 h-28 -ml-6 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer transition-colors outline-none"
                 title="Quay lại"
               >
-                <ArrowLeft size={17} strokeWidth={2} />
+                <ArrowLeft size={17} strokeWidth={1.9} />
               </button>
             )}
-            <span className="text-[15.5px] font-semibold text-[#111827] tracking-[-0.01em] truncate">
+            <span className="text-[15px] font-semibold text-[#111827] truncate">
               {mode === 'edit' ? 'Cập nhật thông tin cá nhân' : 'Thông tin tài khoản'}
             </span>
           </div>
@@ -157,32 +208,41 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
           <button
             type="button"
             onClick={onClose}
-            className="w-30 h-30 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer transition-colors outline-none"
+            className="w-28 h-28 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer transition-colors outline-none"
             title="Đóng"
           >
-            <X size={18} strokeWidth={2} />
+            <X size={18} strokeWidth={1.9} />
           </button>
         </div>
 
         {mode === 'view' ? (
           <div>
-            {/* Ảnh bìa đồng bộ màu thương hiệu + Avatar nổi bật kiểu Zalo PC */}
-            <div
-              className="h-108 relative overflow-hidden"
-              style={{
-                background: 'linear-gradient(125deg, #00584C 0%, #007E6E 55%, #0D9684 100%)',
-              }}
-            >
-              <div className="absolute -top-32 -right-24 w-160 h-160 rounded-full bg-white/8 pointer-events-none" />
-              <div className="absolute -bottom-44 left-24 w-130 h-130 rounded-full bg-white/6 pointer-events-none" />
+            {/* Ảnh bìa thật tràn viền + nút đổi ảnh bìa gọn góc phải dưới */}
+            <div className="h-152 relative bg-[#E5E7EB] overflow-hidden group/cover">
+              <img
+                src={coverSrc}
+                alt="Ảnh bìa"
+                className="w-full h-full object-cover select-none"
+              />
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => coverInputRef.current?.click()}
+                className="absolute right-10 bottom-10 h-28 px-10 rounded-md bg-black/45 hover:bg-black/65 text-white text-[12px] inline-flex items-center gap-5 cursor-pointer transition-all opacity-0 group-hover/cover:opacity-100 focus:opacity-100 backdrop-blur-[2px]"
+                title="Đổi ảnh bìa"
+              >
+                <Camera size={13} strokeWidth={1.9} />
+                <span>Đổi ảnh bìa</span>
+              </button>
             </div>
 
-            <div className="px-20 pb-18 bg-white">
-              <div className="flex items-start gap-14">
-                <div className="relative -mt-42 shrink-0">
+            {/* Avatar + Tên hiển thị gọn chuẩn Zalo PC */}
+            <div className="px-18 pb-16 bg-white">
+              <div className="flex items-end gap-14">
+                <div className="relative -mt-36 shrink-0">
                   <div
                     onClick={() => !loading && avatarInputRef.current?.click()}
-                    className="w-84 h-84 rounded-full border-[3.5px] border-white bg-white shadow-[0_4px_14px_rgba(0,0,0,0.14)] overflow-hidden cursor-pointer group relative"
+                    className="w-76 h-76 rounded-full border-[2.5px] border-white bg-white shadow-[0_2px_8px_rgba(0,0,0,0.12)] overflow-hidden cursor-pointer group relative"
                     title="Đổi ảnh đại diện"
                   >
                     {user?.avatarUrl ? (
@@ -194,7 +254,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                     ) : (
                       <Avatar
                         name={displayName}
-                        size="78"
+                        size="72"
                         round={true}
                         maxInitials={2}
                         color="var(--color-primary)"
@@ -202,7 +262,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                     )}
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
                       <Camera
-                        size={20}
+                        size={18}
                         className="text-white opacity-0 group-hover:opacity-100 transition-opacity"
                       />
                     </div>
@@ -211,75 +271,61 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                     type="button"
                     disabled={loading}
                     onClick={() => avatarInputRef.current?.click()}
-                    className="absolute bottom-0 right-0 w-28 h-28 rounded-full bg-white border border-gray-200/90 shadow-sm text-gray-700 hover:text-primary hover:border-primary/40 flex items-center justify-center cursor-pointer transition-colors"
+                    className="absolute bottom-0 right-0 w-26 h-26 rounded-full bg-white border border-gray-200 shadow-xs text-gray-700 hover:bg-gray-50 flex items-center justify-center cursor-pointer transition-colors"
                     title="Đổi ảnh đại diện"
                   >
-                    <Camera size={14} strokeWidth={2} />
+                    <Camera size={13} strokeWidth={1.9} />
                   </button>
                 </div>
 
-                <div className="pt-10 min-w-0 flex-1">
-                  <div className="flex items-center gap-6">
-                    <h3 className="m-0 text-[18px] font-semibold text-[#111827] truncate leading-tight">
-                      {displayName}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={enterEditMode}
-                      className="w-26 h-26 rounded-full flex items-center justify-center text-gray-400 hover:text-[#111827] hover:bg-gray-100 cursor-pointer transition-colors shrink-0"
-                      title="Chỉnh sửa thông tin"
-                    >
-                      <Pencil size={14} strokeWidth={2} />
-                    </button>
-                  </div>
-                  {user?.username && (
-                    <div className="text-[13px] text-[#6B7280] leading-snug mt-2 truncate">
-                      @{user.username}
-                    </div>
-                  )}
+                <div className="pb-6 min-w-0 flex-1 flex items-center gap-6">
+                  <h3 className="m-0 text-[17px] font-semibold text-[#111827] truncate leading-snug">
+                    {displayName}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={enterEditMode}
+                    className="w-26 h-26 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors shrink-0"
+                    title="Chỉnh sửa tên"
+                  >
+                    <Pencil size={14} strokeWidth={1.8} />
+                  </button>
                 </div>
               </div>
             </div>
 
-            {/* Thanh ngăn cách nhẹ kiểu Zalo PC */}
-            <div className="h-6 bg-[#F3F4F6] border-y border-gray-200/50" />
+            <div className="h-6 bg-[#F0F2F5]" />
 
-            {/* Khối Thông tin cá nhân */}
-            <div className="px-20 py-18 bg-white">
-              <div className="text-[13.5px] font-semibold text-[#111827] mb-14">
+            {/* Khối Thông tin cá nhân thuần typography 2 cột sạch sẽ */}
+            <div className="px-18 py-16 bg-white">
+              <div className="text-[14px] font-semibold text-[#111827] mb-12">
                 Thông tin cá nhân
               </div>
 
-              <div className="flex flex-col gap-12 text-[13.5px]">
+              <div className="flex flex-col gap-10 text-[13.5px]">
                 <div className="flex items-center gap-12 group">
-                  <span className="w-126 shrink-0 flex items-center gap-8 text-[#6B7280]">
-                    <AtSign size={15} className="text-gray-400 shrink-0" />
-                    <span>Tên đăng nhập</span>
-                  </span>
+                  <span className="w-108 shrink-0 text-[#6B7280]">Tên đăng nhập</span>
                   <span className="flex-1 min-w-0 text-[#111827] truncate">
-                    {user?.username || '—'}
+                    {user?.username ? `@${user.username}` : '—'}
                   </span>
                   {user?.username && (
                     <button
                       type="button"
                       onClick={() => handleCopy('username', user.username, 'tên đăng nhập')}
                       className="w-24 h-24 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
-                      title="Sao chép tên đăng nhập"
+                      title="Sao chép"
                     >
                       {copiedField === 'username' ? (
-                        <Check size={14} className="text-emerald-600" />
+                        <Check size={14} className="text-primary" />
                       ) : (
-                        <Copy size={13.5} />
+                        <Copy size={13} />
                       )}
                     </button>
                   )}
                 </div>
 
                 <div className="flex items-center gap-12 group">
-                  <span className="w-126 shrink-0 flex items-center gap-8 text-[#6B7280]">
-                    <Mail size={15} className="text-gray-400 shrink-0" />
-                    <span>Email</span>
-                  </span>
+                  <span className="w-108 shrink-0 text-[#6B7280]">Email</span>
                   <span className="flex-1 min-w-0 text-[#111827] truncate">
                     {user?.email || '—'}
                   </span>
@@ -288,25 +334,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                       type="button"
                       onClick={() => handleCopy('email', user.email, 'email')}
                       className="w-24 h-24 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
-                      title="Sao chép email"
+                      title="Sao chép"
                     >
                       {copiedField === 'email' ? (
-                        <Check size={14} className="text-emerald-600" />
+                        <Check size={14} className="text-primary" />
                       ) : (
-                        <Copy size={13.5} />
+                        <Copy size={13} />
                       )}
                     </button>
                   )}
                 </div>
 
                 <div className="flex items-center gap-12">
-                  <span className="w-126 shrink-0 flex items-center gap-8 text-[#6B7280]">
-                    <Phone size={15} className="text-gray-400 shrink-0" />
-                    <span>Số điện thoại</span>
-                  </span>
+                  <span className="w-108 shrink-0 text-[#6B7280]">Số điện thoại</span>
                   <span
                     className={`flex-1 min-w-0 truncate ${
-                      user?.phone ? 'text-[#111827]' : 'text-gray-400'
+                      user?.phone ? 'text-[#111827]' : 'text-[#9CA3AF]'
                     }`}
                   >
                     {user?.phone || 'Chưa cập nhật'}
@@ -314,13 +357,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 </div>
 
                 <div className="flex items-start gap-12">
-                  <span className="w-126 shrink-0 flex items-center gap-8 text-[#6B7280] pt-1">
-                    <FileText size={15} className="text-gray-400 shrink-0" />
-                    <span>Giới thiệu</span>
-                  </span>
+                  <span className="w-108 shrink-0 text-[#6B7280]">Giới thiệu</span>
                   <span
-                    className={`flex-1 min-w-0 whitespace-pre-wrap wrap-break-words leading-relaxed ${
-                      user?.bio ? 'text-[#111827]' : 'text-gray-400'
+                    className={`flex-1 min-w-0 whitespace-pre-wrap break-words leading-relaxed ${
+                      user?.bio ? 'text-[#111827]' : 'text-[#9CA3AF]'
                     }`}
                   >
                     {user?.bio || 'Chưa có giới thiệu'}
@@ -329,16 +369,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               </div>
             </div>
 
-            {/* Footer đồng bộ tông màu thương hiệu */}
-            <div className="px-20 py-14 border-t border-gray-100 bg-[#FAFAFB]">
+            {/* Nút Cập nhật dạng thanh phẳng tối giản chuẩn Zalo PC */}
+            <div className="border-t border-gray-200/80 bg-white">
               <button
                 type="button"
                 onClick={enterEditMode}
                 disabled={loading}
-                className="w-full h-40 rounded-[9px] flex items-center justify-center gap-8 text-[14px] font-normal bg-[#E3F5F2] text-[#00695C] hover:bg-[#D5EFEA] active:bg-[#C6E8E1] border border-[#CFE8E3]/80 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full h-46 flex items-center justify-center gap-7 text-[14px] font-normal text-[#111827] hover:bg-[#F3F4F6] active:bg-[#E5E7EB] transition-colors cursor-pointer disabled:opacity-60"
               >
-                <Pencil size={15} strokeWidth={1.8} />
-                <span>Cập nhật thông tin</span>
+                <Pencil size={14} strokeWidth={1.8} className="text-gray-600" />
+                <span>Cập nhật</span>
               </button>
             </div>
           </div>
@@ -349,7 +389,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
             onFinish={handleSaveProfile}
             className="[&_.ant-form-item]:mb-14! [&_.ant-form-item:last-child]:mb-0! [&_.ant-form-item-label]:pb-4!"
           >
-            <div className="px-20 pt-16 pb-28">
+            <div className="px-18 pt-16 pb-28">
               <Form.Item
                 name="displayName"
                 label={<span className="text-[13px] text-gray-700">Tên hiển thị</span>}
@@ -364,7 +404,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               >
                 <Input
                   placeholder="Nhập tên hiển thị"
-                  className="h-38! rounded-8!"
+                  className="h-38! rounded-[8px]!"
                   disabled={loading}
                 />
               </Form.Item>
@@ -381,7 +421,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               >
                 <Input
                   placeholder="Nhập số điện thoại (tùy chọn)"
-                  className="h-38! rounded-8!"
+                  className="h-38! rounded-[8px]!"
                   disabled={loading}
                 />
               </Form.Item>
@@ -396,17 +436,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                   maxLength={500}
                   showCount
                   placeholder="Viết vài dòng giới thiệu về bạn..."
-                  className="rounded-8!"
+                  className="rounded-[8px]!"
                   disabled={loading}
                 />
               </Form.Item>
             </div>
 
-            <div className="px-20 py-14 border-t border-gray-100 bg-[#FAFAFB] flex items-center justify-end gap-8">
+            <div className="px-18 py-12 border-t border-gray-200/80 bg-[#FAFAFB] flex items-center justify-end gap-8">
               <Button
                 onClick={() => setMode('view')}
                 disabled={loading}
-                className="h-38! px-16! rounded-8! shadow-none!"
+                className="h-36! px-16! rounded-[8px]! shadow-none!"
               >
                 Hủy
               </Button>
@@ -414,9 +454,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 type="primary"
                 htmlType="submit"
                 loading={loading}
-                className="h-38! px-20! rounded-8! shadow-none!"
+                className="h-36! px-18! rounded-[8px]! shadow-none!"
               >
-                Lưu thay đổi
+                Cập nhật
               </Button>
             </div>
           </Form>
@@ -476,20 +516,18 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
       closable={false}
       title={null}
       footer={null}
-      width={420}
+      width={400}
       styles={modalStyles}
     >
-      <div className="h-50 px-18 flex items-center justify-between border-b border-gray-100 bg-white">
-        <span className="text-[15.5px] font-semibold text-[#111827] tracking-[-0.01em]">
-          Đổi mật khẩu
-        </span>
+      <div className="h-48 px-16 flex items-center justify-between border-b border-gray-200/80 bg-white">
+        <span className="text-[15px] font-semibold text-[#111827]">Đổi mật khẩu</span>
         <button
           type="button"
           onClick={onClose}
-          className="w-30 h-30 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer transition-colors outline-none"
+          className="w-28 h-28 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer transition-colors outline-none"
           title="Đóng"
         >
-          <X size={18} strokeWidth={2} />
+          <X size={18} strokeWidth={1.9} />
         </button>
       </div>
 
@@ -499,7 +537,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
         onFinish={handleSubmit}
         className="[&_.ant-form-item]:mb-14! [&_.ant-form-item:last-child]:mb-0! [&_.ant-form-item-label]:pb-4!"
       >
-        <div className="px-20 pt-16 pb-18">
+        <div className="px-18 pt-16 pb-18">
           <Form.Item
             name="currentPassword"
             label={<span className="text-[13px] text-gray-700">Mật khẩu hiện tại</span>}
@@ -507,7 +545,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Nhập mật khẩu hiện tại"
-              className="h-38! rounded-8!"
+              className="h-38! rounded-[8px]!"
               autoComplete="current-password"
               disabled={loading}
             />
@@ -524,7 +562,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Tối thiểu 6 ký tự"
-              className="h-38! rounded-8!"
+              className="h-38! rounded-[8px]!"
               autoComplete="new-password"
               disabled={loading}
             />
@@ -548,18 +586,18 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Nhập lại mật khẩu mới"
-              className="h-38! rounded-8!"
+              className="h-38! rounded-[8px]!"
               autoComplete="new-password"
               disabled={loading}
             />
           </Form.Item>
         </div>
 
-        <div className="px-20 py-14 border-t border-gray-100 bg-[#FAFAFB] flex items-center justify-end gap-8">
+        <div className="px-18 py-12 border-t border-gray-200/80 bg-[#FAFAFB] flex items-center justify-end gap-8">
           <Button
             onClick={onClose}
             disabled={loading}
-            className="h-38! px-16! rounded-8! shadow-none!"
+            className="h-36! px-16! rounded-[8px]! shadow-none!"
           >
             Hủy
           </Button>
@@ -567,7 +605,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             type="primary"
             htmlType="submit"
             loading={loading}
-            className="h-38! px-20! rounded-8! shadow-none!"
+            className="h-36! px-18! rounded-[8px]! shadow-none!"
           >
             Đổi mật khẩu
           </Button>

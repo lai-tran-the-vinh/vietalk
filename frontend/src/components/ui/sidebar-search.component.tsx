@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Flex, Image, Input, Typography } from 'antd';
-import { Search, UserPlus, UsersRound } from 'lucide-react';
+import { Search, UserRoundPlus } from 'lucide-react';
+import { UsersRoundPlusIcon } from './nav-icons.component';
 import Avatar from 'react-avatar';
 import { useNavigate } from 'react-router';
 import useChatStore from '@/stores/chat.store';
@@ -273,7 +274,7 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
                 onClick={() => setOpen(true)}
                 title="Thêm bạn"
               >
-                <UserPlus size={18} strokeWidth={1.8} />
+                <UserRoundPlus size={18} strokeWidth={1.8} />
               </button>
               <button
                 type="button"
@@ -281,7 +282,7 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
                 onClick={() => setGroupModalOpen(true)}
                 title="Tạo nhóm"
               >
-                <UsersRound size={18} strokeWidth={1.8} />
+                <UsersRoundPlusIcon size={18} strokeWidth={1.8} />
               </button>
             </Flex>
           )}
