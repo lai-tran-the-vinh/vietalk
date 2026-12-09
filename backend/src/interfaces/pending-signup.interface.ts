@@ -1,6 +1,5 @@
-import { Document } from 'mongoose';
-
-interface PendingSignupInterface extends Document {
+export interface PendingSignupInterface {
+    id: string;
     email: string;
     username: string;
     hashedPassword: string;
@@ -11,8 +10,8 @@ interface PendingSignupInterface extends Document {
     resendCount: number;
     attempts: number;
     expiresAt: Date;
-    createdAt?: Date;
-    updatedAt?: Date;
+    createdAt: Date;
+    updatedAt: Date;
 }
 
 export default PendingSignupInterface;

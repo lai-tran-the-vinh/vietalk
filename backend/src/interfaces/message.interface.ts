@@ -1,15 +1,17 @@
-import mongoose, { Document } from 'mongoose';
+export type MessageType =
+    | 'text'
+    | 'image'
+    | 'video'
+    | 'voice'
+    | 'file'
+    | 'sticker'
+    | 'call';
 
-export type MessageType = 'text' | 'image' | 'video' | 'voice' | 'file' | 'sticker' | 'call';
-
-export interface MessageReactionInterface {
-    userId: mongoose.Types.ObjectId | string;
-    emoji: string;
-}
+export type MessageStatus = 'sending' | 'sent' | 'seen' | 'failed';
 
 export interface ReplyToInterface {
-    messageId: mongoose.Types.ObjectId | string;
-    senderId: mongoose.Types.ObjectId | string;
+    messageId: string;
+    senderId: string;
     type: MessageType;
     content?: string;
     isEncrypted?: boolean;
@@ -17,10 +19,18 @@ export interface ReplyToInterface {
     fileName?: string;
 }
 
-interface MessageInterface extends Document {
-    conversationId: mongoose.Types.ObjectId;
-    senderId: mongoose.Types.ObjectId;
+export interface MessageReactionInterface {
+    userId: string;
+    emoji: string;
+}
+
+export interface MessageInterface {
+    _id: string;
+    conversationId: string;
+    senderId: string;
     type: MessageType;
+    status: MessageStatus;
+    isEncrypted?: boolean;
     content?: string;
     imageUrl?: string;
     fileUrl?: string;
@@ -28,12 +38,9 @@ interface MessageInterface extends Document {
     fileSize?: number;
     mimeType?: string;
     duration?: number;
-    status: 'sending' | 'sent' | 'seen' | 'failed';
-    isEncrypted?: boolean;
     replyTo?: ReplyToInterface | null;
     reactions?: MessageReactionInterface[];
     isRecalled?: boolean;
-    deletedFor?: mongoose.Types.ObjectId[];
     createdAt: Date;
     updatedAt: Date;
 }

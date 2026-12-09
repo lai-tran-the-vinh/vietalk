@@ -1,10 +1,8 @@
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import UserModel from '../models/user.model';
-import Session from '../models/session.model';
-import PendingSignupModel from '../models/pending-signup.model';
-import PasswordResetModel from '../models/password-reset.model';
+import { Prisma } from '@prisma/client';
+import prisma from '../helpers/prisma.helper';
 import IdentityBloomRegistry from '../helpers/bloom-filter.helper';
 import MailHelper from '../helpers/mail.helper';
 
@@ -12,7 +10,7 @@ const ACCESS_TOKEN_TTL = '10000000000000s';
 const REFRESH_TOKEN_TTL = 14 * 24 * 60 * 60 * 1000; // 14 ngày theo mili giây
 
 const OTP_TTL_MS = 5 * 60 * 1000; // Mã OTP có hiệu lực 5 phút
-const PENDING_SIGNUP_TTL_MS = 15 * 60 * 1000; // Phiên đăng ký tạm tự xóa sau 15 phút
+const PENDING_SIGNUP_TTL_MS = 15 * 60 * 1000; // Phiên đăng ký tạm hết hạn sau 15 phút
 const RESEND_COOLDOWN_MS = 60 * 1000; // Chờ 60 giây giữa 2 lần gửi OTP
 const MAX_RESEND_COUNT = 5;
 const MAX_OTP_ATTEMPTS = 5;
@@ -77,7 +75,7 @@ const verifyOtpHash = (
     return crypto.timingSafeEqual(actualBuf, expectedBuf);
 };
 
-const issueSessionTokens = async (userId: unknown) => {
+const issueSessionTokens = async (userId: string) => {
     const accessToken = jwt.sign(
         { userId },
         process.env.ACCESS_TOKEN_SECRET as string,
@@ -86,10 +84,12 @@ const issueSessionTokens = async (userId: unknown) => {
 
     const refreshToken = crypto.randomBytes(40).toString('hex');
 
-    await Session.create({
-        userId,
-        refreshToken,
-        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL),
+    await prisma.session.create({
+        data: {
+            userId,
+            refreshToken,
+            expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL),
+        },
     });
 
     return {
@@ -116,7 +116,7 @@ class AuthenticationService {
     /**
      * Kiểm tra username & email tồn tại theo kiến trúc 2 tầng:
      * Tầng 1: Bloom Filter trên RAM (false => chắc chắn 100% khả dụng, 0 query DB)
-     * Tầng 2: Chỉ khi Bloom Filter trả true mới tra Unique Index trong MongoDB
+     * Tầng 2: Chỉ khi Bloom Filter trả true mới tra Unique Index trong PostgreSQL
      */
     static checkAvailability = async (params: {
         username?: string;
@@ -137,8 +137,9 @@ class AuthenticationService {
             } else if (!IdentityBloomRegistry.mightContainUsername(normalized)) {
                 result.username = { valid: true, available: true };
             } else {
-                const existed = await UserModel.exists({
-                    username: normalized,
+                const existed = await prisma.user.findUnique({
+                    where: { username: normalized },
+                    select: { id: true },
                 });
                 result.username = {
                     valid: true,
@@ -163,7 +164,10 @@ class AuthenticationService {
             } else if (!IdentityBloomRegistry.mightContainEmail(normalized)) {
                 result.email = { valid: true, available: true };
             } else {
-                const existed = await UserModel.exists({ email: normalized });
+                const existed = await prisma.user.findUnique({
+                    where: { email: normalized },
+                    select: { id: true },
+                });
                 result.email = {
                     valid: true,
                     available: !existed,
@@ -177,10 +181,6 @@ class AuthenticationService {
         return result;
     };
 
-    /**
-     * Bước 1 đăng ký: Validate, kiểm tra trùng username/email, lưu phiên tạm PendingSignup
-     * và gửi mã OTP 6 số về email để xác thực chống spam.
-     */
     static requestSignupOtp = async (payload: {
         username: string;
         password: string;
@@ -209,8 +209,11 @@ class AuthenticationService {
         }
 
         const [existingUsername, existingEmail] = await Promise.all([
-            UserModel.exists({ username }),
-            UserModel.exists({ email }),
+            prisma.user.findUnique({
+                where: { username },
+                select: { id: true },
+            }),
+            prisma.user.findUnique({ where: { email }, select: { id: true } }),
         ]);
 
         if (existingUsername) {
@@ -221,9 +224,14 @@ class AuthenticationService {
         }
 
         const now = Date.now();
-        const existingPending = await PendingSignupModel.findOne({ email });
+        const existingPending = await prisma.pendingSignup.findUnique({
+            where: { email },
+        });
 
-        if (existingPending) {
+        const isActivePending =
+            existingPending && existingPending.expiresAt.getTime() > now;
+
+        if (isActivePending) {
             const elapsed = now - existingPending.lastSentAt.getTime();
             if (elapsed < RESEND_COOLDOWN_MS) {
                 const retryAfter = Math.ceil(
@@ -247,10 +255,13 @@ class AuthenticationService {
         const otpHash = hashOtp(email, otp);
         const hashedPassword = await bcrypt.hash(password, 10);
         const displayName = `${firstName} ${lastName}`;
+        const nextResendCount = isActivePending
+            ? existingPending.resendCount + 1
+            : 1;
 
-        await PendingSignupModel.findOneAndUpdate(
-            { email },
-            {
+        await prisma.pendingSignup.upsert({
+            where: { email },
+            create: {
                 email,
                 username,
                 hashedPassword,
@@ -258,14 +269,22 @@ class AuthenticationService {
                 otpHash,
                 otpExpiresAt: new Date(now + OTP_TTL_MS),
                 lastSentAt: new Date(now),
-                resendCount: existingPending
-                    ? existingPending.resendCount + 1
-                    : 1,
+                resendCount: 1,
                 attempts: 0,
                 expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
             },
-            { upsert: true, new: true }
-        );
+            update: {
+                username,
+                hashedPassword,
+                displayName,
+                otpHash,
+                otpExpiresAt: new Date(now + OTP_TTL_MS),
+                lastSentAt: new Date(now),
+                resendCount: nextResendCount,
+                attempts: 0,
+                expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
+            },
+        });
 
         const mailResult = await MailHelper.sendSignupOtpEmail(
             email,
@@ -281,23 +300,27 @@ class AuthenticationService {
         };
     };
 
-    /**
-     * Gửi lại mã OTP mới cho phiên đăng ký tạm đang mở (có cooldown 60s & giới hạn 5 lần)
-     */
     static resendSignupOtp = async (rawEmail: string) => {
         const email = normalizeEmail(rawEmail);
         const emailError = validateEmailFormat(email);
         if (emailError) throw createHttpError(emailError, 400);
 
-        const pending = await PendingSignupModel.findOne({ email });
-        if (!pending) {
+        const now = Date.now();
+        const pending = await prisma.pendingSignup.findUnique({
+            where: { email },
+        });
+        if (!pending || pending.expiresAt.getTime() <= now) {
+            if (pending) {
+                await prisma.pendingSignup
+                    .delete({ where: { id: pending.id } })
+                    .catch(() => {});
+            }
             throw createHttpError(
                 'Phiên đăng ký đã hết hạn. Vui lòng điền lại thông tin đăng ký.',
                 404
             );
         }
 
-        const now = Date.now();
         const elapsed = now - pending.lastSentAt.getTime();
         if (elapsed < RESEND_COOLDOWN_MS) {
             const retryAfter = Math.ceil(
@@ -318,13 +341,17 @@ class AuthenticationService {
         }
 
         const otp = generateOtpCode();
-        pending.otpHash = hashOtp(email, otp);
-        pending.otpExpiresAt = new Date(now + OTP_TTL_MS);
-        pending.lastSentAt = new Date(now);
-        pending.resendCount += 1;
-        pending.attempts = 0;
-        pending.expiresAt = new Date(now + PENDING_SIGNUP_TTL_MS);
-        await pending.save();
+        await prisma.pendingSignup.update({
+            where: { id: pending.id },
+            data: {
+                otpHash: hashOtp(email, otp),
+                otpExpiresAt: new Date(now + OTP_TTL_MS),
+                lastSentAt: new Date(now),
+                resendCount: pending.resendCount + 1,
+                attempts: 0,
+                expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
+            },
+        });
 
         const mailResult = await MailHelper.sendSignupOtpEmail(
             email,
@@ -340,10 +367,6 @@ class AuthenticationService {
         };
     };
 
-    /**
-     * Bước 2 đăng ký: Xác thực mã OTP 6 số, tạo tài khoản User chính thức,
-     * nạp username & email vào Bloom Filter và đăng nhập tự động.
-     */
     static verifySignupOtp = async (payload: {
         email: string;
         otp: string;
@@ -356,15 +379,23 @@ class AuthenticationService {
             throw createHttpError('Mã xác thực phải gồm đúng 6 chữ số.', 400);
         }
 
-        const pending = await PendingSignupModel.findOne({ email });
-        if (!pending) {
+        const now = Date.now();
+        const pending = await prisma.pendingSignup.findUnique({
+            where: { email },
+        });
+        if (!pending || pending.expiresAt.getTime() <= now) {
+            if (pending) {
+                await prisma.pendingSignup
+                    .delete({ where: { id: pending.id } })
+                    .catch(() => {});
+            }
             throw createHttpError(
                 'Phiên đăng ký không tồn tại hoặc đã hết hạn. Vui lòng đăng ký lại.',
                 404
             );
         }
 
-        if (pending.otpExpiresAt.getTime() < Date.now()) {
+        if (pending.otpExpiresAt.getTime() < now) {
             throw createHttpError(
                 'Mã xác thực đã hết hạn. Vui lòng bấm gửi lại mã mới.',
                 400
@@ -380,9 +411,12 @@ class AuthenticationService {
 
         const isMatch = verifyOtpHash(email, otp, pending.otpHash);
         if (!isMatch) {
-            pending.attempts += 1;
-            await pending.save();
-            const remaining = MAX_OTP_ATTEMPTS - pending.attempts;
+            const nextAttempts = pending.attempts + 1;
+            await prisma.pendingSignup.update({
+                where: { id: pending.id },
+                data: { attempts: nextAttempts },
+            });
+            const remaining = MAX_OTP_ATTEMPTS - nextAttempts;
             throw createHttpError(
                 remaining > 0
                     ? `Mã xác thực không chính xác (còn ${remaining} lần thử).`
@@ -391,53 +425,48 @@ class AuthenticationService {
             );
         }
 
-        // Chốt chặn cuối chống race condition nếu có người khác vừa lấy trùng username/email
-        const [existingUsername, existingEmail] = await Promise.all([
-            UserModel.exists({ username: pending.username }),
-            UserModel.exists({ email: pending.email }),
-        ]);
-
-        if (existingUsername) {
-            await PendingSignupModel.deleteOne({ _id: pending._id });
-            throw createHttpError(
-                'Tên đăng nhập vừa có người khác đăng ký. Vui lòng chọn tên khác.',
-                409
-            );
-        }
-        if (existingEmail) {
-            await PendingSignupModel.deleteOne({ _id: pending._id });
-            throw createHttpError('Email này đã được đăng ký tài khoản.', 409);
-        }
-
         let createdUser;
         try {
-            createdUser = await UserModel.create({
-                username: pending.username,
-                hashedPassword: pending.hashedPassword,
-                email: pending.email,
-                displayName: pending.displayName,
-                avatarUrl: payload.avatarUrl || undefined,
+            // ACID Transaction: tạo User chính thức + xóa PendingSignup cùng lúc
+            createdUser = await prisma.$transaction(async (tx) => {
+                const user = await tx.user.create({
+                    data: {
+                        username: pending.username,
+                        hashedPassword: pending.hashedPassword,
+                        email: pending.email,
+                        displayName: pending.displayName,
+                        avatarUrl: payload.avatarUrl || null,
+                    },
+                });
+                await tx.pendingSignup.delete({ where: { id: pending.id } });
+                return user;
             });
-        } catch (err: any) {
-            if (err?.code === 11000) {
-                const isEmailDup = Boolean(err?.keyPattern?.email);
+        } catch (err: unknown) {
+            if (
+                err instanceof Prisma.PrismaClientKnownRequestError &&
+                err.code === 'P2002'
+            ) {
+                const target = Array.isArray(err.meta?.target)
+                    ? err.meta.target
+                    : [];
+                const isEmailDup = target.includes('email');
+                await prisma.pendingSignup
+                    .delete({ where: { id: pending.id } })
+                    .catch(() => {});
                 throw createHttpError(
                     isEmailDup
                         ? 'Email này đã được đăng ký tài khoản.'
-                        : 'Tên đăng nhập đã tồn tại.',
+                        : 'Tên đăng nhập vừa có người khác đăng ký. Vui lòng chọn tên khác.',
                     409
                 );
             }
             throw err;
         }
 
-        // Nạp ngay vào Bloom Filter để các lần kiểm tra tiếp theo chặn tức thì
         IdentityBloomRegistry.addUsername(createdUser.username);
         IdentityBloomRegistry.addEmail(createdUser.email);
 
-        await PendingSignupModel.deleteOne({ _id: pending._id });
-
-        return issueSessionTokens(createdUser._id);
+        return issueSessionTokens(createdUser.id);
     };
 
     static signup = async (
@@ -458,8 +487,11 @@ class AuthenticationService {
         if (emailError) throw createHttpError(emailError, 400);
 
         const [duplicateUsername, duplicateEmail] = await Promise.all([
-            UserModel.exists({ username }),
-            UserModel.exists({ email }),
+            prisma.user.findUnique({
+                where: { username },
+                select: { id: true },
+            }),
+            prisma.user.findUnique({ where: { email }, select: { id: true } }),
         ]);
         if (duplicateUsername) {
             throw createHttpError('Tên đăng nhập đã tồn tại.', 409);
@@ -470,12 +502,14 @@ class AuthenticationService {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        await UserModel.create({
-            username,
-            hashedPassword,
-            email,
-            displayName: `${firstName.trim()} ${lastName.trim()}`,
-            avatarUrl,
+        await prisma.user.create({
+            data: {
+                username,
+                hashedPassword,
+                email,
+                displayName: `${firstName.trim()} ${lastName.trim()}`,
+                avatarUrl: avatarUrl || null,
+            },
         });
 
         IdentityBloomRegistry.addUsername(username);
@@ -484,7 +518,10 @@ class AuthenticationService {
 
     static signin = async (rawUsername: string, password: string) => {
         const username = normalizeUsername(rawUsername);
-        const user = await UserModel.findOne({ username });
+        const user = await prisma.user.findUnique({
+            where: { username },
+            select: { id: true, hashedPassword: true },
+        });
         if (!user) {
             throw createHttpError(
                 'Tên đăng nhập hoặc mật khẩu không chính xác.',
@@ -503,20 +540,25 @@ class AuthenticationService {
             );
         }
 
-        return issueSessionTokens(user._id);
+        return issueSessionTokens(user.id);
     };
 
     static signout = async (refreshToken: string) => {
-        await Session.deleteOne({ refreshToken });
+        await prisma.session.deleteMany({ where: { refreshToken } });
     };
 
     static refreshAccessToken = async (token: string) => {
-        const session = await Session.findOne({ refreshToken: token });
+        const session = await prisma.session.findUnique({
+            where: { refreshToken: token },
+        });
         if (!session) {
             throw createHttpError('Token không hợp lệ hoặc đã hết hạn.', 403);
         }
 
         if (session.expiresAt < new Date()) {
+            await prisma.session
+                .delete({ where: { id: session.id } })
+                .catch(() => {});
             throw createHttpError('Token đã hết hạn.', 403);
         }
 
@@ -529,15 +571,15 @@ class AuthenticationService {
         return { accessToken };
     };
 
-    /**
-     * Bước 1 Quên mật khẩu: kiểm tra email tồn tại, tạo OTP 6 số và gửi mail.
-     */
     static requestPasswordResetOtp = async (rawEmail: string) => {
         const email = normalizeEmail(rawEmail);
         const emailErr = validateEmailFormat(email);
         if (emailErr) throw createHttpError(emailErr, 400);
 
-        const user = await UserModel.findOne({ email });
+        const user = await prisma.user.findUnique({
+            where: { email },
+            select: { id: true, displayName: true },
+        });
         if (!user) {
             throw createHttpError(
                 'Không tìm thấy tài khoản nào được đăng ký với email này.',
@@ -546,8 +588,12 @@ class AuthenticationService {
         }
 
         const now = Date.now();
-        const existing = await PasswordResetModel.findOne({ email });
-        if (existing) {
+        const existing = await prisma.passwordReset.findUnique({
+            where: { email },
+        });
+        const isActive = existing && existing.expiresAt.getTime() > now;
+
+        if (isActive) {
             const elapsedMs = now - existing.lastSentAt.getTime();
             if (elapsedMs < RESEND_COOLDOWN_MS) {
                 const retryAfter = Math.ceil(
@@ -570,20 +616,28 @@ class AuthenticationService {
         const otp = generateOtpCode();
         const otpHash = hashOtp(email, otp);
 
-        await PasswordResetModel.findOneAndUpdate(
-            { email },
-            {
-                userId: user._id,
+        await prisma.passwordReset.upsert({
+            where: { email },
+            create: {
+                userId: user.id,
                 email,
                 otpHash,
                 otpExpiresAt: new Date(now + OTP_TTL_MS),
                 lastSentAt: new Date(now),
-                resendCount: existing ? existing.resendCount + 1 : 1,
+                resendCount: 1,
                 attempts: 0,
                 expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
             },
-            { upsert: true, new: true }
-        );
+            update: {
+                userId: user.id,
+                otpHash,
+                otpExpiresAt: new Date(now + OTP_TTL_MS),
+                lastSentAt: new Date(now),
+                resendCount: isActive ? existing.resendCount + 1 : 1,
+                attempts: 0,
+                expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
+            },
+        });
 
         const mailResult = await MailHelper.sendPasswordResetOtpEmail(
             email,
@@ -599,29 +653,28 @@ class AuthenticationService {
         };
     };
 
-    /**
-     * Gửi lại mã OTP đặt lại mật khẩu
-     */
     static resendPasswordResetOtp = async (rawEmail: string) => {
         const email = normalizeEmail(rawEmail);
         const emailErr = validateEmailFormat(email);
         if (emailErr) throw createHttpError(emailErr, 400);
 
-        const record = await PasswordResetModel.findOne({ email });
-        if (!record) {
+        const now = Date.now();
+        const record = await prisma.passwordReset.findUnique({
+            where: { email },
+            include: { user: { select: { id: true, displayName: true } } },
+        });
+        if (!record || record.expiresAt.getTime() <= now) {
+            if (record) {
+                await prisma.passwordReset
+                    .delete({ where: { id: record.id } })
+                    .catch(() => {});
+            }
             throw createHttpError(
                 'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu lại.',
                 404
             );
         }
 
-        const user = await UserModel.findById(record.userId);
-        if (!user) {
-            await PasswordResetModel.deleteOne({ _id: record._id });
-            throw createHttpError('Tài khoản không tồn tại.', 404);
-        }
-
-        const now = Date.now();
         const elapsedMs = now - record.lastSentAt.getTime();
         if (elapsedMs < RESEND_COOLDOWN_MS) {
             const retryAfter = Math.ceil(
@@ -642,17 +695,21 @@ class AuthenticationService {
         }
 
         const otp = generateOtpCode();
-        record.otpHash = hashOtp(email, otp);
-        record.otpExpiresAt = new Date(now + OTP_TTL_MS);
-        record.lastSentAt = new Date(now);
-        record.resendCount += 1;
-        record.attempts = 0;
-        record.expiresAt = new Date(now + PENDING_SIGNUP_TTL_MS);
-        await record.save();
+        await prisma.passwordReset.update({
+            where: { id: record.id },
+            data: {
+                otpHash: hashOtp(email, otp),
+                otpExpiresAt: new Date(now + OTP_TTL_MS),
+                lastSentAt: new Date(now),
+                resendCount: record.resendCount + 1,
+                attempts: 0,
+                expiresAt: new Date(now + PENDING_SIGNUP_TTL_MS),
+            },
+        });
 
         const mailResult = await MailHelper.sendPasswordResetOtpEmail(
             email,
-            user.displayName,
+            record.user.displayName,
             otp
         );
 
@@ -664,9 +721,6 @@ class AuthenticationService {
         };
     };
 
-    /**
-     * Bước 2 Quên mật khẩu: xác thực OTP 6 số, cập nhật mật khẩu mới và thu hồi các phiên cũ.
-     */
     static resetPasswordWithOtp = async (payload: {
         email: string;
         otp: string;
@@ -691,15 +745,23 @@ class AuthenticationService {
             );
         }
 
-        const record = await PasswordResetModel.findOne({ email });
-        if (!record) {
+        const now = Date.now();
+        const record = await prisma.passwordReset.findUnique({
+            where: { email },
+        });
+        if (!record || record.expiresAt.getTime() <= now) {
+            if (record) {
+                await prisma.passwordReset
+                    .delete({ where: { id: record.id } })
+                    .catch(() => {});
+            }
             throw createHttpError(
                 'Mã xác thực đã hết hạn hoặc không tồn tại. Vui lòng yêu cầu lại.',
                 400
             );
         }
 
-        if (record.otpExpiresAt.getTime() < Date.now()) {
+        if (record.otpExpiresAt.getTime() < now) {
             throw createHttpError(
                 'Mã xác thực đã hết hạn (quá 5 phút). Vui lòng bấm gửi lại mã mới.',
                 400
@@ -715,9 +777,12 @@ class AuthenticationService {
 
         const isValid = verifyOtpHash(email, otp, record.otpHash);
         if (!isValid) {
-            record.attempts += 1;
-            await record.save();
-            const remaining = MAX_OTP_ATTEMPTS - record.attempts;
+            const nextAttempts = record.attempts + 1;
+            await prisma.passwordReset.update({
+                where: { id: record.id },
+                data: { attempts: nextAttempts },
+            });
+            const remaining = MAX_OTP_ATTEMPTS - nextAttempts;
             throw createHttpError(
                 remaining > 0
                     ? `Mã xác thực không chính xác. Còn ${remaining} lần thử.`
@@ -726,18 +791,17 @@ class AuthenticationService {
             );
         }
 
-        const user = await UserModel.findById(record.userId);
-        if (!user) {
-            await PasswordResetModel.deleteOne({ _id: record._id });
-            throw createHttpError('Tài khoản không tồn tại.', 404);
-        }
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-        user.hashedPassword = await bcrypt.hash(newPassword, 10);
-        await user.save();
-
-        // Thu hồi toàn bộ refresh token cũ để đảm bảo an toàn sau khi đặt lại mật khẩu
-        await Session.deleteMany({ userId: user._id });
-        await PasswordResetModel.deleteOne({ _id: record._id });
+        // ACID Transaction: đổi mật khẩu + thu hồi toàn bộ phiên cũ + xóa yêu cầu OTP
+        await prisma.$transaction([
+            prisma.user.update({
+                where: { id: record.userId },
+                data: { hashedPassword },
+            }),
+            prisma.session.deleteMany({ where: { userId: record.userId } }),
+            prisma.passwordReset.delete({ where: { id: record.id } }),
+        ]);
     };
 }
 

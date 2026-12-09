@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import FriendService from '../services/friend.service';
-import ConversationService from '../services/conversation.service';
 import { getIO } from '../sockets/index.socket';
 
 class FriendController {
@@ -54,9 +53,7 @@ class FriendController {
             const { fromUser, conversation, fromId, toId } =
                 await FriendService.acceptFriendRequest(requestId, userId);
 
-            const user = fromUser as any;
-            const formattedConversation =
-                ConversationService.formatConversation(conversation);
+            const formattedConversation = conversation;
 
             // Bắn socket thông báo cuộc hội thoại mới cho cả 2 người dùng
             try {
@@ -80,9 +77,9 @@ class FriendController {
             return response.status(200).json({
                 message: 'Đã chấp nhận lời mời kết bạn.',
                 newFriend: {
-                    _id: user._id,
-                    displayName: user.displayName,
-                    avatarUrl: user.avatarUrl,
+                    _id: fromUser._id,
+                    displayName: fromUser.displayName,
+                    avatarUrl: fromUser.avatarUrl,
                 },
                 conversation: formattedConversation,
             });

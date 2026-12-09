@@ -1,30 +1,42 @@
-import mongoose, { Document } from 'mongoose';
-
 export interface ParticipantInterface {
-    userId: String;
+    _id: string;
+    username?: string;
+    displayName: string;
+    avatarUrl?: string | null;
     joinedAt: Date;
+    lastOnlineAt?: Date;
 }
 
 export interface GroupInterface {
-    name: String;
-    createdBy: mongoose.Types.ObjectId;
+    name: string;
+    createdBy?: string;
 }
 
 export interface LastMessageInterface {
-    _id: String;
-    content: String;
-    senderId: mongoose.Types.ObjectId;
+    _id: string;
+    content: string | null;
+    senderId: string;
+    type: string;
+    isRecalled?: boolean;
     createdAt: Date;
 }
 
-interface ConversationInterface extends Document {
-    type: String;
+export interface ConversationInterface {
+    _id: string;
+    type: 'direct' | 'group';
     participants: ParticipantInterface[];
     group?: GroupInterface;
     lastMessageAt: Date;
-    seenBy: mongoose.Types.ObjectId[];
-    lastMessage: LastMessageInterface;
-    unreadCount: Map<string, number>;
+    seenBy: Array<{
+        _id: string;
+        displayName: string;
+        avatarUrl?: string | null;
+    }>;
+    lastMessage: LastMessageInterface | null;
+    unreadCount: Record<string, number>;
+    lastReadMessage?: Record<string, string>;
+    createdAt: Date;
+    updatedAt: Date;
 }
 
 export default ConversationInterface;

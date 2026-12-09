@@ -1,10 +1,8 @@
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
-import MessageService from '../services/message.service';
-import ConversationModel from '../models/conversation.model';
-import UserModel from '../models/user.model';
-import MessageModel from '../models/message.model';
-import type { MediaPayload } from '../services/message.service';
+import prisma, { isValidUuid } from '../helpers/prisma.helper';
+import ConversationService from '../services/conversation.service';
+import MessageService, { type MediaPayload } from '../services/message.service';
 
 let ioInstance: Server | null = null;
 
@@ -35,10 +33,13 @@ const runSocket = (server: any) => {
                 process.env.ACCESS_TOKEN_SECRET as string
             );
 
-            socket.userId = decoded.userId;
+            if (!isValidUuid(decoded?.userId)) {
+                return next(new Error('Unauthorized'));
+            }
 
+            socket.userId = decoded.userId;
             next();
-        } catch (err) {
+        } catch {
             next(new Error('Unauthorized'));
         }
     });
@@ -46,7 +47,7 @@ const runSocket = (server: any) => {
     const onlineUsers = new Map<string, string>();
 
     io.on('connection', (socket) => {
-        const userId = (socket as any).userId;
+        const userId: string = (socket as any).userId;
         socket.join(`user_${userId}`);
         onlineUsers.set(userId, socket.id);
         io.emit('user_online', { userId });
@@ -105,7 +106,7 @@ const runSocket = (server: any) => {
                 }
 
                 const message = await MessageService.sendDirectMessage(
-                    (socket as any).userId,
+                    userId,
                     recipientId,
                     content ?? '',
                     conversationId,
@@ -116,32 +117,21 @@ const runSocket = (server: any) => {
                 );
 
                 // Gửi về room (bao gồm người gửi & nhận)
-                const messageObj = (message as any).toObject();
-                io.to(message.conversationId.toString()).emit(
-                    'receive_message',
-                    { ...messageObj, tempId }
-                );
+                io.to(message.conversationId).emit('receive_message', {
+                    ...message,
+                    tempId,
+                });
 
-                // Thông báo sidebar cho recipient
-                const conversation: any = await ConversationModel.findById(
-                    message.conversationId
-                )
-                    .populate('participants.userId')
-                    .lean();
-
+                // Thông báo sidebar cho các thành viên khác
+                const conversation =
+                    await ConversationService.getConversationById(
+                        message.conversationId
+                    );
                 if (!conversation) return;
-                conversation.participants = conversation.participants.map(
-                    (p: any) => ({
-                        ...p.userId,
-                        joinedAt: p.joinedAt,
-                    })
-                );
 
-                // Notify all participants except the sender
-                conversation.participants.forEach((p: any) => {
-                    const pId = p._id.toString();
-                    if (pId !== (socket as any).userId) {
-                        io.to(`user_${pId}`).emit(
+                conversation.participants.forEach((p) => {
+                    if (p._id !== userId) {
+                        io.to(`user_${p._id}`).emit(
                             'new_message_notification',
                             conversation
                         );
@@ -183,15 +173,12 @@ const runSocket = (server: any) => {
                 });
 
                 if (result.updatedConversation) {
-                    result.updatedConversation.participants.forEach(
-                        (p: any) => {
-                            const pId = p._id.toString();
-                            io.to(`user_${pId}`).emit(
-                                'new_message_notification',
-                                result.updatedConversation
-                            );
-                        }
-                    );
+                    result.updatedConversation.participants.forEach((p) => {
+                        io.to(`user_${p._id}`).emit(
+                            'new_message_notification',
+                            result.updatedConversation
+                        );
+                    });
                 }
             } catch (error) {
                 console.error('Lỗi thu hồi tin nhắn:', error);
@@ -213,63 +200,23 @@ const runSocket = (server: any) => {
 
         socket.on('mark_as_read', async (conversationId) => {
             try {
-                const userId = (socket as any).userId;
-                const conversation: any =
-                    await ConversationModel.findById(conversationId).lean();
-                if (!conversation) return;
-
-                const lastMessageId = conversation?.lastMessage?._id.toString();
-                const lastMessage = (await MessageModel.findById(
-                    lastMessageId
-                ).lean()) as any;
-                const senderId = lastMessage?.senderId?.toString();
-
-                if (senderId && senderId !== userId) {
-                    await MessageModel.findOneAndUpdate(
-                        { _id: lastMessageId },
-                        { status: 'seen' }
-                    );
-                }
-                await ConversationModel.findByIdAndUpdate(
+                const result = await MessageService.markConversationAsRead(
                     conversationId,
-                    {
-                        [`lastReadMessage.${userId}`]: lastMessageId,
-                        $set: {
-                            [`unreadCount.${(socket as any).userId}`]: 0,
-                        },
-                        $addToSet: {
-                            seenBy: userId,
-                        },
-                    },
-                    { new: true }
+                    userId
                 );
+                if (!result) return;
 
-                const populatedConversation: any =
-                    await ConversationModel.findById(conversationId)
-                        .populate('participants.userId')
-                        .populate({ path: 'seenBy', select: 'displayName avatarUrl' })
-                        .lean();
+                const { conversation, lastMessageId, senderId } = result;
 
-                if (!populatedConversation) return;
-
-                populatedConversation.participants =
-                    populatedConversation.participants.map((p: any) => ({
-                        ...p.userId,
-                        joinedAt: p.joinedAt,
-                    }));
-
-                if (senderId && senderId !== userId) {
+                if (lastMessageId && senderId && senderId !== userId) {
                     io.to(conversationId.toString()).emit('message_seen', {
                         messageId: lastMessageId,
                         conversationId,
-                        seenBy: populatedConversation.seenBy,
+                        seenBy: conversation.seenBy,
                     });
                 }
 
-                io.to(`user_${userId}`).emit(
-                    'marked_as_read',
-                    populatedConversation
-                );
+                io.to(`user_${userId}`).emit('marked_as_read', conversation);
             } catch (error) {
                 console.error(
                     'Có lỗi xảy ra trong quá trình cập nhật tin nhắn chưa đọc:',
@@ -283,19 +230,18 @@ const runSocket = (server: any) => {
          */
         socket.on('call:request', (data) => {
             const { to, ...rest } = data;
-            
-            // Kiểm tra xem người nhận có đang online không
+
             const isOffline = !onlineUsers.has(to);
             if (isOffline) {
                 socket.emit('call:response', {
                     from: to,
-                    response: 'offline'
+                    response: 'offline',
                 });
                 return;
             }
 
             io.to(`user_${to}`).emit('call:request', {
-                from: (socket as any).userId,
+                from: userId,
                 ...rest,
             });
         });
@@ -303,7 +249,7 @@ const runSocket = (server: any) => {
         socket.on('call:response', (data) => {
             const { to, ...rest } = data;
             io.to(`user_${to}`).emit('call:response', {
-                from: (socket as any).userId,
+                from: userId,
                 ...rest,
             });
         });
@@ -311,19 +257,20 @@ const runSocket = (server: any) => {
         socket.on('call:signal', (data) => {
             const { to, ...rest } = data;
             io.to(`user_${to}`).emit('call:signal', {
-                from: (socket as any).userId,
+                from: userId,
                 ...rest,
             });
         });
 
         socket.on('disconnect', async () => {
-            const userId = (socket as any).userId;
-
             onlineUsers.delete(userId);
 
-            await UserModel.findByIdAndUpdate(userId, {
-                lastOnlineAt: new Date(),
-            });
+            await prisma.user
+                .update({
+                    where: { id: userId },
+                    data: { lastOnlineAt: new Date() },
+                })
+                .catch(() => {});
 
             io.emit('user_offline', { userId });
         });

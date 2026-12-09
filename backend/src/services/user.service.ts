@@ -1,9 +1,9 @@
-import { Types } from 'mongoose';
 import bcrypt from 'bcrypt';
-import FriendRequestModel from '../models/friend-request.model';
-import FriendModel from '../models/friend.model';
-import UserModel from '../models/user.model';
-import Session from '../models/session.model';
+import prisma, { isValidUuid } from '../helpers/prisma.helper';
+import {
+    serializePublicUser,
+    USER_PUBLIC_SELECT,
+} from '../helpers/serializer.helper';
 import cloudinary from '../helpers/cloudinary.helper';
 
 export enum FriendRequestStatus {
@@ -13,103 +13,114 @@ export enum FriendRequestStatus {
     RECEIVED = 'received',
 }
 
-type UserSearchResult = {
-    _id: Types.ObjectId;
-    username: string;
-    displayName?: string;
-    avatarUrl?: string;
-};
-
 class UserService {
     static async searchUsers(keyword: string, currentUserId: string) {
-        // escape regex tránh lỗi ký tự đặc biệt
-        const safeKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const trimmed = keyword.trim();
+        if (!trimmed) return [];
 
-        // 1. tìm user
-        const users = await UserModel.find({
-            $or: [
-                { username: { $regex: safeKeyword, $options: 'i' } },
-                { displayName: { $regex: safeKeyword, $options: 'i' } },
-            ],
-            _id: { $ne: currentUserId },
-        })
-            .select('_id username displayName avatarUrl')
-            .limit(10)
-            .lean<UserSearchResult[]>();
+        // 1. Tìm user bằng ILIKE (case-insensitive) của PostgreSQL
+        const users = await prisma.user.findMany({
+            where: {
+                id: { not: currentUserId },
+                OR: [
+                    { username: { contains: trimmed, mode: 'insensitive' } },
+                    { displayName: { contains: trimmed, mode: 'insensitive' } },
+                ],
+            },
+            select: {
+                id: true,
+                username: true,
+                displayName: true,
+                avatarUrl: true,
+            },
+            take: 10,
+        });
 
         if (!users.length) return [];
 
-        const userIds = users.map((u) => u._id);
-        const currentId = currentUserId.toString();
+        const userIds = users.map((u) => u.id);
 
-        // 2. lấy friend
-        const friends = await FriendModel.find({
-            $or: [
-                { userA: currentUserId, userB: { $in: userIds } },
-                { userB: currentUserId, userA: { $in: userIds } },
-            ],
-        }).lean();
+        // 2. Truy vấn song song quan hệ bạn bè và lời mời kết bạn
+        const [friends, requests] = await Promise.all([
+            prisma.friend.findMany({
+                where: {
+                    OR: [
+                        { userAId: currentUserId, userBId: { in: userIds } },
+                        { userBId: currentUserId, userAId: { in: userIds } },
+                    ],
+                },
+                select: { userAId: true, userBId: true },
+            }),
+            prisma.friendRequest.findMany({
+                where: {
+                    OR: [
+                        { fromId: currentUserId, toId: { in: userIds } },
+                        { toId: currentUserId, fromId: { in: userIds } },
+                    ],
+                },
+                select: { id: true, fromId: true, toId: true },
+            }),
+        ]);
 
-        // 3. lấy request
-        const requests = await FriendRequestModel.find({
-            $or: [
-                { from: currentUserId, to: { $in: userIds } },
-                { to: currentUserId, from: { $in: userIds } },
-            ],
-        }).lean<any[]>();
-
-        // 4. build set
         const friendSet = new Set(
             friends.map((f) =>
-                f.userA.toString() === currentId
-                    ? f.userB.toString()
-                    : f.userA.toString()
+                f.userAId === currentUserId ? f.userBId : f.userAId
             )
         );
 
         const sentSet = new Set(
             requests
-                .filter((r) => r.from.toString() === currentId)
-                .map((r) => r.to.toString())
+                .filter((r) => r.fromId === currentUserId)
+                .map((r) => r.toId)
         );
 
         const receivedSet = new Set(
             requests
-                .filter((r) => r.to.toString() === currentId)
-                .map((r) => r.from.toString())
+                .filter((r) => r.toId === currentUserId)
+                .map((r) => r.fromId)
         );
 
-        // 5. map kết quả
         return users.map((user) => {
-            const userId = user._id.toString();
-
             let status: FriendRequestStatus = FriendRequestStatus.NONE;
-
-            if (friendSet.has(userId)) {
+            if (friendSet.has(user.id)) {
                 status = FriendRequestStatus.FRIEND;
-            } else if (sentSet.has(userId)) {
+            } else if (sentSet.has(user.id)) {
                 status = FriendRequestStatus.SENT;
-            } else if (receivedSet.has(userId)) {
+            } else if (receivedSet.has(user.id)) {
                 status = FriendRequestStatus.RECEIVED;
             }
 
             const request = requests.find(
                 (r) =>
-                    (r.from.toString() === currentId &&
-                        r.to.toString() === userId) ||
-                    (r.to.toString() === currentId &&
-                        r.from.toString() === userId)
+                    (r.fromId === currentUserId && r.toId === user.id) ||
+                    (r.toId === currentUserId && r.fromId === user.id)
             );
 
             return {
-                _id: userId,
+                _id: user.id,
                 username: user.username,
                 displayName: user.displayName,
-                avatarUrl: user.avatarUrl,
+                avatarUrl: user.avatarUrl ?? undefined,
                 status,
-                requestId: request?._id.toString(),
+                requestId: request?.id,
             };
         });
+    }
+
+    static async savePgpKey(userId: string, pgpPublicKey: string) {
+        await prisma.user.update({
+            where: { id: userId },
+            data: { pgpPublicKey },
+        });
+    }
+
+    static async getPgpKey(userId: string) {
+        if (!isValidUuid(userId)) return null;
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { pgpPublicKey: true },
+        });
+        return user;
     }
 
     static async updateAvatar(
@@ -117,29 +128,30 @@ class UserService {
         avatarUrl: string,
         avatarId?: string
     ) {
-        const existing = await UserModel.findById(userId)
-            .select('avatarId')
-            .lean<{ avatarId?: string } | null>();
+        const existing = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { avatarId: true },
+        });
+        if (!existing) return null;
 
-        const updatedUser = await UserModel.findByIdAndUpdate(
-            userId,
-            {
+        const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: {
                 avatarUrl,
                 ...(avatarId ? { avatarId } : {}),
             },
-            { new: true }
-        ).select('-hashedPassword');
+            select: USER_PUBLIC_SELECT,
+        });
 
-        // Xóa ảnh đại diện cũ trên Cloudinary (best-effort) để tránh rác lưu trữ
         if (
-            existing?.avatarId &&
+            existing.avatarId &&
             avatarId &&
             existing.avatarId !== avatarId
         ) {
             cloudinary.uploader.destroy(existing.avatarId).catch(() => {});
         }
 
-        return updatedUser;
+        return serializePublicUser(updatedUser);
     }
 
     static async updateCover(
@@ -147,28 +159,26 @@ class UserService {
         coverUrl: string,
         coverId?: string
     ) {
-        const existing = await UserModel.findById(userId)
-            .select('coverId')
-            .lean<{ coverId?: string } | null>();
+        const existing = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { coverId: true },
+        });
+        if (!existing) return null;
 
-        const updatedUser = await UserModel.findByIdAndUpdate(
-            userId,
-            {
+        const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: {
                 coverUrl,
                 ...(coverId ? { coverId } : {}),
             },
-            { new: true }
-        ).select('-hashedPassword -pgpKeyBackup');
+            select: USER_PUBLIC_SELECT,
+        });
 
-        if (
-            existing?.coverId &&
-            coverId &&
-            existing.coverId !== coverId
-        ) {
+        if (existing.coverId && coverId && existing.coverId !== coverId) {
             cloudinary.uploader.destroy(existing.coverId).catch(() => {});
         }
 
-        return updatedUser;
+        return serializePublicUser(updatedUser);
     }
 
     static async updateProfile(
@@ -200,26 +210,23 @@ class UserService {
             );
         }
 
-        const updateDoc: Record<string, unknown> = {
-            displayName,
-            bio,
-        };
-        const unsetDoc: Record<string, 1> = {};
-        if (phone) {
-            updateDoc.phone = phone;
-        } else {
-            unsetDoc.phone = 1;
-        }
+        const existing = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true },
+        });
+        if (!existing) return null;
 
-        const updatedUser = await UserModel.findByIdAndUpdate(
-            userId,
-            Object.keys(unsetDoc).length > 0
-                ? { $set: updateDoc, $unset: unsetDoc }
-                : { $set: updateDoc },
-            { new: true }
-        ).select('-hashedPassword');
+        const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: {
+                displayName,
+                bio,
+                phone: phone || null,
+            },
+            select: USER_PUBLIC_SELECT,
+        });
 
-        return updatedUser;
+        return serializePublicUser(updatedUser);
     }
 
     static async changePassword(
@@ -230,7 +237,9 @@ class UserService {
     ) {
         if (!currentPassword || !newPassword) {
             throw Object.assign(
-                new Error('Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.'),
+                new Error(
+                    'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.'
+                ),
                 { statusCode: 400 }
             );
         }
@@ -242,7 +251,10 @@ class UserService {
             );
         }
 
-        const user = await UserModel.findById(userId);
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true, hashedPassword: true },
+        });
         if (!user) {
             throw Object.assign(new Error('Không tìm thấy người dùng.'), {
                 statusCode: 404,
@@ -266,53 +278,60 @@ class UserService {
         );
         if (isSameAsOld) {
             throw Object.assign(
-                new Error('Mật khẩu mới không được trùng với mật khẩu hiện tại.'),
+                new Error(
+                    'Mật khẩu mới không được trùng với mật khẩu hiện tại.'
+                ),
                 { statusCode: 400 }
             );
         }
 
-        user.hashedPassword = await bcrypt.hash(newPassword, 10);
-        await user.save();
+        const newHashedPassword = await bcrypt.hash(newPassword, 10);
 
-        // Thu hồi các phiên đăng nhập trên thiết bị khác sau khi đổi mật khẩu
-        await Session.deleteMany({
-            userId: user._id,
-            ...(currentRefreshToken
-                ? { refreshToken: { $ne: currentRefreshToken } }
-                : {}),
-        });
+        // ACID Transaction: cập nhật mật khẩu + thu hồi mọi phiên trên thiết bị khác
+        await prisma.$transaction([
+            prisma.user.update({
+                where: { id: user.id },
+                data: { hashedPassword: newHashedPassword },
+            }),
+            prisma.session.deleteMany({
+                where: {
+                    userId: user.id,
+                    ...(currentRefreshToken
+                        ? { refreshToken: { not: currentRefreshToken } }
+                        : {}),
+                },
+            }),
+        ]);
     }
 
     static async getPgpKeyBackup(userId: string) {
-        const user = await UserModel.findById(userId)
-            .select('pgpKeyBackup pgpPublicKey')
-            .lean<{
-                pgpPublicKey?: string;
-                pgpKeyBackup?: {
-                    encryptedPrivateKey?: string;
-                    salt?: string;
-                    iv?: string;
-                    version?: number;
-                    updatedAt?: Date;
-                };
-            } | null>();
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+                pgpPublicKey: true,
+                pgpBackupEncryptedKey: true,
+                pgpBackupSalt: true,
+                pgpBackupIv: true,
+                pgpBackupVersion: true,
+                pgpBackupUpdatedAt: true,
+            },
+        });
 
-        const backup = user?.pgpKeyBackup;
         const hasBackup = !!(
-            backup?.encryptedPrivateKey &&
-            backup?.salt &&
-            backup?.iv
+            user?.pgpBackupEncryptedKey &&
+            user?.pgpBackupSalt &&
+            user?.pgpBackupIv
         );
 
         return {
             hasBackup,
             backup: hasBackup
                 ? {
-                      encryptedPrivateKey: backup!.encryptedPrivateKey!,
-                      salt: backup!.salt!,
-                      iv: backup!.iv!,
-                      version: backup!.version ?? 1,
-                      updatedAt: backup!.updatedAt ?? null,
+                      encryptedPrivateKey: user!.pgpBackupEncryptedKey!,
+                      salt: user!.pgpBackupSalt!,
+                      iv: user!.pgpBackupIv!,
+                      version: user!.pgpBackupVersion ?? 1,
+                      updatedAt: user!.pgpBackupUpdatedAt ?? null,
                   }
                 : null,
             pgpPublicKey: user?.pgpPublicKey || null,
@@ -349,21 +368,19 @@ class UserService {
         }
 
         const now = new Date();
-        const updateDoc: Record<string, unknown> = {
-            pgpKeyBackup: {
-                encryptedPrivateKey,
-                salt,
-                iv,
-                version: typeof version === 'number' ? version : 1,
-                updatedAt: now,
+        await prisma.user.update({
+            where: { id: userId },
+            data: {
+                pgpBackupEncryptedKey: encryptedPrivateKey,
+                pgpBackupSalt: salt,
+                pgpBackupIv: iv,
+                pgpBackupVersion: typeof version === 'number' ? version : 1,
+                pgpBackupUpdatedAt: now,
+                ...(pgpPublicKey && typeof pgpPublicKey === 'string'
+                    ? { pgpPublicKey }
+                    : {}),
             },
-        };
-
-        if (pgpPublicKey && typeof pgpPublicKey === 'string') {
-            updateDoc.pgpPublicKey = pgpPublicKey;
-        }
-
-        await UserModel.findByIdAndUpdate(userId, { $set: updateDoc });
+        });
 
         return {
             hasBackup: true,
@@ -372,8 +389,15 @@ class UserService {
     }
 
     static async deletePgpKeyBackup(userId: string) {
-        await UserModel.findByIdAndUpdate(userId, {
-            $unset: { pgpKeyBackup: 1 },
+        await prisma.user.update({
+            where: { id: userId },
+            data: {
+                pgpBackupEncryptedKey: null,
+                pgpBackupSalt: null,
+                pgpBackupIv: null,
+                pgpBackupVersion: null,
+                pgpBackupUpdatedAt: null,
+            },
         });
     }
 }

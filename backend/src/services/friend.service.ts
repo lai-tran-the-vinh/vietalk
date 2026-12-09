@@ -1,15 +1,25 @@
-import { Types } from 'mongoose';
-import UserModel from '../models/user.model';
-import FriendModel from '../models/friend.model';
-import FriendRequestModel from '../models/friend-request.model';
-import ConversationService from './conversation.service';
+import prisma, { isValidUuid } from '../helpers/prisma.helper';
+import {
+    CONVERSATION_INCLUDE,
+    serializeConversation,
+    serializeUserSummary,
+} from '../helpers/serializer.helper';
+
+const orderPair = (a: string, b: string): [string, string] =>
+    a < b ? [a, b] : [b, a];
 
 class FriendService {
     static sendFriendRequest = async (
-        from: Types.ObjectId | string | undefined,
+        from: string | undefined,
         to: string,
         message?: string
     ) => {
+        if (!from || !isValidUuid(from)) {
+            throw Object.assign(new Error('Chưa đăng nhập.'), {
+                statusCode: 401,
+            });
+        }
+
         if (!message || message.trim() === '') {
             throw Object.assign(
                 new Error('Vui lòng nhập lời nhắn kết bạn.'),
@@ -17,33 +27,44 @@ class FriendService {
             );
         }
 
-        if (from?.toString() === to) {
+        if (!isValidUuid(to)) {
+            throw Object.assign(new Error('Người dùng không tồn tại.'), {
+                statusCode: 404,
+            });
+        }
+
+        if (from === to) {
             throw Object.assign(
                 new Error('Bạn không thể gửi lời mời kết bạn cho chính mình.'),
                 { statusCode: 400 }
             );
         }
 
-        const userExist = await UserModel.exists({ _id: to });
+        const userExist = await prisma.user.findUnique({
+            where: { id: to },
+            select: { id: true },
+        });
         if (!userExist) {
             throw Object.assign(new Error('Người dùng không tồn tại.'), {
                 statusCode: 404,
             });
         }
 
-        let userA = from?.toString();
-        let userB = to.toString();
-        if (userA && userA > userB) {
-            [userA, userB] = [userB, userA];
-        }
+        const [userAId, userBId] = orderPair(from, to);
 
         const [alreadyFriend, existingRequest] = await Promise.all([
-            FriendModel.findOne({ userA, userB }),
-            FriendRequestModel.findOne({
-                $or: [
-                    { from, to },
-                    { from: to, to: from },
-                ],
+            prisma.friend.findUnique({
+                where: { userAId_userBId: { userAId, userBId } },
+                select: { id: true },
+            }),
+            prisma.friendRequest.findFirst({
+                where: {
+                    OR: [
+                        { fromId: from, toId: to },
+                        { fromId: to, toId: from },
+                    ],
+                },
+                select: { id: true },
             }),
         ]);
 
@@ -63,20 +84,53 @@ class FriendService {
             );
         }
 
-        const friendRequest = await FriendRequestModel.create({
-            from,
-            to,
-            message,
+        const created = await prisma.friendRequest.create({
+            data: {
+                fromId: from,
+                toId: to,
+                message: message.trim().slice(0, 300),
+            },
         });
 
-        return friendRequest;
+        return {
+            _id: created.id,
+            from: created.fromId,
+            to: created.toId,
+            message: created.message,
+            createdAt: created.createdAt,
+            updatedAt: created.updatedAt,
+        };
     };
 
     static acceptFriendRequest = async (
         requestId: string,
-        userId: Types.ObjectId | string | undefined
+        userId: string | undefined
     ) => {
-        const requestData = await FriendRequestModel.findById(requestId);
+        if (!userId || !isValidUuid(userId)) {
+            throw Object.assign(new Error('Chưa đăng nhập.'), {
+                statusCode: 401,
+            });
+        }
+
+        if (!isValidUuid(requestId)) {
+            throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
+                statusCode: 404,
+            });
+        }
+
+        const requestData = await prisma.friendRequest.findUnique({
+            where: { id: requestId },
+            include: {
+                from: {
+                    select: {
+                        id: true,
+                        username: true,
+                        displayName: true,
+                        avatarUrl: true,
+                    },
+                },
+            },
+        });
 
         if (!requestData) {
             throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
@@ -84,58 +138,90 @@ class FriendService {
             });
         }
 
-        if (requestData.to.toString() !== userId?.toString()) {
+        if (requestData.toId !== userId) {
             throw Object.assign(
                 new Error('Bạn không có quyền chấp nhận yêu cầu này.'),
                 { statusCode: 403 }
             );
         }
 
-        const [friend] = await Promise.all([
-            FriendModel.create({
-                userA: requestData.from,
-                userB: requestData.to,
-            }),
-            FriendRequestModel.findByIdAndDelete(requestId),
-        ]);
+        const [userAId, userBId] = orderPair(
+            requestData.fromId,
+            requestData.toId
+        );
 
-        const conversation =
-            await ConversationService.findOrCreateDirectConversation(
-                requestData.from,
-                requestData.to
-            );
+        // ACID Transaction: tạo quan hệ bạn bè + xóa lời mời + tìm hoặc tạo hội thoại 1-1
+        const { friend, conversation } = await prisma.$transaction(
+            async (tx) => {
+                const createdFriend = await tx.friend.upsert({
+                    where: { userAId_userBId: { userAId, userBId } },
+                    create: { userAId, userBId },
+                    update: {},
+                });
 
-        await conversation.populate([
-            {
-                path: 'participants.userId',
-                select: 'displayName avatarUrl lastOnlineAt',
-            },
-        ]);
+                await tx.friendRequest.delete({ where: { id: requestId } });
 
-        const fromUser = await UserModel.findById(requestData.from)
-            .select('_id displayName avatarUrl')
-            .lean();
+                let conv = await tx.conversation.findFirst({
+                    where: {
+                        type: 'direct',
+                        AND: [
+                            {
+                                participants: {
+                                    some: { userId: requestData.fromId },
+                                },
+                            },
+                            {
+                                participants: {
+                                    some: { userId: requestData.toId },
+                                },
+                            },
+                        ],
+                    },
+                    include: CONVERSATION_INCLUDE,
+                });
 
-        if (!fromUser) {
-            throw Object.assign(new Error('Người dùng không tồn tại.'), {
-                statusCode: 404,
-            });
-        }
+                if (!conv) {
+                    conv = await tx.conversation.create({
+                        data: {
+                            type: 'direct',
+                            lastMessageAt: new Date(),
+                            participants: {
+                                create: [
+                                    { userId: requestData.fromId },
+                                    { userId: requestData.toId },
+                                ],
+                            },
+                        },
+                        include: CONVERSATION_INCLUDE,
+                    });
+                }
+
+                return { friend: createdFriend, conversation: conv };
+            }
+        );
 
         return {
             friend,
-            conversation,
-            fromUser,
-            fromId: requestData.from,
-            toId: requestData.to,
+            conversation: serializeConversation(conversation),
+            fromUser: serializeUserSummary(requestData.from),
+            fromId: requestData.fromId,
+            toId: requestData.toId,
         };
     };
 
     static declineFriendRequest = async (
         requestId: string,
-        userId: Types.ObjectId | string | undefined
+        userId: string | undefined
     ) => {
-        const requestData = await FriendRequestModel.findById(requestId);
+        if (!isValidUuid(requestId)) {
+            throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
+                statusCode: 404,
+            });
+        }
+
+        const requestData = await prisma.friendRequest.findUnique({
+            where: { id: requestId },
+        });
 
         if (!requestData) {
             throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
@@ -143,22 +229,30 @@ class FriendService {
             });
         }
 
-        if (requestData.to.toString() !== userId?.toString()) {
+        if (requestData.toId !== userId) {
             throw Object.assign(
                 new Error('Bạn không có quyền từ chối yêu cầu này.'),
                 { statusCode: 403 }
             );
         }
 
-        await FriendRequestModel.findByIdAndDelete(requestId);
-        return { fromId: requestData.from, toId: requestData.to };
+        await prisma.friendRequest.delete({ where: { id: requestId } });
+        return { fromId: requestData.fromId, toId: requestData.toId };
     };
 
     static cancelFriendRequest = async (
         requestId: string,
-        userId: Types.ObjectId | string | undefined
+        userId: string | undefined
     ) => {
-        const requestData = await FriendRequestModel.findById(requestId);
+        if (!isValidUuid(requestId)) {
+            throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
+                statusCode: 404,
+            });
+        }
+
+        const requestData = await prisma.friendRequest.findUnique({
+            where: { id: requestId },
+        });
 
         if (!requestData) {
             throw Object.assign(new Error('Yêu cầu kết bạn không tồn tại.'), {
@@ -166,72 +260,113 @@ class FriendService {
             });
         }
 
-        if (requestData.from.toString() !== userId?.toString()) {
+        if (requestData.fromId !== userId) {
             throw Object.assign(
                 new Error('Bạn không có quyền hủy yêu cầu này.'),
                 { statusCode: 403 }
             );
         }
 
-        await FriendRequestModel.findByIdAndDelete(requestId);
-        return { fromId: requestData.from, toId: requestData.to };
+        await prisma.friendRequest.delete({ where: { id: requestId } });
+        return { fromId: requestData.fromId, toId: requestData.toId };
     };
 
     static removeFriend = async (
-        currentUserId: Types.ObjectId | string | undefined,
+        currentUserId: string | undefined,
         targetUserId: string
     ) => {
-        let userA = currentUserId?.toString();
-        let userB = targetUserId.toString();
-
-        if (userA && userA > userB) {
-            [userA, userB] = [userB, userA];
-        }
-
-        const friend = await FriendModel.findOne({ userA, userB });
-
-        if (!friend) {
+        if (!currentUserId || !isValidUuid(targetUserId)) {
             throw Object.assign(new Error('Hai người chưa là bạn bè.'), {
                 statusCode: 404,
             });
         }
 
-        await FriendModel.deleteOne({ _id: friend._id });
-    };
-
-    static getAllFriends = async (
-        userId: Types.ObjectId | string | undefined
-    ) => {
-        const friendShips = await FriendModel.find({
-            $or: [{ userA: userId }, { userB: userId }],
-        })
-            .populate('userA userB', '_id displayName avatarUrl username')
-            .lean();
-
-        return friendShips.map((friendShip) => {
-            return (friendShip.userA as any)._id.toString() ===
-                userId?.toString()
-                ? friendShip.userB
-                : friendShip.userA;
+        const [userAId, userBId] = orderPair(currentUserId, targetUserId);
+        const deleted = await prisma.friend.deleteMany({
+            where: { userAId, userBId },
         });
+
+        if (deleted.count === 0) {
+            throw Object.assign(new Error('Hai người chưa là bạn bè.'), {
+                statusCode: 404,
+            });
+        }
     };
 
-    static getAllFriendRequests = async (
-        userId: Types.ObjectId | string | undefined
-    ) => {
-        const populateFields = '_id username displayName avatarUrl';
-        const [sent, received] = await Promise.all([
-            FriendRequestModel.find({ from: userId })
-                .populate('from', populateFields)
-                .populate('to', populateFields)
-                .lean(),
-            FriendRequestModel.find({ to: userId })
-                .populate('from', populateFields)
-                .populate('to', populateFields)
-                .lean(),
+    static getAllFriends = async (userId: string | undefined) => {
+        if (!userId) return [];
+
+        const friendships = await prisma.friend.findMany({
+            where: {
+                OR: [{ userAId: userId }, { userBId: userId }],
+            },
+            include: {
+                userA: {
+                    select: {
+                        id: true,
+                        username: true,
+                        displayName: true,
+                        avatarUrl: true,
+                    },
+                },
+                userB: {
+                    select: {
+                        id: true,
+                        username: true,
+                        displayName: true,
+                        avatarUrl: true,
+                    },
+                },
+            },
+        });
+
+        return friendships.map((f) =>
+            serializeUserSummary(f.userAId === userId ? f.userB : f.userA)
+        );
+    };
+
+    static getAllFriendRequests = async (userId: string | undefined) => {
+        if (!userId) return { sent: [], received: [] };
+
+        const userSelect = {
+            id: true,
+            username: true,
+            displayName: true,
+            avatarUrl: true,
+        };
+
+        const [sentRows, receivedRows] = await Promise.all([
+            prisma.friendRequest.findMany({
+                where: { fromId: userId },
+                include: {
+                    from: { select: userSelect },
+                    to: { select: userSelect },
+                },
+                orderBy: { createdAt: 'desc' },
+            }),
+            prisma.friendRequest.findMany({
+                where: { toId: userId },
+                include: {
+                    from: { select: userSelect },
+                    to: { select: userSelect },
+                },
+                orderBy: { createdAt: 'desc' },
+            }),
         ]);
 
-        return { sent, received };
+        const mapRow = (r: (typeof sentRows)[number]) => ({
+            _id: r.id,
+            from: serializeUserSummary(r.from),
+            to: serializeUserSummary(r.to),
+            message: r.message,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+        });
+
+        return {
+            sent: sentRows.map(mapRow),
+            received: receivedRows.map(mapRow),
+        };
     };
 }
 

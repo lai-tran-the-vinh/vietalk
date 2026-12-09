@@ -1,7 +1,6 @@
-import mongoose, { Document } from 'mongoose';
-
-interface SessionInterface extends Document {
-    userId: mongoose.Types.ObjectId;
+export interface SessionInterface {
+    id: string;
+    userId: string;
     refreshToken: string;
     expiresAt: Date;
     createdAt: Date;

@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ConversationType {
+  direct
+  group
+}
+
+enum MessageType {
+  text
+  image
+  video
+  voice
+  file
+  sticker
+  call
+}
+
+enum MessageStatus {
+  sending
+  sent
+  seen
+  failed
+}
+
+model User {
+  id                    String    @id @default(uuid())
+  username              String    @unique
+  hashedPassword        String    @map("hashed_password")
+  email                 String    @unique
+  displayName           String    @map("display_name")
+  lastOnlineAt          DateTime  @default(now()) @map("last_online_at")
+  avatarUrl             String?   @map("avatar_url")
+  avatarId              String?   @map("avatar_id")
+  coverUrl              String?   @map("cover_url")
+  coverId               String?   @map("cover_id")
+  bio                   String?   @db.VarChar(500)
+  phone                 String?
+  pgpPublicKey          String?   @map("pgp_public_key")
+  pgpBackupEncryptedKey String?   @map("pgp_backup_encrypted_key")
+  pgpBackupSalt         String?   @map("pgp_backup_salt")
+  pgpBackupIv           String?   @map("pgp_backup_iv")
+  pgpBackupVersion      Int?      @map("pgp_backup_version")
+  pgpBackupUpdatedAt    DateTime? @map("pgp_backup_updated_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  sessions                 Session[]
+  passwordResets           PasswordReset[]
+  friendsAsA               Friend[]                  @relation("FriendUserA")
+  friendsAsB               Friend[]                  @relation("FriendUserB")
+  sentFriendRequests       FriendRequest[]           @relation("FriendRequestFrom")
+  receivedFriendRequests   FriendRequest[]           @relation("FriendRequestTo")
+  createdGroups            Conversation[]            @relation("GroupCreator")
+  conversationParticipants ConversationParticipant[]
+  sentMessages             Message[]                 @relation("MessageSender")
+  messageReactions         MessageReaction[]
+  messageDeletions         MessageDeletion[]
+
+  @@map("users")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  refreshToken String   @unique @map("refresh_token")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model PendingSignup {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  username       String
+  hashedPassword String   @map("hashed_password")
+  displayName    String   @map("display_name")
+  otpHash        String   @map("otp_hash")
+  otpExpiresAt   DateTime @map("otp_expires_at")
+  lastSentAt     DateTime @map("last_sent_at")
+  resendCount    Int      @default(1) @map("resend_count")
+  attempts       Int      @default(0)
+  expiresAt      DateTime @map("expires_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([username])
+  @@index([expiresAt])
+  @@map("pending_signups")
+}
+
+model PasswordReset {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  email        String   @unique
+  otpHash      String   @map("otp_hash")
+  otpExpiresAt DateTime @map("otp_expires_at")
+  lastSentAt   DateTime @map("last_sent_at")
+  resendCount  Int      @default(1) @map("resend_count")
+  attempts     Int      @default(0)
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("password_resets")
+}
+
+model Friend {
+  id        String   @id @default(uuid())
+  userAId   String   @map("user_a_id")
+  userBId   String   @map("user_b_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  userA User @relation("FriendUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+  @@map("friends")
+}
+
+model FriendRequest {
+  id        String   @id @default(uuid())
+  fromId    String   @map("from_id")
+  toId      String   @map("to_id")
+  message   String   @db.VarChar(300)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  from User @relation("FriendRequestFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   User @relation("FriendRequestTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([fromId])
+  @@index([toId])
+  @@map("friend_requests")
+}
+
+model Conversation {
+  id               String           @id @default(uuid())
+  type             ConversationType
+  groupName        String?          @map("group_name")
+  groupCreatedById String?          @map("group_created_by_id")
+  lastMessageId    String?          @unique @map("last_message_id")
+  lastMessageAt    DateTime         @default(now()) @map("last_message_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  groupCreatedBy User?                     @relation("GroupCreator", fields: [groupCreatedById], references: [id], onDelete: SetNull)
+  lastMessage    Message?                  @relation("ConversationLastMessage", fields: [lastMessageId], references: [id], onDelete: SetNull)
+  participants   ConversationParticipant[]
+  messages       Message[]                 @relation("ConversationMessages")
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  conversationId    String   @map("conversation_id")
+  userId            String   @map("user_id")
+  joinedAt          DateTime @default(now()) @map("joined_at")
+  unreadCount       Int      @default(0) @map("unread_count")
+  lastReadMessageId String?  @map("last_read_message_id")
+
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadMessage Message?     @relation("ParticipantLastRead", fields: [lastReadMessageId], references: [id], onDelete: SetNull)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id              String        @id @default(uuid())
+  conversationId  String        @map("conversation_id")
+  senderId        String        @map("sender_id")
+  type            MessageType   @default(text)
+  status          MessageStatus @default(sent)
+  isEncrypted     Boolean       @default(false) @map("is_encrypted")
+  content         String?
+  imageUrl        String?       @map("image_url")
+  fileUrl         String?       @map("file_url")
+  fileName        String?       @map("file_name")
+  fileSize        Int?          @map("file_size")
+  mimeType        String?       @map("mime_type")
+  duration        Float?
+  isRecalled      Boolean       @default(false) @map("is_recalled")
+  replyToId       String?       @map("reply_to_id")
+  replyToSnapshot Json?         @map("reply_to_snapshot")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  conversation        Conversation              @relation("ConversationMessages", fields: [conversationId], references: [id], onDelete: Cascade)
+  sender              User                      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo             Message?                  @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies             Message[]                 @relation("MessageReplies")
+  lastMessageOf       Conversation?             @relation("ConversationLastMessage")
+  lastReadBy          ConversationParticipant[] @relation("ParticipantLastRead")
+  reactions           MessageReaction[]
+  deletions           MessageDeletion[]
+
+  @@index([conversationId, createdAt(sort: Desc)])
+  @@index([senderId])
+  @@map("messages")
+}
+
+model MessageReaction {
+  messageId String   @map("message_id")
+  userId    String   @map("user_id")
+  emoji     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@map("message_reactions")
+}
+
+model MessageDeletion {
+  messageId String   @map("message_id")
+  userId    String   @map("user_id")
+  deletedAt DateTime @default(now()) @map("deleted_at")
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId])
+  @@map("message_deletions")
+}

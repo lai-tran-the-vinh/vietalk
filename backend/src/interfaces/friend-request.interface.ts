@@ -1,9 +1,10 @@
-import mongoose, { Document } from 'mongoose';
-
-interface FriendRequestInterface extends Document {
-    from: mongoose.Types.ObjectId;
-    to: mongoose.Types.ObjectId;
-    messsage: string;
+export interface FriendRequestInterface {
+    _id: string;
+    from: string;
+    to: string;
+    message: string;
+    createdAt: Date;
+    updatedAt: Date;
 }
 
 export default FriendRequestInterface;

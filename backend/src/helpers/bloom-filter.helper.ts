@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import UserModel from '../models/user.model';
+import prisma from './prisma.helper';
 
 /**
  * Bloom Filter bản gọn, dễ đọc:
@@ -106,10 +106,9 @@ class IdentityBloomRegistry {
         this.isRebuilding = true;
 
         try {
-            const users = await UserModel.find(
-                {},
-                { username: 1, email: 1, _id: 0 }
-            ).lean();
+            const users = await prisma.user.findMany({
+                select: { username: true, email: true },
+            });
 
             // Giữ tối thiểu 10 ô cho mỗi user để tỷ lệ dương tính giả luôn < 1%
             const nextSize = Math.max(DEFAULT_FILTER_SIZE, users.length * 10);

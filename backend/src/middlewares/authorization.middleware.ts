@@ -1,7 +1,11 @@
 import jwt from 'jsonwebtoken';
-import User from '../models/user.model';
-import { CustomJwtPayloadInterface } from '../interfaces/jwt.interface';
 import { NextFunction, Request, Response } from 'express';
+import prisma, { isValidUuid } from '../helpers/prisma.helper';
+import {
+    serializePublicUser,
+    USER_PUBLIC_SELECT,
+} from '../helpers/serializer.helper';
+import { CustomJwtPayloadInterface } from '../interfaces/jwt.interface';
 
 const protectedRoute = async (
     request: Request,
@@ -9,7 +13,6 @@ const protectedRoute = async (
     next: NextFunction
 ) => {
     try {
-        // Lấy token từ header
         const header = request.headers['authorization'];
         const accessToken = header && header.split(' ')[1];
         if (!accessToken) {
@@ -18,7 +21,6 @@ const protectedRoute = async (
                 .json({ message: 'Không tìm thấy token.' });
         }
 
-        // Xác nhận token hợp lệ
         jwt.verify(
             accessToken,
             process.env.ACCESS_TOKEN_SECRET as string,
@@ -30,19 +32,33 @@ const protectedRoute = async (
                     });
                 }
 
-                // Lấy thông tin người dùng từ cơ sở dữ liệu
-                const user = await User.findById(
-                    (payload as CustomJwtPayloadInterface)?.userId
-                ).select('-hashedPassword -pgpKeyBackup');
-                if (!user) {
+                const userId = (payload as CustomJwtPayloadInterface)?.userId;
+                if (!isValidUuid(userId)) {
                     return response
-                        .status(404)
-                        .json({ message: 'Người dùng không tồn tại.' });
+                        .status(401)
+                        .json({ message: 'Phiên đăng nhập không hợp lệ.' });
                 }
 
-                // Trả thông tin người dùng vào req.user
-                request.user = user;
-                next();
+                try {
+                    const user = await prisma.user.findUnique({
+                        where: { id: userId },
+                        select: USER_PUBLIC_SELECT,
+                    });
+
+                    if (!user) {
+                        return response
+                            .status(404)
+                            .json({ message: 'Người dùng không tồn tại.' });
+                    }
+
+                    request.user = serializePublicUser(user);
+                    next();
+                } catch (dbError) {
+                    console.error('Lỗi truy vấn user trong protectedRoute:', dbError);
+                    return response
+                        .status(500)
+                        .json({ message: 'Lỗi hệ thống' });
+                }
             }
         );
     } catch (error) {

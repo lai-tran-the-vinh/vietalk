@@ -1,7 +1,6 @@
-import { Document, Types } from 'mongoose';
-
-interface PasswordResetInterface extends Document {
-    userId: Types.ObjectId;
+export interface PasswordResetInterface {
+    id: string;
+    userId: string;
     email: string;
     otpHash: string;
     otpExpiresAt: Date;

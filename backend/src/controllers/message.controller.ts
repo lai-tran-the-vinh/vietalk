@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import MessageService, { type MediaPayload } from '../services/message.service';
-import ConversationModel from '../models/conversation.model';
 
 class MessageController {
     // [POST] /api/messages/direct
@@ -128,14 +127,6 @@ class MessageController {
                 });
             }
 
-            const conversation =
-                await ConversationModel.findById(conversationId);
-            if (!conversation) {
-                return response
-                    .status(404)
-                    .json({ message: 'Conversation không tồn tại.' });
-            }
-
             const media: MediaPayload = {
                 type,
                 fileUrl,
@@ -153,7 +144,12 @@ class MessageController {
             );
 
             return response.status(201).json({ message });
-        } catch (error) {
+        } catch (error: any) {
+            if (error?.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ message: error.message });
+            }
             console.error('Lỗi khi gửi media message:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }

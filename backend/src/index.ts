@@ -1,5 +1,5 @@
+import 'dotenv/config';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import express from 'express';
 import http from 'http';
 import cookiesParser from 'cookie-parser';
@@ -8,7 +8,6 @@ import connectToDatabase from './helpers/database.helper';
 import UserInterface from './interfaces/user.interface';
 import runSocket from './sockets/index.socket';
 import IdentityBloomRegistry from './helpers/bloom-filter.helper';
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,9 +29,14 @@ declare global {
 
 route(app);
 
-connectToDatabase().then(async () => {
-    await IdentityBloomRegistry.initAndSchedule();
-    server.listen(PORT, () => {
-        console.log(`Ứng dụng đang được chạy ở cổng ${PORT}`);
+connectToDatabase()
+    .then(async () => {
+        await IdentityBloomRegistry.initAndSchedule();
+        server.listen(PORT, () => {
+            console.log(`Ứng dụng đang được chạy ở cổng ${PORT}`);
+        });
+    })
+    .catch((err) => {
+        console.error('Không thể khởi động server do lỗi kết nối DB:', err);
+        process.exit(1);
     });
-});
