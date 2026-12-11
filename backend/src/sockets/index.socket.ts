@@ -3,12 +3,39 @@ import { Server } from 'socket.io';
 import prisma, { isValidUuid } from '../helpers/prisma.helper';
 import ConversationService from '../services/conversation.service';
 import MessageService, { type MediaPayload } from '../services/message.service';
+import {
+    addUserSocket,
+    getOnlineUserIds,
+    isUserOnline,
+    removeUserSocket,
+} from '../helpers/presence.helper';
 
 let ioInstance: Server | null = null;
+
+const offlineGraceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+// Chống gửi trùng tin nhắn khi client retry cùng tempId sau timeout mạng (TTL 5 phút)
+const PROCESSED_TEMP_TTL_MS = 5 * 60 * 1000;
+const OFFLINE_GRACE_MS = 3000;
+const processedTempMessages = new Map<
+    string,
+    { message: any; expiresAt: number }
+>();
+
+const cleanupProcessedTempMessages = () => {
+    const now = Date.now();
+    for (const [key, entry] of processedTempMessages.entries()) {
+        if (entry.expiresAt <= now) {
+            processedTempMessages.delete(key);
+        }
+    }
+};
 
 export const getIO = (): Server | null => {
     return ioInstance;
 };
+
+export { isUserOnline, getOnlineUserIds };
 
 const runSocket = (server: any) => {
     const io = new Server(server, {
@@ -17,8 +44,18 @@ const runSocket = (server: any) => {
             credentials: true,
         },
         maxHttpBufferSize: 1e6, // 1MB
+        connectionStateRecovery: {
+            maxDisconnectionDuration: 2 * 60 * 1000, // 2 phút
+            skipMiddlewares: false,
+        },
     });
     ioInstance = io;
+
+    const cleanupInterval = setInterval(
+        cleanupProcessedTempMessages,
+        60 * 1000
+    );
+    cleanupInterval.unref?.();
 
     io.use((socket: any, next) => {
         try {
@@ -44,20 +81,39 @@ const runSocket = (server: any) => {
         }
     });
 
-    const onlineUsers = new Map<string, string>();
-
     io.on('connection', (socket) => {
         const userId: string = (socket as any).userId;
         socket.join(`user_${userId}`);
-        onlineUsers.set(userId, socket.id);
-        io.emit('user_online', { userId });
+
+        // Hủy timer báo offline nếu user vừa reconnect trong thời gian ân hạn
+        const pendingOfflineTimer = offlineGraceTimers.get(userId);
+        if (pendingOfflineTimer) {
+            clearTimeout(pendingOfflineTimer);
+            offlineGraceTimers.delete(userId);
+        }
+
+        const { wasOffline } = addUserSocket(userId, socket.id);
+
+        // Đồng bộ danh sách người đang online cho socket vừa kết nối/reconnect
+        socket.emit('online_users_sync', {
+            userIds: getOnlineUserIds(),
+        });
+
+        // Chỉ broadcast user_online khi user thực sự chuyển từ offline -> online
+        if (wasOffline && !pendingOfflineTimer) {
+            io.emit('user_online', { userId });
+        }
 
         socket.on('join_room', (conversationId) => {
-            socket.join(conversationId);
+            if (conversationId) {
+                socket.join(conversationId);
+            }
         });
 
         socket.on('leave_room', (conversationId) => {
-            socket.leave(conversationId);
+            if (conversationId) {
+                socket.leave(conversationId);
+            }
         });
 
         socket.on('typing', ({ conversationId }) => {
@@ -76,71 +132,126 @@ const runSocket = (server: any) => {
             });
         });
 
-        socket.on('send_message', async (data) => {
-            try {
-                const {
-                    recipientId,
-                    content,
-                    conversationId,
-                    tempId,
-                    type,
-                    fileUrl,
-                    fileName,
-                    fileSize,
-                    mimeType,
-                    duration,
-                    isEncrypted,
-                    replyTo,
-                } = data;
-
-                let media: MediaPayload | undefined;
-                if (fileUrl) {
-                    media = {
-                        type: type ?? 'image',
+        socket.on(
+            'send_message',
+            async (
+                data,
+                ack?: (response: {
+                    ok: boolean;
+                    message?: any;
+                    error?: string;
+                    retryable?: boolean;
+                }) => void
+            ) => {
+                try {
+                    const {
+                        recipientId: rawRecipientId,
+                        receiverId,
+                        content,
+                        conversationId,
+                        tempId,
+                        type,
                         fileUrl,
                         fileName,
                         fileSize,
                         mimeType,
                         duration,
-                    };
-                }
+                        isEncrypted,
+                        replyTo,
+                    } = data || {};
 
-                const message = await MessageService.sendDirectMessage(
-                    userId,
-                    recipientId,
-                    content ?? '',
-                    conversationId,
-                    media,
-                    type,
-                    isEncrypted,
-                    replyTo
-                );
+                    const recipientId = rawRecipientId || receiverId;
 
-                // Gửi về room (bao gồm người gửi & nhận)
-                io.to(message.conversationId).emit('receive_message', {
-                    ...message,
-                    tempId,
-                });
-
-                // Thông báo sidebar cho các thành viên khác
-                const conversation =
-                    await ConversationService.getConversationById(
-                        message.conversationId
-                    );
-                if (!conversation) return;
-
-                conversation.participants.forEach((p) => {
-                    if (p._id !== userId) {
-                        io.to(`user_${p._id}`).emit(
-                            'new_message_notification',
-                            conversation
-                        );
+                    // Kiểm tra idempotency theo (userId, tempId) để tránh tạo tin trùng khi retry
+                    const dedupKey = tempId ? `${userId}:${tempId}` : null;
+                    if (dedupKey) {
+                        const cached = processedTempMessages.get(dedupKey);
+                        if (cached && cached.expiresAt > Date.now()) {
+                            if (typeof ack === 'function') {
+                                ack({ ok: true, message: cached.message });
+                            }
+                            return;
+                        }
                     }
-                });
-            } catch (error) {
-                console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
+
+                    let media: MediaPayload | undefined;
+                    if (fileUrl) {
+                        media = {
+                            type: type ?? 'image',
+                            fileUrl,
+                            fileName,
+                            fileSize,
+                            mimeType,
+                            duration,
+                        };
+                    }
+
+                    const message = await MessageService.sendDirectMessage(
+                        userId,
+                        recipientId,
+                        content ?? '',
+                        conversationId,
+                        media,
+                        type,
+                        isEncrypted,
+                        replyTo
+                    );
+
+                    const payloadWithTemp = {
+                        ...message,
+                        tempId,
+                    };
+
+                    if (dedupKey) {
+                        processedTempMessages.set(dedupKey, {
+                            message: payloadWithTemp,
+                            expiresAt: Date.now() + PROCESSED_TEMP_TTL_MS,
+                        });
+                    }
+
+                    // Phản hồi ACK ngay cho người gửi biết server đã lưu DB thành công
+                    if (typeof ack === 'function') {
+                        ack({ ok: true, message: payloadWithTemp });
+                    }
+
+                    // Gửi về room (bao gồm người gửi & nhận)
+                    io.to(message.conversationId).emit(
+                        'receive_message',
+                        payloadWithTemp
+                    );
+
+                    // Thông báo sidebar cho các thành viên khác
+                    const conversation =
+                        await ConversationService.getConversationById(
+                            message.conversationId
+                        );
+                    if (!conversation) return;
+
+                    conversation.participants.forEach((p) => {
+                        if (p._id !== userId) {
+                            io.to(`user_${p._id}`).emit(
+                                'new_message_notification',
+                                conversation
+                            );
+                        }
+                    });
+                } catch (error: any) {
+                    console.error('Có lỗi trong quá trình gửi tin nhắn:', error);
+                    const statusCode = error?.statusCode;
+                    const retryable =
+                        !statusCode || statusCode >= 500 || statusCode === 429;
+                    if (typeof ack === 'function') {
+                        ack({
+                            ok: false,
+                            error:
+                                error?.message ||
+                                'Không thể gửi tin nhắn lúc này.',
+                            retryable,
+                        });
+                    }
+                }
             }
-        });
+        );
 
         socket.on('toggle_reaction', async ({ messageId, emoji }) => {
             try {
@@ -231,8 +342,7 @@ const runSocket = (server: any) => {
         socket.on('call:request', (data) => {
             const { to, ...rest } = data;
 
-            const isOffline = !onlineUsers.has(to);
-            if (isOffline) {
+            if (!isUserOnline(to)) {
                 socket.emit('call:response', {
                     from: to,
                     response: 'offline',
@@ -262,17 +372,30 @@ const runSocket = (server: any) => {
             });
         });
 
-        socket.on('disconnect', async () => {
-            onlineUsers.delete(userId);
+        socket.on('disconnect', () => {
+            const { hasRemainingSockets } = removeUserSocket(userId, socket.id);
+            if (hasRemainingSockets) {
+                // User vẫn còn tab/thiết bị khác đang online
+                return;
+            }
 
-            await prisma.user
-                .update({
-                    where: { id: userId },
-                    data: { lastOnlineAt: new Date() },
-                })
-                .catch(() => {});
+            // Chờ 3 giây ân hạn phòng trường hợp mạng chập chờn / F5 trang
+            const timer = setTimeout(async () => {
+                offlineGraceTimers.delete(userId);
+                if (isUserOnline(userId)) return;
 
-            io.emit('user_offline', { userId });
+                const lastOnlineAt = new Date();
+                await prisma.user
+                    .update({
+                        where: { id: userId },
+                        data: { lastOnlineAt },
+                    })
+                    .catch(() => {});
+
+                io.emit('user_offline', { userId, lastOnlineAt });
+            }, OFFLINE_GRACE_MS);
+
+            offlineGraceTimers.set(userId, timer);
         });
     });
 };

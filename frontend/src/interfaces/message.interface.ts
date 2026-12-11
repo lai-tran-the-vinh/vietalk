@@ -44,6 +44,9 @@ export interface MessageInterface {
   reactions?: MessageReaction[];
   /** Tin nhắn đã bị người gửi thu hồi */
   isRecalled?: boolean;
+  /** Thông tin cục bộ phục vụ gửi lại khi mất mạng (không gửi lên DB) */
+  recipientId?: string;
+  retryable?: boolean;
   createdAt: Date | string | number;
   updatedAt?: Date | string | number;
 }

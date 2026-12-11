@@ -1,12 +1,13 @@
 import { Flex, Typography, Popover } from 'antd';
 import { Outlet, useNavigate, useMatch } from 'react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from 'react-avatar';
-import { ChevronRight, Cloud, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { ChevronRight, Cloud, KeyRound, Loader2, LogOut, UserRound, Wifi, WifiOff } from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
-import { getSocket } from '@/socket';
+import useNetworkStore from '@/stores/network.store';
+import { forceReconnectSocket, getSocket } from '@/socket';
 import CallOverlay from '@/components/ui/call-overlay.component';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
@@ -33,6 +34,14 @@ const AppLayout: React.FC = () => {
   const updateConversationSidebar = useChatStore((store) => store.updateConversationSidebar);
   const addNewConversation = useChatStore((store) => store.addNewConversation);
   const handleMessageSeen = useChatStore((store) => store.handleMessageSeen);
+  const syncAfterReconnect = useChatStore((store) => store.syncAfterReconnect);
+  const retryPendingMessages = useChatStore((store) => store.retryPendingMessages);
+  const syncOnlineUsers = useChatStore((store) => store.syncOnlineUsers);
+
+  const isBrowserOnline = useNetworkStore((store) => store.isBrowserOnline);
+  const socketState = useNetworkStore((store) => store.socketState);
+  const showReconnectedBanner = useNetworkStore((store) => store.showReconnectedBanner);
+  const hasConnectedOnceRef = useRef(false);
 
   const receivedRequests = useFriendStore((store) => store.receivedRequests);
   const fetchFriendData = useFriendStore((store) => store.fetchData);
@@ -60,10 +69,14 @@ const AppLayout: React.FC = () => {
     fetchFriendData({ silent: true });
   }, [getAllConversations, fetchFriendData]);
 
-  // Global socket listener for notifications
+  // Global socket listener for notifications & reconnect catch-up
   useEffect(() => {
     const socket = getSocket();
     if (!socket) return;
+
+    if (socket.connected) {
+      hasConnectedOnceRef.current = true;
+    }
 
     socket.on('new_message_notification', updateConversationSidebar);
     socket.on('marked_as_read', updateConversationSidebar);
@@ -74,8 +87,27 @@ const AppLayout: React.FC = () => {
       fetchFriendData({ silent: true });
     };
 
+    const handleOnlineUsersSync = ({ userIds }: { userIds: string[] }) => {
+      if (Array.isArray(userIds)) {
+        syncOnlineUsers(userIds);
+      }
+    };
+
+    const handleSocketConnect = () => {
+      if (hasConnectedOnceRef.current) {
+        // Reconnect sau khi mất mạng: đồng bộ lại hội thoại, tin nhắn bị lỡ, lời mời kết bạn & gửi lại tin chờ
+        void syncAfterReconnect();
+        void fetchFriendData({ silent: true });
+      } else {
+        hasConnectedOnceRef.current = true;
+        void retryPendingMessages();
+      }
+    };
+
     socket.on('friend_request_received', handleFriendUpdate);
     socket.on('friend_request_updated', handleFriendUpdate);
+    socket.on('online_users_sync', handleOnlineUsersSync);
+    socket.on('connect', handleSocketConnect);
 
     return () => {
       socket.off('new_message_notification', updateConversationSidebar);
@@ -84,8 +116,18 @@ const AppLayout: React.FC = () => {
       socket.off('new_conversation', addNewConversation);
       socket.off('friend_request_received', handleFriendUpdate);
       socket.off('friend_request_updated', handleFriendUpdate);
+      socket.off('online_users_sync', handleOnlineUsersSync);
+      socket.off('connect', handleSocketConnect);
     };
-  }, [updateConversationSidebar, handleMessageSeen, addNewConversation, fetchFriendData]);
+  }, [
+    updateConversationSidebar,
+    handleMessageSeen,
+    addNewConversation,
+    fetchFriendData,
+    syncAfterReconnect,
+    retryPendingMessages,
+    syncOnlineUsers,
+  ]);
 
   const totalUnreadMessages = useMemo(() => {
     if (!user?._id || !conversations) return 0;
@@ -423,8 +465,34 @@ const AppLayout: React.FC = () => {
       </div>
 
       {/* Nội dung chính */}
-      <div className="flex-1 min-w-0 h-full overflow-hidden relative">
-        <Outlet />
+      <div className="flex-1 min-w-0 h-full overflow-hidden relative flex flex-col">
+        {!isBrowserOnline ? (
+          <div className="shrink-0 px-12 py-6 bg-[#FEF2F2] text-[#B91C1C] border-b border-[#FECACA] text-[12.5px] flex items-center justify-center gap-8 select-none z-30">
+            <WifiOff size={14} className="shrink-0" />
+            <span>Không có kết nối mạng. Tin nhắn sẽ tự động gửi lại khi có mạng.</span>
+          </div>
+        ) : socketState === 'reconnecting' || socketState === 'disconnected' ? (
+          <div className="shrink-0 px-12 py-6 bg-[#FFFBEB] text-[#B45309] border-b border-[#FDE68A] text-[12.5px] flex items-center justify-center gap-8 select-none z-30">
+            <Loader2 size={14} className="shrink-0 animate-spin" />
+            <span>Kết nối không ổn định, đang kết nối lại...</span>
+            <button
+              type="button"
+              onClick={forceReconnectSocket}
+              className="underline hover:opacity-80 cursor-pointer ml-4"
+            >
+              Thử ngay
+            </button>
+          </div>
+        ) : showReconnectedBanner ? (
+          <div className="shrink-0 px-12 py-6 bg-[#ECFDF5] text-[#047857] border-b border-[#A7F3D0] text-[12.5px] flex items-center justify-center gap-6 select-none z-30">
+            <Wifi size={14} className="shrink-0" />
+            <span>Đã kết nối lại</span>
+          </div>
+        ) : null}
+
+        <div className="flex-1 min-h-0 overflow-hidden relative">
+          <Outlet />
+        </div>
       </div>
       <CallOverlay />
       <ProfileModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} />

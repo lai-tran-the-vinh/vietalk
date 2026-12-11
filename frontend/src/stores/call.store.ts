@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { getSocket } from '../socket';
 import useMessageStore from './message.store';
+import useAuthenticationStore from './authentication.store';
 import type {
   CallRequestData,
   CallResponseData,
@@ -119,6 +120,36 @@ const _playOneRingtone = () => {
 
 // Thời gian vòng quay chờ phản hồi cuộc gọi: 20 giây
 const RING_DURATION = 20000;
+// Thời gian tối đa chờ WebRTC tự khôi phục khi mạng yếu/rớt giữa cuộc gọi
+const CALL_RECONNECT_TIMEOUT_MS = 20_000;
+const INITIATOR_ICE_RESTART_DELAY_MS = 1_500;
+const CALLEE_ICE_RESTART_DELAY_MS = 5_000;
+
+const getIceServers = (): RTCIceServer[] => {
+  const servers: RTCIceServer[] = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ];
+
+  const turnUrl = (import.meta.env.VITE_TURN_URL as string | undefined)?.trim();
+  if (turnUrl) {
+    const urls = turnUrl
+      .split(',')
+      .map((u) => u.trim())
+      .filter(Boolean);
+    if (urls.length > 0) {
+      const username = (import.meta.env.VITE_TURN_USERNAME as string | undefined)?.trim();
+      const credential = (import.meta.env.VITE_TURN_CREDENTIAL as string | undefined)?.trim();
+      servers.push({
+        urls: urls.length === 1 ? urls[0] : urls,
+        ...(username ? { username } : {}),
+        ...(credential ? { credential } : {}),
+      });
+    }
+  }
+
+  return servers;
+};
 
 export const useCallStore = create<CallStoreInterface>()(
   subscribeWithSelector((set, get) => ({
@@ -135,6 +166,8 @@ export const useCallStore = create<CallStoreInterface>()(
     facingMode: 'user',
     callDuration: 0,
     isConnecting: false,
+    connectionQuality: 'good',
+    isInitiator: false,
     mediaError: null,
     ringProgress: 0,
     isRinging: false,
@@ -145,6 +178,8 @@ export const useCallStore = create<CallStoreInterface>()(
     timerId: null,
     ringTimerId: null,
     ringProgressId: null,
+    reconnectTimerId: null,
+    iceRestartTimerId: null,
 
     // ── Audio helpers ───────────────────────────────────────────────────────────
     startConnectingTone: () => {
@@ -260,18 +295,54 @@ export const useCallStore = create<CallStoreInterface>()(
       }
     },
 
+    clearReconnectTimers: () => {
+      const { reconnectTimerId, iceRestartTimerId } = get();
+      if (reconnectTimerId) clearTimeout(reconnectTimerId);
+      if (iceRestartTimerId) clearTimeout(iceRestartTimerId);
+      if (reconnectTimerId || iceRestartTimerId) {
+        set({ reconnectTimerId: null, iceRestartTimerId: null });
+      }
+    },
+
+    attemptIceRestart: async () => {
+      const { pc, caller, recipientId, status, isCallFailed } = get();
+      const targetId = caller?._id || recipientId;
+      const socket = getSocket();
+
+      if (!pc || !targetId || !socket?.connected || status === 'idle' || isCallFailed) return;
+      if (pc.connectionState === 'closed' || pc.signalingState !== 'stable') return;
+
+      try {
+        const offer = await pc.createOffer({ iceRestart: true });
+        await pc.setLocalDescription(offer);
+        socket.emit('call:signal', { to: targetId, signal: offer });
+      } catch (err) {
+        console.error('[CallStore] ICE restart error:', err);
+      }
+    },
+
     createPeerConnection: (targetId, stream) => {
       const peer = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+        iceServers: getIceServers(),
       });
       stream.getTracks().forEach((track) => peer.addTrack(track, stream));
 
       peer.ontrack = (event) => {
         if (event.streams && event.streams[0]) {
-          set({ remoteStream: event.streams[0], status: 'connected', isConnecting: false });
+          set({
+            remoteStream: event.streams[0],
+            status: 'connected',
+            isConnecting: false,
+            connectionQuality: 'good',
+          });
         } else if (event.track) {
           const fallbackStream = new MediaStream([event.track]);
-          set({ remoteStream: fallbackStream, status: 'connected', isConnecting: false });
+          set({
+            remoteStream: fallbackStream,
+            status: 'connected',
+            isConnecting: false,
+            connectionQuality: 'good',
+          });
         }
       };
 
@@ -280,10 +351,95 @@ export const useCallStore = create<CallStoreInterface>()(
           getSocket()?.emit('call:signal', { to: targetId, signal: event.candidate });
       };
 
-      peer.oniceconnectionstatechange = () => {
-        if (peer.iceConnectionState === 'connected' || peer.iceConnectionState === 'completed')
-          set({ isConnecting: false });
+      const handleConnectionState = () => {
+        // Bỏ qua sự kiện từ kết nối cũ đã bị đóng/thay thế
+        if (get().pc !== peer) return;
+
+        const iceState = peer.iceConnectionState;
+        const connState = peer.connectionState;
+
+        if (
+          iceState === 'connected' ||
+          iceState === 'completed' ||
+          connState === 'connected'
+        ) {
+          get().clearReconnectTimers();
+          set({ isConnecting: false, connectionQuality: 'good' });
+          return;
+        }
+
+        if (
+          iceState === 'disconnected' ||
+          iceState === 'failed' ||
+          connState === 'disconnected' ||
+          connState === 'failed'
+        ) {
+          const current = get();
+          if (current.status === 'idle' || current.isCallFailed) return;
+
+          set({ connectionQuality: 'reconnecting' });
+
+          // Chủ động ICE Restart để tự nối lại khi mạng chập chờn hoặc đổi Wi-Fi <-> 4G
+          // Người gọi (initiator) gửi offer trước; người nhận chờ lâu hơn để tránh đụng độ SDP (glare)
+          if (!get().iceRestartTimerId) {
+            const delayMs = current.isInitiator
+              ? iceState === 'failed' || connState === 'failed'
+                ? 300
+                : INITIATOR_ICE_RESTART_DELAY_MS
+              : CALLEE_ICE_RESTART_DELAY_MS;
+
+            const restartTimer = setTimeout(() => {
+              set({ iceRestartTimerId: null });
+              const latest = get();
+              if (latest.pc === peer && latest.connectionQuality === 'reconnecting') {
+                void latest.attemptIceRestart();
+              }
+            }, delayMs);
+            set({ iceRestartTimerId: restartTimer });
+          }
+
+          // Nếu quá 20 giây vẫn không khôi phục được đường truyền -> kết thúc cuộc gọi gọn gàng
+          if (!get().reconnectTimerId) {
+            const timeoutId = setTimeout(() => {
+              const latest = get();
+              if (
+                latest.pc !== peer ||
+                latest.status === 'idle' ||
+                latest.isCallFailed ||
+                latest.connectionQuality !== 'reconnecting'
+              ) {
+                return;
+              }
+
+              if (latest.status === 'connected' && !!latest.recipientId) {
+                latest.sendCallLog('success', latest.callDuration);
+              }
+
+              latest.localStream?.getTracks().forEach((t) => t.stop());
+              latest.remoteStream?.getTracks().forEach((t) => t.stop());
+              latest.pc?.close();
+              if (latest.timerId) clearInterval(latest.timerId);
+              latest.clearReconnectTimers();
+
+              set({
+                localStream: null,
+                remoteStream: null,
+                pc: null,
+                timerId: null,
+                isConnecting: false,
+                connectionQuality: 'good',
+                isCallFailed: true,
+                ringProgress: 100,
+                mediaError: 'Cuộc gọi bị gián đoạn do mất kết nối mạng.',
+              });
+            }, CALL_RECONNECT_TIMEOUT_MS);
+            set({ reconnectTimerId: timeoutId });
+          }
+        }
       };
+
+      peer.oniceconnectionstatechange = handleConnectionState;
+      peer.onconnectionstatechange = handleConnectionState;
 
       set({ pc: peer });
       return peer;
@@ -300,16 +456,29 @@ export const useCallStore = create<CallStoreInterface>()(
     },
 
     startCall: async (recipientId, type, conversationId, recipientInfo, currentUser) => {
+      if (
+        (typeof navigator !== 'undefined' && !navigator.onLine) ||
+        !getSocket()?.connected
+      ) {
+        useMessageStore
+          .getState()
+          .warning('Không có kết nối mạng, không thể thực hiện cuộc gọi.');
+        return;
+      }
+
       // Dọn dẹp timer & progress cũ nếu có
       const { ringTimerId, ringProgressId } = get();
       if (ringTimerId) clearTimeout(ringTimerId);
       if (ringProgressId) clearInterval(ringProgressId);
+      get().clearReconnectTimers();
 
       // Ban đầu luôn là "Đang kết nối..." (isRinging = false), progress = 0
       set({
         status: 'calling',
         isRinging: false,
         isCallFailed: false,
+        isInitiator: true,
+        connectionQuality: 'good',
         recipientId,
         callType: type,
         conversationId,
@@ -379,7 +548,9 @@ export const useCallStore = create<CallStoreInterface>()(
     // Gọi lại khi cuộc gọi trước thất bại
     redial: async () => {
       const { recipientId, callType, conversationId, caller, currentUser } = get();
-      if (!recipientId || !conversationId || !caller || !currentUser) return;
+      const targetId = recipientId || caller?._id;
+      const me = currentUser || useAuthenticationStore.getState().user;
+      if (!targetId || !conversationId || !caller || !me) return;
 
       // Dọn dẹp kết nối cũ & audio
       get().localStream?.getTracks().forEach((t) => t.stop());
@@ -388,6 +559,7 @@ export const useCallStore = create<CallStoreInterface>()(
       if (get().timerId) clearInterval(get().timerId!);
       if (get().ringTimerId) clearTimeout(get().ringTimerId!);
       if (get().ringProgressId) clearInterval(get().ringProgressId!);
+      get().clearReconnectTimers();
 
       get().stopConnectingTone();
       get().stopDialingTone();
@@ -414,14 +586,15 @@ export const useCallStore = create<CallStoreInterface>()(
         callDuration: 0,
       });
 
-      await get().startCall(recipientId, callType, conversationId, caller, currentUser);
+      await get().startCall(targetId, callType, conversationId, caller, me);
     },
 
     acceptCall: async () => {
       const { caller, callType, pendingOffer } = get();
       if (!caller) return;
       get().stopRingtone();
-      set({ isConnecting: true });
+      get().clearReconnectTimers();
+      set({ isConnecting: true, isInitiator: false, connectionQuality: 'good' });
       const stream = await get().setupMedia(callType);
       if (!stream) return;
       const peer = get().createPeerConnection(caller._id, stream);
@@ -466,7 +639,7 @@ export const useCallStore = create<CallStoreInterface>()(
       }
       getSocket()?.emit('send_message', {
         conversationId,
-        receiverId: targetId,
+        recipientId: targetId,
         content,
         type: 'call',
       });
@@ -557,6 +730,7 @@ export const useCallStore = create<CallStoreInterface>()(
       if (timerId) clearInterval(timerId);
       if (ringTimerId) clearTimeout(ringTimerId);
       if (ringProgressId) clearInterval(ringProgressId);
+      get().clearReconnectTimers();
 
       get().stopConnectingTone();
       get().stopDialingTone();
@@ -584,6 +758,8 @@ export const useCallStore = create<CallStoreInterface>()(
         facingMode: 'user',
         callDuration: 0,
         isConnecting: false,
+        connectionQuality: 'good',
+        isInitiator: false,
         mediaError: null,
         ringProgress: 0,
         isRinging: false,
@@ -594,6 +770,8 @@ export const useCallStore = create<CallStoreInterface>()(
         timerId: null,
         ringTimerId: null,
         ringProgressId: null,
+        reconnectTimerId: null,
+        iceRestartTimerId: null,
       });
     },
 
@@ -697,14 +875,26 @@ export const useCallStore = create<CallStoreInterface>()(
               iceCandidatesQueue: [...state.iceCandidatesQueue, candidateInit],
             }));
         } else if (data.signal.sdp) {
-          if (get().pc) {
+          const peer = get().pc;
+          if (peer) {
             try {
-              await get().pc!.setRemoteDescription(
-                new RTCSessionDescription(data.signal as RTCSessionDescriptionInit),
-              );
-              if (data.signal.type === 'offer') {
-                const answer = await get().pc!.createAnswer();
-                await get().pc!.setLocalDescription(answer);
+              if (data.signal.type === 'answer') {
+                // Bỏ qua answer lạc nhịp nếu peer không ở trạng thái chờ answer
+                if (peer.signalingState !== 'have-local-offer') return;
+                await peer.setRemoteDescription(
+                  new RTCSessionDescription(data.signal as RTCSessionDescriptionInit),
+                );
+              } else if (data.signal.type === 'offer') {
+                // Xử lý glare (cả 2 bên cùng gửi ICE restart offer): callee nhường offer của initiator
+                if (peer.signalingState === 'have-local-offer') {
+                  if (get().isInitiator) return;
+                  await peer.setLocalDescription({ type: 'rollback' });
+                }
+                await peer.setRemoteDescription(
+                  new RTCSessionDescription(data.signal as RTCSessionDescriptionInit),
+                );
+                const answer = await peer.createAnswer();
+                await peer.setLocalDescription(answer);
                 socket.emit('call:signal', { to: data.from, signal: answer });
               }
               get().processQueuedCandidates();
@@ -715,25 +905,58 @@ export const useCallStore = create<CallStoreInterface>()(
         }
       };
 
+      // Khi Socket kết nối lại trong lúc cuộc gọi đang bị rớt mạng -> kích ICE Restart ngay
+      const onSocketConnect = () => {
+        const current = get();
+        if (
+          current.pc &&
+          current.connectionQuality === 'reconnecting' &&
+          !current.isCallFailed &&
+          current.status !== 'idle'
+        ) {
+          if (current.isInitiator) {
+            void current.attemptIceRestart();
+          } else if (!current.iceRestartTimerId) {
+            const fallbackTimer = setTimeout(() => {
+              set({ iceRestartTimerId: null });
+              const latest = get();
+              if (latest.connectionQuality === 'reconnecting' && !latest.isCallFailed) {
+                void latest.attemptIceRestart();
+              }
+            }, 3000);
+            set({ iceRestartTimerId: fallbackTimer });
+          }
+        }
+      };
+
       socket.on('call:request', onCallRequest);
       socket.on('call:response', onCallResponse);
       socket.on('call:signal', onCallSignal);
+      socket.on('connect', onSocketConnect);
       return () => {
         socket.off('call:request', onCallRequest);
         socket.off('call:response', onCallResponse);
         socket.off('call:signal', onCallSignal);
+        socket.off('connect', onSocketConnect);
       };
     },
   })),
 );
 
-// Quản lý Timer đếm giây khi connected
+// Quản lý Timer đếm giây khi connected (tạm dừng đếm khi đang mất mạng/kết nối lại)
 useCallStore.subscribe(
   (state) => state.status,
   (status) => {
     if (status === 'connected') {
+      const existing = useCallStore.getState().timerId;
+      if (existing) clearInterval(existing);
       const id = setInterval(
-        () => useCallStore.setState((s) => ({ callDuration: s.callDuration + 1 })),
+        () =>
+          useCallStore.setState((s) =>
+            s.connectionQuality === 'reconnecting' || s.isCallFailed
+              ? s
+              : { callDuration: s.callDuration + 1 },
+          ),
         1000,
       );
       useCallStore.setState({ timerId: id });

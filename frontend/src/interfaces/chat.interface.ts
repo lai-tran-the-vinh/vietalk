@@ -82,8 +82,12 @@ export interface ChatStoreInterface {
   handleMessageSeen: (data: { messageId: string; conversationId: string; seenBy?: any[] }) => void;
   handleDeleteConversation: (conversationId: string) => Promise<void>;
   updateUserStatus: (userId: string, isOnline: boolean, lastOnlineAt?: Date) => void;
+  syncOnlineUsers: (onlineUserIds: string[]) => void;
   updateUploadProgress: (tempId: string, progress: number) => void;
   getConversationMessages: (conversationId: string, cursor: string | null) => Promise<void>;
+  retryMessage: (messageId: string, options?: { silent?: boolean }) => Promise<void>;
+  retryPendingMessages: () => Promise<void>;
+  syncAfterReconnect: () => Promise<void>;
   handleSendMedia: (options: SendMediaOptions) => Promise<void>;
   handleSendSticker: (
     recipientId: string,

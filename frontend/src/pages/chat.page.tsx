@@ -96,29 +96,43 @@ const Chat = () => {
   useEffect(() => {
     if (!socket) return;
 
-    const { updateUserStatus } = useChatStore.getState();
+    const { updateUserStatus, syncOnlineUsers } = useChatStore.getState();
 
     const handleUserOnline = ({ userId }: { userId: string }) => {
       updateUserStatus(userId, true);
     };
 
-    const handleUserOffline = ({ userId }: { userId: string }) => {
-      updateUserStatus(userId, false, new Date());
+    const handleUserOffline = ({
+      userId,
+      lastOnlineAt,
+    }: {
+      userId: string;
+      lastOnlineAt?: string | Date;
+    }) => {
+      updateUserStatus(userId, false, lastOnlineAt ? new Date(lastOnlineAt) : new Date());
+    };
+
+    const handleOnlineUsersSync = ({ userIds }: { userIds: string[] }) => {
+      if (Array.isArray(userIds)) {
+        syncOnlineUsers(userIds);
+      }
     };
 
     socket.on('user_online', handleUserOnline);
     socket.on('user_offline', handleUserOffline);
+    socket.on('online_users_sync', handleOnlineUsersSync);
 
     return () => {
       socket.off('user_online', handleUserOnline);
       socket.off('user_offline', handleUserOffline);
+      socket.off('online_users_sync', handleOnlineUsersSync);
     };
   }, [socket]);
 
   return (
-    <div className="flex w-full h-svh overflow-hidden">
+    <div className="flex w-full h-full overflow-hidden">
       <Sidebar />
-      <div className="flex-1 flex relative min-w-0 h-svh">
+      <div className="flex-1 flex relative min-w-0 h-full">
         <ChatContent />
         <ChatSearchPanel />
         <ChatInfoPanel />

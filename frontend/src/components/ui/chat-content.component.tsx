@@ -20,6 +20,7 @@ import {
   Phone,
   PhoneIncoming,
   PhoneOutgoing,
+  RotateCw,
   Search,
   SendHorizontal,
   Video as VideoIcon,
@@ -100,6 +101,7 @@ const ChatContent = () => {
   const toggleReaction = useChatStore((store) => store.toggleReaction);
   const recallMessage = useChatStore((store) => store.recallMessage);
   const deleteMessageForMe = useChatStore((store) => store.deleteMessageForMe);
+  const retryMessage = useChatStore((store) => store.retryMessage);
 
   // Trạng thái UI kéo thả 2 vùng kiểu Zalo
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -601,16 +603,33 @@ const ChatContent = () => {
                           />
                         )}
 
+                        {isMe && message.status === 'failed' && (
+                          <div className="flex items-center gap-6 mt-5 ml-auto">
+                            <span className="text-[11px] text-[#DC2626] bg-[#FEE2E2] rounded-full px-8 py-2 leading-snug">
+                              Gửi thất bại
+                            </span>
+                            {message.retryable !== false && (
+                              <button
+                                type="button"
+                                onClick={() => retryMessage(message._id)}
+                                className="inline-flex items-center gap-4 text-[11px] text-primary hover:bg-gray-50 bg-white border border-gray-200 rounded-full px-8 py-2 leading-snug cursor-pointer transition-colors"
+                              >
+                                <RotateCw size={11} />
+                                <span>Thử lại</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
                         {isMe &&
                           message == messages[messages.length - 1] &&
-                          message.status !== 'seen' && (
+                          message.status !== 'seen' &&
+                          message.status !== 'failed' && (
                             <Typography.Text className="text-[11px]! text-[#525E6C]! mt-5! bg-[#D8DDE3]! rounded-full! px-8! py-2! ml-auto!">
                               {message.status === 'compressing' && 'Đang tối ưu'}
                               {message.status === 'uploading' &&
                                 `Đang tải lên ${message.uploadProgress ?? 0}%`}
                               {message.status === 'sending' && 'Đang gửi'}
                               {message.status === 'sent' && 'Đã gửi'}
-                              {message.status === 'failed' && 'Gửi thất bại'}
                             </Typography.Text>
                           )}
                         {isMe &&

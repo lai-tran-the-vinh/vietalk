@@ -39,6 +39,8 @@ export interface CallStoreInterface {
   facingMode: 'user' | 'environment';
   callDuration: number;
   isConnecting: boolean;
+  connectionQuality: 'good' | 'reconnecting';
+  isInitiator: boolean;
   mediaError: string | null;
   ringProgress: number; // 0 → 100 trong 20s, dùng để vẽ vòng tròn countdown
   isRinging: boolean; // false = Đang kết nối..., true = Đang đổ chuông...
@@ -52,6 +54,8 @@ export interface CallStoreInterface {
   timerId: ReturnType<typeof setInterval> | null;
   ringTimerId: ReturnType<typeof setTimeout> | null;
   ringProgressId: ReturnType<typeof setInterval> | null;
+  reconnectTimerId: ReturnType<typeof setTimeout> | null;
+  iceRestartTimerId: ReturnType<typeof setTimeout> | null;
 
   // Actions
   setIncomingCall: (
@@ -89,6 +93,8 @@ export interface CallStoreInterface {
   setupMedia: (type: CallType) => Promise<MediaStream | null>;
   createPeerConnection: (targetId: string, stream: MediaStream) => RTCPeerConnection;
   processQueuedCandidates: () => void;
+  clearReconnectTimers: () => void;
+  attemptIceRestart: () => Promise<void>;
   sendCallLog: (result: 'success' | 'missed' | 'rejected', duration?: number) => void;
   initSocketListeners: () => () => void;
 }

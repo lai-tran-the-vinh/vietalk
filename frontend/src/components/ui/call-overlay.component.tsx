@@ -10,6 +10,7 @@ import {
   Volume2,
   Volume1,
   SwitchCamera,
+  Loader2,
 } from 'lucide-react';
 import Avatar from 'react-avatar';
 
@@ -25,6 +26,7 @@ const CallOverlay = () => {
     facingMode,
     callDuration,
     isConnecting,
+    connectionQuality,
     mediaError,
     ringProgress,
     isRinging,
@@ -95,7 +97,9 @@ const CallOverlay = () => {
 
   if (status === 'idle') return null;
 
-  const isFullScreenVideo = status === 'connected' && callType === 'video';
+  const isFullScreenVideo = status === 'connected' && callType === 'video' && !isCallFailed;
+  const isReconnectingCall =
+    status === 'connected' && !isCallFailed && connectionQuality === 'reconnecting';
 
   // Thông số vẽ vòng tròn chạy quanh avatar trong 20 giây khi đang gọi đi
   const ringRadius = 66;
@@ -154,11 +158,24 @@ const CallOverlay = () => {
               <span className="text-white! text-sm! font-medium! leading-none!">
                 {caller?.displayName || 'Người dùng'}
               </span>
-              <span className="text-emerald-400! text-xs! mt-2! tabular-nums! leading-none!">
-                {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
+              <span
+                className={`text-xs! mt-2! tabular-nums! leading-none! ${
+                  isReconnectingCall ? 'text-amber-300!' : 'text-emerald-400!'
+                }`}
+              >
+                {isReconnectingCall
+                  ? 'Đang kết nối lại...'
+                  : `${Math.floor(callDuration / 60)}:${(callDuration % 60).toString().padStart(2, '0')}`}
               </span>
             </div>
           </div>
+
+          {isReconnectingCall && (
+            <div className="absolute! top-84! md:top-24! left-1/2! -translate-x-1/2! z-40! flex! items-center! gap-8! bg-black/65! backdrop-blur-md! text-amber-200! text-xs! px-14! py-7! rounded-full! border! border-white/15!">
+              <Loader2 size={14} className="animate-spin! shrink-0!" />
+              <span>Mạng yếu, đang kết nối lại...</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -235,9 +252,17 @@ const CallOverlay = () => {
                 {mediaError}
               </p>
             ) : status === 'connected' ? (
-              <p className="text-white! text-base! md:text-lg! font-medium! tabular-nums! tracking-wider!">
-                {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
-              </p>
+              <div className="flex! flex-col! items-center! gap-8!">
+                <p className="text-white! text-base! md:text-lg! font-medium! tabular-nums! tracking-wider!">
+                  {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
+                </p>
+                {isReconnectingCall && (
+                  <div className="flex! items-center! gap-6! bg-black/25! text-amber-200! text-xs! px-12! py-5! rounded-full!">
+                    <Loader2 size={13} className="animate-spin! shrink-0!" />
+                    <span>Mạng yếu, đang kết nối lại...</span>
+                  </div>
+                )}
+              </div>
             ) : (
               <p className="text-white/85! text-base! font-normal!">
                 {status === 'incoming' &&

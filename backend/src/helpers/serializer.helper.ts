@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { isUserOnline } from './presence.helper';
 
 export const USER_PUBLIC_SELECT = {
     id: true,
@@ -133,6 +134,7 @@ export const serializeConversation = (
         avatarUrl: p.user.avatarUrl ?? null,
         joinedAt: p.joinedAt,
         lastOnlineAt: p.user.lastOnlineAt,
+        isOnline: isUserOnline(p.user.id),
     }));
 
     const unreadCount: Record<string, number> = {};

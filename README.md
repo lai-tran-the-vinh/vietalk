@@ -95,6 +95,11 @@ VITE_BACKEND_URL=/api
 VITE_SOCKET_URL=
 VITE_UPLOAD_URL=/api/upload
 VITE_GIPHY_API_KEY=
+
+# Tùy chọn: TURN server cho cuộc gọi WebRTC qua mạng 4G/firewall
+VITE_TURN_URL=
+VITE_TURN_USERNAME=
+VITE_TURN_CREDENTIAL=
 ```
 
 ### 3. Khởi tạo cơ sở dữ liệu và chạy ứng dụng

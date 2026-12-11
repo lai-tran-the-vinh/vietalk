@@ -52,6 +52,141 @@ const revokeAttachmentUrls = (items: PendingAttachment[]) => {
 
 const typingTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 
+interface SendMessageAckResponse {
+  ok: boolean;
+  message?: MessageInterface & { tempId?: string };
+  error?: string;
+  retryable?: boolean;
+}
+
+const isRetryableError = (error: unknown): boolean => {
+  if (typeof error === 'object' && error !== null && 'retryable' in error) {
+    return (error as { retryable?: boolean }).retryable !== false;
+  }
+  return true;
+};
+
+const SEND_ACK_TIMEOUT_MS = 10_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+const AUTO_RETRY_WINDOW_MS = 10 * 60 * 1000;
+const STALE_PENDING_THRESHOLD_MS = 15_000;
+
+const retryingMessageIds = new Set<string>();
+let isFlushingPending = false;
+let isSyncingReconnect = false;
+
+const isLocalUnsentStatus = (status?: string) =>
+  status === 'failed' || status === 'sending' || status === 'uploading' || status === 'compressing';
+
+const isSocketOnline = () => {
+  const socket = getSocket();
+  const browserOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+  return browserOnline && !!socket && socket.connected;
+};
+
+const emitMessageWithAck = (
+  payload: Record<string, unknown>,
+): Promise<MessageInterface & { tempId?: string }> => {
+  const socket = getSocket();
+  if (!isSocketOnline() || !socket) {
+    return Promise.reject(Object.assign(new Error('OFFLINE'), { retryable: true }));
+  }
+
+  return new Promise((resolve, reject) => {
+    socket
+      .timeout(SEND_ACK_TIMEOUT_MS)
+      .emit('send_message', payload, (err: Error | null, res?: SendMessageAckResponse) => {
+        if (err) {
+          reject(Object.assign(new Error('TIMEOUT'), { retryable: true }));
+          return;
+        }
+        if (!res?.ok || !res.message) {
+          reject(
+            Object.assign(new Error(res?.error || 'SEND_FAILED'), {
+              retryable: res?.retryable ?? true,
+            }),
+          );
+          return;
+        }
+        resolve(res.message);
+      });
+  });
+};
+
+const uploadBlobWithProgress = (params: {
+  blob: Blob;
+  fileName: string;
+  type: string;
+  uploadUrl: string;
+  onProgress: (percent: number) => void;
+}): Promise<string> => {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return Promise.reject(Object.assign(new Error('OFFLINE'), { retryable: true }));
+  }
+
+  const formData = new FormData();
+  formData.append('file', params.blob, params.fileName);
+  formData.append('type', params.type);
+
+  return new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable) {
+        params.onProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    });
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          resolve(data.url || data.fileUrl || data.secure_url || '');
+        } catch {
+          resolve('');
+        }
+      } else {
+        reject(
+          Object.assign(new Error(`Upload failed: ${xhr.status}`), {
+            retryable: xhr.status >= 500 || xhr.status === 429,
+          }),
+        );
+      }
+    });
+    xhr.addEventListener('error', () =>
+      reject(Object.assign(new Error('Network error'), { retryable: true })),
+    );
+    xhr.addEventListener('timeout', () =>
+      reject(Object.assign(new Error('Upload timeout'), { retryable: true })),
+    );
+    xhr.addEventListener('abort', () =>
+      reject(Object.assign(new Error('Upload aborted'), { retryable: true })),
+    );
+    xhr.open('POST', params.uploadUrl);
+
+    const token = useAuthenticationStore.getState().accessToken;
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+
+    xhr.send(formData);
+  });
+};
+
+const mergeRemoteWithLocalUnsent = (
+  remoteMessages: MessageInterface[],
+  currentMessages: MessageInterface[],
+): MessageInterface[] => {
+  const remoteIds = new Set(remoteMessages.map((m) => m._id));
+  const localUnsent = currentMessages.filter(
+    (m) => isLocalUnsentStatus(m.status) && !remoteIds.has(m._id),
+  );
+  if (localUnsent.length === 0) return remoteMessages;
+
+  return [...remoteMessages, ...localUnsent].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+  );
+};
+
 const buildReplySnapshots = async (
   replyingMessage: MessageInterface | null,
   conversationId: string,
@@ -175,9 +310,36 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       .limit(20)
       .toArray();
 
-    const normalizedLocal = await decryptMessages(
-      localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
-    );
+    const nowMs = Date.now();
+    const staleFixedMessages: MessageInterface[] = [];
+    const preparedLocal = localMessages.reverse().map((m) => {
+      const normalized = { ...m, type: m.type || 'text' };
+      const createdMs = new Date(normalized.createdAt).getTime();
+      const isStalePending =
+        (normalized.status === 'sending' ||
+          normalized.status === 'uploading' ||
+          normalized.status === 'compressing') &&
+        !retryingMessageIds.has(normalized._id) &&
+        (!isSocketOnline() || nowMs - createdMs > STALE_PENDING_THRESHOLD_MS);
+
+      if (isStalePending) {
+        const failedVersion: MessageInterface = {
+          ...normalized,
+          status: 'failed',
+          retryable: normalized.retryable ?? true,
+          uploadProgress: undefined,
+        };
+        staleFixedMessages.push(failedVersion);
+        return failedVersion;
+      }
+      return normalized;
+    });
+
+    if (staleFixedMessages.length > 0) {
+      database.messages.bulkPut(staleFixedMessages).catch(() => {});
+    }
+
+    const normalizedLocal = await decryptMessages(preparedLocal);
 
     // Nếu local DB còn tin nhắn dạng PGP đã giải mã thành công → cập nhật lại để search nhanh & sạch
     const newlyDecryptedLocal = normalizedLocal.filter(
@@ -227,9 +389,9 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       if (currentState.selectedConversation?._id !== conversationId) return;
 
       if (!isLocalUpToDate) {
-        // Local thiếu tin mới → replace toàn bộ
+        // Local thiếu tin mới → replace bằng server nhưng vẫn giữ các tin chưa gửi được ở máy
         set({
-          messages: normalizedRemote,
+          messages: mergeRemoteWithLocalUnsent(normalizedRemote, currentState.messages),
           nextCursor: data.nextCursor,
           hasMore: !!data.nextCursor,
           syncing: false,
@@ -716,6 +878,28 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     }));
   },
 
+  syncOnlineUsers: (onlineUserIds: string[]) => {
+    const onlineSet = new Set(onlineUserIds);
+    set((state) => ({
+      conversations: state.conversations.map((conversation: ConversationInterface) => ({
+        ...conversation,
+        participants: conversation.participants.map((participant: ParticipantInterface) => ({
+          ...participant,
+          isOnline: onlineSet.has(participant._id),
+        })),
+      })),
+      selectedConversation: state.selectedConversation && {
+        ...state.selectedConversation,
+        participants: state.selectedConversation.participants.map(
+          (participant: ParticipantInterface) => ({
+            ...participant,
+            isOnline: onlineSet.has(participant._id),
+          }),
+        ),
+      },
+    }));
+  },
+
   getConversationMessages: async (conversationId: string, cursor: string | null = null) => {
     if (!conversationId || get().messagesLoading) return;
 
@@ -831,15 +1015,27 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   handleSendDirectMessage: async (recipientId: string, content: string, conversationId: string) => {
     const currentUser = useAuthenticationStore.getState().user;
     const tempId = crypto.randomUUID();
-    const socket = getSocket();
     if (!content.trim() || !conversationId) return;
 
     const currentReplying = get().replyingMessage;
-    const { localReplyTo, socketReplyTo } = await buildReplySnapshots(
-      currentReplying,
-      conversationId,
-      recipientId,
-    );
+    const onlineNow = isSocketOnline();
+    const { localReplyTo, socketReplyTo } = onlineNow
+      ? await buildReplySnapshots(currentReplying, conversationId, recipientId)
+      : {
+          localReplyTo:
+            currentReplying && currentReplying.conversationId === conversationId
+              ? {
+                  messageId: currentReplying._id,
+                  senderId: String(currentReplying.senderId),
+                  type: currentReplying.type || 'text',
+                  content: (currentReplying.content || '').slice(0, 200),
+                  isEncrypted: false,
+                  fileUrl: currentReplying.fileUrl || currentReplying.imageUrl,
+                  fileName: currentReplying.fileName,
+                }
+              : null,
+          socketReplyTo: null,
+        };
     if (localReplyTo) {
       set({ replyingMessage: null });
     }
@@ -847,13 +1043,15 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const tempMessage: MessageInterface = {
       _id: tempId,
       conversationId,
+      recipientId,
       content,
       type: 'text',
       senderId: currentUser?._id as string,
       replyTo: localReplyTo,
       reactions: [],
       createdAt: new Date(),
-      status: 'sending',
+      status: onlineNow ? 'sending' : 'failed',
+      retryable: true,
     };
 
     await database.transaction('rw', [database.messages, database.conversations], async () => {
@@ -881,6 +1079,9 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
         ),
     }));
+
+    // Nếu đang mất mạng, giữ trạng thái failed (retryable: true) để tự gửi lại ngay khi có mạng
+    if (!onlineNow) return;
 
     try {
       // Encrypt content if E2EE available (only for direct messages - recipientId exists)
@@ -903,7 +1104,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         encryptedContent = result.ciphertext;
         isEncrypted = result.isEncrypted;
       }
-      socket?.emit('send_message', {
+
+      const ackMessage = await emitMessageWithAck({
         recipientId,
         content: encryptedContent,
         conversationId,
@@ -912,9 +1114,14 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         isEncrypted,
         ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
       });
-    } catch (error) {
+      await get().handleReceiveMessage(ackMessage);
+    } catch (error: unknown) {
       console.error('Không thể gửi tin nhắn:', error);
-      const failedMessage = { ...tempMessage, status: 'failed' as const };
+      const failedMessage: MessageInterface = {
+        ...tempMessage,
+        status: 'failed',
+        retryable: isRetryableError(error),
+      };
       await database.messages.put(failedMessage);
       set((state) => ({
         messages: state.messages.map((m) => (m._id === tempId ? failedMessage : m)),
@@ -926,15 +1133,27 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   handleSendSticker: async (recipientId: string, stickerUrl: string, conversationId: string) => {
     const currentUser = useAuthenticationStore.getState().user;
     const tempId = crypto.randomUUID();
-    const socket = getSocket();
     if (!stickerUrl || !conversationId) return;
 
     const currentReplying = get().replyingMessage;
-    const { localReplyTo, socketReplyTo } = await buildReplySnapshots(
-      currentReplying,
-      conversationId,
-      recipientId,
-    );
+    const onlineNow = isSocketOnline();
+    const { localReplyTo, socketReplyTo } = onlineNow
+      ? await buildReplySnapshots(currentReplying, conversationId, recipientId)
+      : {
+          localReplyTo:
+            currentReplying && currentReplying.conversationId === conversationId
+              ? {
+                  messageId: currentReplying._id,
+                  senderId: String(currentReplying.senderId),
+                  type: currentReplying.type || 'text',
+                  content: (currentReplying.content || '').slice(0, 200),
+                  isEncrypted: false,
+                  fileUrl: currentReplying.fileUrl || currentReplying.imageUrl,
+                  fileName: currentReplying.fileName,
+                }
+              : null,
+          socketReplyTo: null,
+        };
     if (localReplyTo) {
       set({ replyingMessage: null });
     }
@@ -942,6 +1161,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const tempMessage: MessageInterface = {
       _id: tempId,
       conversationId,
+      recipientId,
       content: '',
       type: 'sticker',
       fileUrl: stickerUrl,
@@ -949,7 +1169,8 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       replyTo: localReplyTo,
       reactions: [],
       createdAt: new Date(),
-      status: 'sending',
+      status: onlineNow ? 'sending' : 'failed',
+      retryable: true,
     };
 
     await database.transaction('rw', [database.messages, database.conversations], async () => {
@@ -978,8 +1199,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         ),
     }));
 
+    if (!onlineNow) return;
+
     try {
-      socket?.emit('send_message', {
+      const ackMessage = await emitMessageWithAck({
         recipientId,
         content: '',
         conversationId,
@@ -988,9 +1211,14 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         fileUrl: stickerUrl,
         ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
       });
-    } catch (error) {
+      await get().handleReceiveMessage(ackMessage);
+    } catch (error: unknown) {
       console.error('Không thể gửi sticker:', error);
-      const failedMessage = { ...tempMessage, status: 'failed' as const };
+      const failedMessage: MessageInterface = {
+        ...tempMessage,
+        status: 'failed',
+        retryable: isRetryableError(error),
+      };
       await database.messages.put(failedMessage);
       set((state) => ({
         messages: state.messages.map((m) => (m._id === tempId ? failedMessage : m)),
@@ -1019,15 +1247,27 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   }) => {
     const currentUser = useAuthenticationStore.getState().user;
     const tempId = crypto.randomUUID();
-    const socket = getSocket();
 
     // 1. Compressing – tạo tempMessage với status 'compressing'
     const currentReplying = get().replyingMessage;
-    const { localReplyTo, socketReplyTo } = await buildReplySnapshots(
-      currentReplying,
-      conversationId,
-      recipientId,
-    );
+    const onlineNow = isSocketOnline();
+    const { localReplyTo, socketReplyTo } = onlineNow
+      ? await buildReplySnapshots(currentReplying, conversationId, recipientId)
+      : {
+          localReplyTo:
+            currentReplying && currentReplying.conversationId === conversationId
+              ? {
+                  messageId: currentReplying._id,
+                  senderId: String(currentReplying.senderId),
+                  type: currentReplying.type || 'text',
+                  content: (currentReplying.content || '').slice(0, 200),
+                  isEncrypted: false,
+                  fileUrl: currentReplying.fileUrl || currentReplying.imageUrl,
+                  fileName: currentReplying.fileName,
+                }
+              : null,
+          socketReplyTo: null,
+        };
     if (localReplyTo) {
       set({ replyingMessage: null });
     }
@@ -1040,10 +1280,12 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     const compressingMsg: MessageInterface = {
       _id: tempId,
       conversationId,
+      recipientId,
       senderId: currentUser?._id as string,
       type,
       content: caption ?? '',
       status: 'compressing',
+      retryable: true,
       fileBlob: file,
       fileName: file.name,
       fileSize: file.size,
@@ -1079,7 +1321,6 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         fileName = compressed.fileName;
       } else if (type === 'video') {
         duration = await getVideoDuration(file);
-        // Video: giữ nguyên, chỉ lấy metadata
         compressedBlob = file;
       } else if (type === 'voice') {
         const detectedDuration = await getAudioDuration(file);
@@ -1087,11 +1328,28 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         compressedBlob = file;
       }
 
-      // Cập nhật blob đã nén vào local
-      // const localUrl = URL.createObjectURL(compressedBlob);
+      if (!isSocketOnline()) {
+        const offlineMsg: Partial<MessageInterface> = {
+          status: 'failed',
+          retryable: true,
+          fileBlob: compressedBlob,
+          fileSize: compressedBlob.size,
+          mimeType,
+          fileName,
+          duration,
+          uploadProgress: undefined,
+        };
+        await database.messages.update(tempId, offlineMsg);
+        set((state) => ({
+          messages: state.messages.map((m) => (m._id === tempId ? { ...m, ...offlineMsg } : m)),
+        }));
+        return;
+      }
+
       const updatedCompressing: Partial<MessageInterface> = {
         status: 'uploading',
         fileBlob: compressedBlob,
+        fileSize: compressedBlob.size,
         mimeType,
         fileName,
         duration,
@@ -1105,48 +1363,23 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         ),
       }));
 
-      // 3. Upload lên Cloud với progress
+      // 3. Upload lên Cloud với progress & timeout
       let cloudUrl = '';
       try {
-        const formData = new FormData();
-        formData.append('file', compressedBlob, fileName);
-        formData.append('type', type);
-
-        cloudUrl = await new Promise<string>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.upload.addEventListener('progress', (e) => {
-            if (e.lengthComputable) {
-              const percent = Math.round((e.loaded / e.total) * 100);
-              get().updateUploadProgress(tempId, percent);
-              database.messages.update(tempId, { uploadProgress: percent });
-            }
-          });
-          xhr.addEventListener('load', () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              try {
-                const data = JSON.parse(xhr.responseText);
-                resolve(data.url || data.fileUrl || data.secure_url || '');
-              } catch {
-                resolve('');
-              }
-            } else {
-              reject(new Error(`Upload failed: ${xhr.status}`));
-            }
-          });
-          xhr.addEventListener('error', () => reject(new Error('Network error')));
-          xhr.open('POST', uploadUrl);
-
-          const token = useAuthenticationStore.getState().accessToken;
-          if (token) {
-            xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-          }
-
-          xhr.send(formData);
+        cloudUrl = await uploadBlobWithProgress({
+          blob: compressedBlob,
+          fileName,
+          type,
+          uploadUrl,
+          onProgress: (percent) => {
+            get().updateUploadProgress(tempId, percent);
+            database.messages.update(tempId, { uploadProgress: percent });
+          },
         });
-      } catch (_uploadErr) {
-        // Upload thất bại – đánh dấu failed nhưng vẫn giữ blob local
+      } catch (uploadErr: unknown) {
         const failedMsg: Partial<MessageInterface> = {
           status: 'failed',
+          retryable: isRetryableError(uploadErr),
           uploadProgress: undefined,
         };
         await database.messages.update(tempId, failedMsg);
@@ -1156,9 +1389,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         return;
       }
 
-      // 4. Gửi qua socket với Cloud URL
-      const sendingMsg = {
-        status: 'sending' as const,
+      // 4. Lưu cloudUrl trước khi emit socket để nếu retry sẽ không phải upload lại Cloudinary
+      const sendingMsg: Partial<MessageInterface> = {
+        status: 'sending',
+        fileUrl: cloudUrl,
         uploadProgress: undefined,
       };
       await database.messages.update(tempId, sendingMsg);
@@ -1166,7 +1400,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         messages: state.messages.map((m) => (m._id === tempId ? { ...m, ...sendingMsg } : m)),
       }));
 
-      socket?.emit('send_message', {
+      const ackMessage = await emitMessageWithAck({
         recipientId,
         conversationId,
         tempId,
@@ -1179,13 +1413,273 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         duration,
         ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
       });
-    } catch (error) {
+      await get().handleReceiveMessage(ackMessage);
+    } catch (error: unknown) {
       console.error('[handleSendMedia] Lỗi:', error);
-      const failedMsg: Partial<MessageInterface> = { status: 'failed' };
+      const failedMsg: Partial<MessageInterface> = {
+        status: 'failed',
+        retryable: isRetryableError(error),
+        uploadProgress: undefined,
+      };
       await database.messages.update(tempId, failedMsg);
       set((state) => ({
-        messages: state.messages.map((m) => (m._id === tempId ? { ...m, status: 'failed' } : m)),
+        messages: state.messages.map((m) => (m._id === tempId ? { ...m, ...failedMsg } : m)),
       }));
+    }
+  },
+
+  // ─── Gửi lại một tin nhắn bị lỗi mạng ─────────────────────────────────────
+  retryMessage: async (messageId: string, options?: { silent?: boolean }) => {
+    if (!messageId || retryingMessageIds.has(messageId)) return;
+
+    const stored =
+      (await database.messages.get(messageId)) ||
+      get().messages.find((m: MessageInterface) => m._id === messageId);
+    if (!stored || stored.status !== 'failed') return;
+
+    if (!isSocketOnline()) {
+      if (!options?.silent) {
+        useMessageStore.getState().warning('Chưa có kết nối mạng, vui lòng thử lại khi có mạng.');
+      }
+      return;
+    }
+
+    retryingMessageIds.add(messageId);
+    const currentUser = useAuthenticationStore.getState().user;
+
+    try {
+      // Xác định recipientId nếu là hội thoại 1-1
+      let recipientId = stored.recipientId || '';
+      if (!recipientId) {
+        const conv: ConversationInterface | undefined =
+          get().conversations.find(
+            (c: ConversationInterface) => c._id === stored.conversationId,
+          ) || (await database.conversations.get(stored.conversationId));
+        if (conv?.type === 'direct') {
+          const peer = conv.participants?.find(
+            (p: ParticipantInterface & { userId?: string }) =>
+              (p._id ?? p.userId) !== currentUser?._id,
+          );
+          recipientId = peer?._id ?? (peer as { userId?: string } | undefined)?.userId ?? '';
+        }
+      }
+
+      // Chuẩn bị lại replyTo (mã hóa nếu là chat 1-1 có E2EE)
+      let socketReplyTo: ReplyToMessage | null = stored.replyTo ? { ...stored.replyTo } : null;
+      if (
+        socketReplyTo?.content &&
+        !socketReplyTo.isEncrypted &&
+        recipientId &&
+        E2EEService.isInitialized()
+      ) {
+        const encReply = await E2EEService.encryptMessage(
+          socketReplyTo.content,
+          recipientId,
+          currentUser?._id || '',
+        );
+        socketReplyTo = {
+          ...socketReplyTo,
+          content: encReply.ciphertext,
+          isEncrypted: encReply.isEncrypted,
+        };
+      }
+
+      const setLocalStatus = async (patch: Partial<MessageInterface>) => {
+        await database.messages.update(messageId, patch).catch(() => {});
+        set((state) => ({
+          messages: state.messages.map((m) => (m._id === messageId ? { ...m, ...patch } : m)),
+        }));
+      };
+
+      if (stored.type === 'text') {
+        await setLocalStatus({ status: 'sending' });
+
+        let encryptedContent = stored.content ?? '';
+        let isEncrypted = false;
+        if (recipientId && !E2EEService.isInitialized() && currentUser) {
+          await E2EEService.initialize(
+            currentUser._id,
+            currentUser.email,
+            currentUser.displayName,
+          ).catch(console.error);
+        }
+        if (recipientId && E2EEService.isInitialized() && encryptedContent) {
+          const result = await E2EEService.encryptMessage(
+            encryptedContent,
+            recipientId,
+            currentUser?._id || '',
+          );
+          encryptedContent = result.ciphertext;
+          isEncrypted = result.isEncrypted;
+        }
+
+        const ackMessage = await emitMessageWithAck({
+          recipientId,
+          content: encryptedContent,
+          conversationId: stored.conversationId,
+          tempId: messageId,
+          type: 'text',
+          isEncrypted,
+          ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
+        });
+        await get().handleReceiveMessage(ackMessage);
+        return;
+      }
+
+      if (stored.type === 'sticker') {
+        await setLocalStatus({ status: 'sending' });
+        const ackMessage = await emitMessageWithAck({
+          recipientId,
+          content: '',
+          conversationId: stored.conversationId,
+          tempId: messageId,
+          type: 'sticker',
+          fileUrl: stored.fileUrl,
+          ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
+        });
+        await get().handleReceiveMessage(ackMessage);
+        return;
+      }
+
+      // Media: nếu đã có fileUrl (đã upload thành công trước đó) thì gửi socket luôn, không upload lại
+      let cloudUrl = stored.fileUrl || '';
+      if (!cloudUrl) {
+        if (!stored.fileBlob) {
+          await setLocalStatus({ status: 'failed', retryable: false });
+          if (!options?.silent) {
+            useMessageStore
+              .getState()
+              .error('Tệp gốc không còn trong bộ nhớ đệm, vui lòng chọn tệp để gửi lại.');
+          }
+          return;
+        }
+
+        await setLocalStatus({ status: 'uploading', uploadProgress: 0 });
+        cloudUrl = await uploadBlobWithProgress({
+          blob: stored.fileBlob,
+          fileName: stored.fileName || 'attachment',
+          type: stored.type,
+          uploadUrl: UPLOAD_URL,
+          onProgress: (percent) => {
+            get().updateUploadProgress(messageId, percent);
+            database.messages.update(messageId, { uploadProgress: percent }).catch(() => {});
+          },
+        });
+        await setLocalStatus({ fileUrl: cloudUrl, uploadProgress: undefined });
+      }
+
+      await setLocalStatus({ status: 'sending', uploadProgress: undefined });
+      const ackMessage = await emitMessageWithAck({
+        recipientId,
+        conversationId: stored.conversationId,
+        tempId: messageId,
+        content: stored.content ?? '',
+        type: stored.type,
+        fileUrl: cloudUrl,
+        fileName: stored.fileName,
+        fileSize: stored.fileSize ?? stored.fileBlob?.size,
+        mimeType: stored.mimeType,
+        duration: stored.duration,
+        ...(socketReplyTo ? { replyTo: socketReplyTo } : {}),
+      });
+      await get().handleReceiveMessage(ackMessage);
+    } catch (error: unknown) {
+      console.error('[retryMessage] Lỗi gửi lại:', error);
+      const patch: Partial<MessageInterface> = {
+        status: 'failed',
+        retryable: isRetryableError(error),
+        uploadProgress: undefined,
+      };
+      await database.messages.update(messageId, patch).catch(() => {});
+      set((state) => ({
+        messages: state.messages.map((m) => (m._id === messageId ? { ...m, ...patch } : m)),
+      }));
+    } finally {
+      retryingMessageIds.delete(messageId);
+    }
+  },
+
+  // ─── Tự động gửi lại hàng đợi tin nhắn lỗi mạng khi kết nối lại ────────────
+  retryPendingMessages: async () => {
+    if (isFlushingPending || !isSocketOnline()) return;
+    const currentUserId = useAuthenticationStore.getState().user?._id;
+    if (!currentUserId) return;
+
+    isFlushingPending = true;
+    try {
+      const cutoff = Date.now() - AUTO_RETRY_WINDOW_MS;
+      const pending = await database.messages
+        .filter(
+          (m) =>
+            m.senderId === currentUserId &&
+            m.status === 'failed' &&
+            m.retryable !== false &&
+            new Date(m.createdAt).getTime() >= cutoff,
+        )
+        .toArray();
+
+      pending.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+
+      for (const msg of pending) {
+        if (!isSocketOnline()) break;
+        await get().retryMessage(msg._id, { silent: true });
+      }
+    } catch (error) {
+      console.error('[retryPendingMessages] Lỗi:', error);
+    } finally {
+      isFlushingPending = false;
+    }
+  },
+
+  // ─── Đồng bộ lại hội thoại & tin nhắn bị lỡ sau khi rớt mạng ───────────────
+  syncAfterReconnect: async () => {
+    if (isSyncingReconnect || !isSocketOnline()) return;
+    isSyncingReconnect = true;
+
+    try {
+      // 1. Làm mới danh sách hội thoại + số tin chưa đọc
+      await get().getAllConversations(true);
+
+      // 2. Đồng bộ tin nhắn mới nhất của phòng đang mở (giữ nguyên tin đang lỗi ở máy)
+      const selected = get().selectedConversation;
+      if (selected?._id) {
+        const conversationId = selected._id;
+        try {
+          const data = await ConversationService.getConversationMessages(conversationId, null);
+          const normalizedRemote = await decryptMessages(
+            (data.messages as MessageInterface[]).map((m) => ({
+              ...m,
+              type: m.type || 'text',
+            })),
+          );
+
+          if (normalizedRemote.length > 0) {
+            await database.messages.bulkPut(normalizedRemote);
+          }
+
+          const latestState = get();
+          if (latestState.selectedConversation?._id === conversationId) {
+            const refreshedConv =
+              latestState.conversations.find(
+                (c: ConversationInterface) => c._id === conversationId,
+              ) || latestState.selectedConversation;
+            set({
+              selectedConversation: refreshedConv,
+              messages: mergeRemoteWithLocalUnsent(normalizedRemote, latestState.messages),
+              nextCursor: data.nextCursor,
+              hasMore: !!data.nextCursor,
+              syncing: false,
+            });
+          }
+        } catch (err) {
+          console.error('[syncAfterReconnect] Lỗi đồng bộ tin nhắn phòng hiện tại:', err);
+        }
+      }
+
+      // 3. Tự động gửi lại các tin nhắn đang nằm hàng đợi lỗi mạng
+      await get().retryPendingMessages();
+    } finally {
+      isSyncingReconnect = false;
     }
   },
 
@@ -1211,12 +1705,19 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     let conversationExists = true;
 
     await database.transaction('rw', [database.messages, database.conversations], async () => {
+      const existingReal = realMessage._id ? await database.messages.get(realMessage._id) : undefined;
       let tempMsg = undefined;
       if (tempId) {
         tempMsg = await database.messages.get(tempId);
         await database.messages.delete(tempId);
       }
-      await database.messages.put({ ...tempMsg, ...realMessage, status: 'sent' });
+      await database.messages.put({
+        ...existingReal,
+        ...tempMsg,
+        ...realMessage,
+        status: existingReal?.status === 'seen' ? 'seen' : 'sent',
+        retryable: undefined,
+      });
 
       const conversation = await database.conversations.get(message.conversationId);
       if (conversation) {
