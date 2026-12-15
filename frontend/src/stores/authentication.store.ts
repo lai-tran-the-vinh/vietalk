@@ -2,9 +2,10 @@ import { create } from 'zustand';
 import axios from 'axios';
 import useMessageStore from './message.store';
 import useChatStore from './chat.store';
+import useFriendStore from './friend.store';
 import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service';
-import database from '@/database/index.database';
+import database, { clearLocalCache } from '@/database/index.database';
 import { disconnectSocket } from '@/socket';
 import E2EEService from '@/services/e2ee.service';
 import type {
@@ -451,19 +452,24 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
 
   signout: async () => {
     const toast = useMessageStore.getState();
+    let failed = false;
     try {
       await AuthenticationService.signout();
-      E2EEService.clearSession();
-      disconnectSocket();
-      useChatStore.getState().clearState();
-      get().clearState();
-      toast.success('Đăng xuất thành công.');
     } catch {
+      failed = true;
+    } finally {
       E2EEService.clearSession();
       disconnectSocket();
+      await clearLocalCache();
       useChatStore.getState().clearState();
+      useFriendStore.getState().clearState();
       get().clearState();
+    }
+
+    if (failed) {
       toast.error('Đã có lỗi xảy ra khi đăng xuất.');
+    } else {
+      toast.success('Đăng xuất thành công.');
     }
   },
 

@@ -76,4 +76,37 @@ export async function migrateLocalMessages(): Promise<void> {
   }
 }
 
+/**
+ * Xóa toàn bộ dữ liệu cache (tin nhắn, hội thoại, bạn bè...) khi đăng xuất
+ * để tránh lộ hoặc lẫn dữ liệu giữa các tài khoản trên cùng trình duyệt.
+ * (Không ảnh hưởng tới kho khóa E2EE riêng trong database `VietalkE2EE`.)
+ */
+export async function clearLocalCache(): Promise<void> {
+  try {
+    await database.transaction(
+      'rw',
+      [
+        database.messages,
+        database.conversations,
+        database.users,
+        database.friendRequests,
+        database.friends,
+        database.sessions,
+      ],
+      async () => {
+        await Promise.all([
+          database.messages.clear(),
+          database.conversations.clear(),
+          database.users.clear(),
+          database.friendRequests.clear(),
+          database.friends.clear(),
+          database.sessions.clear(),
+        ]);
+      },
+    );
+  } catch (err) {
+    console.error('[VietalkDB] Lỗi khi xóa cache local:', err);
+  }
+}
+
 export default database;

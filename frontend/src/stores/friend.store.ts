@@ -30,6 +30,7 @@ interface FriendStoreInterface {
   cancelRequest: (requestId: string) => Promise<void>;
   acceptRequest: (requestId: string) => Promise<void>;
   declineRequest: (requestId: string) => Promise<void>;
+  clearState: () => void;
 }
 
 const useFriendStore = create<FriendStoreInterface>((set, get) => ({
@@ -38,6 +39,16 @@ const useFriendStore = create<FriendStoreInterface>((set, get) => ({
   receivedRequests: [],
   loading: false,
   actionLoadingId: null,
+
+  clearState: () => {
+    set({
+      friendsList: [],
+      sentRequests: [],
+      receivedRequests: [],
+      loading: false,
+      actionLoadingId: null,
+    });
+  },
 
   loadFromLocal: async () => {
     try {
