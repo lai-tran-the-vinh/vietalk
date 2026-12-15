@@ -153,24 +153,29 @@ const ChatContent = () => {
     }
   };
 
-  // Config IntersectionObserver for lazy loading
+  // Config IntersectionObserver for lazy loading (prefetch trước 400px trước khi chạm đỉnh)
   useEffect(() => {
+    const rootEl = chatContainerRef.current;
+    const targetEl = cursorRef.current;
+    if (!rootEl || !targetEl || !selectedConversation?._id) return;
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // If cursor appear and still have message
-        if (entry.isIntersecting && hasMore && !messagesLoading && selectedConversation?._id) {
+        if (entry.isIntersecting && hasMore && !!nextCursor && !messagesLoading) {
           getConversationMessages(selectedConversation._id, nextCursor);
         }
       },
-      { threshold: 0.1 },
+      {
+        root: rootEl,
+        rootMargin: '400px 0px 0px 0px',
+        threshold: 0,
+      },
     );
 
-    if (cursorRef.current) {
-      observer.observe(cursorRef.current);
-    }
+    observer.observe(targetEl);
 
     return () => observer.disconnect();
-  }, [nextCursor, hasMore, messagesLoading, selectedConversation?._id]);
+  }, [nextCursor, hasMore, messagesLoading, selectedConversation?._id, getConversationMessages]);
 
   const friend = useMemo(() => {
     return selectedConversation?.participants.find(

@@ -174,9 +174,9 @@ class ConversationService {
 
         let nextCursor: string | null = null;
         if (rows.length > safeLimit) {
-            const nextMessage = rows[rows.length - 1];
-            nextCursor = nextMessage?.createdAt.toISOString() || null;
             rows.pop();
+            const oldestReturned = rows[rows.length - 1];
+            nextCursor = oldestReturned?.createdAt.toISOString() || null;
         }
 
         const messages = rows.reverse().map(serializeMessage);
