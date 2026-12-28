@@ -1,20 +1,35 @@
 import { Flex, Typography, Popover } from 'antd';
-import { Outlet, useNavigate, useMatch } from 'react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Outlet, useLocation, useNavigate, useMatch } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from 'react-avatar';
-import { ChevronRight, Cloud, KeyRound, Loader2, LogOut, UserRound, Wifi, WifiOff } from 'lucide-react';
+import {
+  Bell,
+  ChevronRight,
+  Cloud,
+  KeyRound,
+  Loader2,
+  LogOut,
+  UserRound,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import useNetworkStore from '@/stores/network.store';
+import useNotificationStore from '@/stores/notification.store';
 import { forceReconnectSocket, getSocket } from '@/socket';
 import CallOverlay from '@/components/ui/call-overlay.component';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
+import NotificationToastStack from '@/components/ui/notification-toast.component';
+import NotificationSettingsModal from '@/components/ui/notification-settings-modal.component';
 import { ChatNavIcon, ContactsNavIcon, SettingsNavIcon } from '@/components/ui/nav-icons.component';
+import type { ConversationInterface } from '@/interfaces/conversation.interface';
 
 const AppLayout: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const isChat = useMatch('/chat') !== null;
   const isFriends = useMatch('/friends') !== null;
   const isProfile = useMatch('/profile') !== null;
@@ -24,6 +39,7 @@ const AppLayout: React.FC = () => {
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [e2eeBackupModalOpen, setE2eeBackupModalOpen] = useState(false);
   const [e2eeRestoreModalOpen, setE2eeRestoreModalOpen] = useState(false);
+  const [notificationModalOpen, setNotificationModalOpen] = useState(false);
   const user = useAuthenticationStore((store) => store.user);
   const signout = useAuthenticationStore((store) => store.signout);
   const e2eeStatus = useAuthenticationStore((store) => store.e2eeStatus);
@@ -37,14 +53,86 @@ const AppLayout: React.FC = () => {
   const syncAfterReconnect = useChatStore((store) => store.syncAfterReconnect);
   const retryPendingMessages = useChatStore((store) => store.retryPendingMessages);
   const syncOnlineUsers = useChatStore((store) => store.syncOnlineUsers);
+  const setSelectedConversation = useChatStore((store) => store.setSelectedConversation);
+  const handleMarkAsRead = useChatStore((store) => store.handleMarkAsRead);
 
   const isBrowserOnline = useNetworkStore((store) => store.isBrowserOnline);
   const socketState = useNetworkStore((store) => store.socketState);
   const showReconnectedBanner = useNetworkStore((store) => store.showReconnectedBanner);
   const hasConnectedOnceRef = useRef(false);
+  const isChatRef = useRef(isChat);
+  isChatRef.current = isChat;
+
+  const initNotificationsForSession = useNotificationStore((s) => s.initForSession);
+  const notifyIncomingMessage = useNotificationStore((s) => s.notifyIncomingMessage);
+  const notifyFriendEvent = useNotificationStore((s) => s.notifyFriendEvent);
 
   const receivedRequests = useFriendStore((store) => store.receivedRequests);
   const fetchFriendData = useFriendStore((store) => store.fetchData);
+
+  const openConversationFromNotification = useCallback(
+    (conversation: ConversationInterface) => {
+      void setSelectedConversation(conversation);
+      void handleMarkAsRead(conversation._id);
+      navigate('/chat');
+    },
+    [setSelectedConversation, handleMarkAsRead, navigate],
+  );
+
+  // Khởi tạo quyền thông báo & đồng bộ Web Push subscription sau khi đăng nhập
+  useEffect(() => {
+    if (user?._id) {
+      void initNotificationsForSession();
+    }
+  }, [user?._id, initNotificationsForSession]);
+
+  // Xử lý khi người dùng bấm vào Web Push notification (từ Service Worker khi tab đang mở ngầm)
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    const handleSwMessage = (event: MessageEvent) => {
+      const payload = event.data as {
+        type?: string;
+        url?: string;
+        conversationId?: string | null;
+      };
+      if (payload?.type !== 'VIETALK_NOTIFICATION_CLICK') return;
+
+      if (payload.conversationId) {
+        const target = useChatStore
+          .getState()
+          .conversations.find((c: ConversationInterface) => c._id === payload.conversationId);
+        if (target) {
+          openConversationFromNotification(target);
+          return;
+        }
+        navigate(`/chat?conversationId=${payload.conversationId}`);
+        return;
+      }
+
+      if (payload.url) {
+        navigate(payload.url);
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+    };
+  }, [navigate, openConversationFromNotification]);
+
+  // Xử lý deep-link ?conversationId=... khi mở tab mới từ Web Push notification
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const targetConvId = params.get('conversationId');
+    if (!targetConvId || !conversations || conversations.length === 0) return;
+
+    const matched = conversations.find((c: ConversationInterface) => c._id === targetConvId);
+    if (matched) {
+      openConversationFromNotification(matched);
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.search, location.pathname, conversations, openConversationFromNotification, navigate]);
 
   // Tự động mở modal khôi phục khóa E2EE khi đăng nhập trên thiết bị/trình duyệt mới
   useEffect(() => {
@@ -78,10 +166,79 @@ const AppLayout: React.FC = () => {
       hasConnectedOnceRef.current = true;
     }
 
-    socket.on('new_message_notification', updateConversationSidebar);
+    const handleNewMessageNotification = async (incomingConversation: ConversationInterface) => {
+      const updated = (await updateConversationSidebar(incomingConversation)) || incomingConversation;
+      const currentUserId = useAuthenticationStore.getState().user?._id;
+      if (!currentUserId || !updated?._id) return;
+
+      const activeConvId = useChatStore.getState().selectedConversation?._id ?? null;
+      notifyIncomingMessage({
+        conversation: updated,
+        message: updated.lastMessage,
+        currentUserId,
+        activeConversationId: activeConvId,
+        isOnChatPage: isChatRef.current,
+        onOpenConversation: openConversationFromNotification,
+      });
+    };
+
+    const handleConversationUpdated = (updatedConversation: ConversationInterface) => {
+      void updateConversationSidebar(updatedConversation);
+    };
+
+    socket.on('new_message_notification', handleNewMessageNotification);
     socket.on('marked_as_read', updateConversationSidebar);
+    socket.on('conversation_updated', handleConversationUpdated);
     socket.on('message_seen', handleMessageSeen);
     socket.on('new_conversation', addNewConversation);
+
+    const handleFriendRequestReceived = (payload?: {
+      _id?: string;
+      senderName?: string;
+      senderAvatar?: string;
+      message?: string;
+    }) => {
+      void fetchFriendData({ silent: true });
+      const senderName = payload?.senderName || 'Ai đó';
+      notifyFriendEvent({
+        tag: `friend_req_${payload?._id || Date.now()}`,
+        type: 'friend_request',
+        title: 'Lời mời kết bạn mới',
+        body: `${senderName} đã gửi lời mời kết bạn cho bạn`,
+        avatarUrl: payload?.senderAvatar,
+        url: '/friends',
+        onClick: () => navigate('/friends'),
+      });
+    };
+
+    const handleFriendRequestAccepted = (payload?: {
+      accepter?: { _id?: string; displayName?: string; avatarUrl?: string };
+      conversationId?: string;
+    }) => {
+      void fetchFriendData({ silent: true });
+      const accepterName = payload?.accepter?.displayName || 'Bạn bè mới';
+      const targetConvId = payload?.conversationId;
+      notifyFriendEvent({
+        tag: `friend_accept_${payload?.accepter?._id || Date.now()}`,
+        type: 'friend_accepted',
+        title: 'Lời mời kết bạn được chấp nhận',
+        body: `${accepterName} đã chấp nhận lời mời kết bạn của bạn`,
+        avatarUrl: payload?.accepter?.avatarUrl,
+        url: targetConvId ? `/chat?conversationId=${targetConvId}` : '/chat',
+        onClick: () => {
+          if (targetConvId) {
+            const target = useChatStore
+              .getState()
+              .conversations.find((c: ConversationInterface) => c._id === targetConvId);
+            if (target) {
+              openConversationFromNotification(target);
+              return;
+            }
+          }
+          navigate('/chat');
+        },
+      });
+    };
 
     const handleFriendUpdate = () => {
       fetchFriendData({ silent: true });
@@ -104,17 +261,20 @@ const AppLayout: React.FC = () => {
       }
     };
 
-    socket.on('friend_request_received', handleFriendUpdate);
+    socket.on('friend_request_received', handleFriendRequestReceived);
+    socket.on('friend_request_accepted', handleFriendRequestAccepted);
     socket.on('friend_request_updated', handleFriendUpdate);
     socket.on('online_users_sync', handleOnlineUsersSync);
     socket.on('connect', handleSocketConnect);
 
     return () => {
-      socket.off('new_message_notification', updateConversationSidebar);
+      socket.off('new_message_notification', handleNewMessageNotification);
       socket.off('marked_as_read', updateConversationSidebar);
+      socket.off('conversation_updated', handleConversationUpdated);
       socket.off('message_seen', handleMessageSeen);
       socket.off('new_conversation', addNewConversation);
-      socket.off('friend_request_received', handleFriendUpdate);
+      socket.off('friend_request_received', handleFriendRequestReceived);
+      socket.off('friend_request_accepted', handleFriendRequestAccepted);
       socket.off('friend_request_updated', handleFriendUpdate);
       socket.off('online_users_sync', handleOnlineUsersSync);
       socket.off('connect', handleSocketConnect);
@@ -127,6 +287,10 @@ const AppLayout: React.FC = () => {
     syncAfterReconnect,
     retryPendingMessages,
     syncOnlineUsers,
+    notifyIncomingMessage,
+    notifyFriendEvent,
+    openConversationFromNotification,
+    navigate,
   ]);
 
   const totalUnreadMessages = useMemo(() => {
@@ -136,6 +300,24 @@ const AppLayout: React.FC = () => {
       return sum + (typeof count === 'number' ? count : 0);
     }, 0);
   }, [conversations, user?._id]);
+
+  // Đếm riêng các thông báo chưa bị Mute để hiển thị trên tiêu đề tab trình duyệt
+  const totalUnmutedAlerts = useMemo(() => {
+    if (!user?._id || !conversations) return receivedRequests?.length ?? 0;
+    const unmutedUnread = conversations.reduce((sum, conv) => {
+      if (conv?.mutedBy?.[user._id]) return sum;
+      const count = conv?.unreadCount?.[user._id] ?? 0;
+      return sum + (typeof count === 'number' ? count : 0);
+    }, 0);
+    return unmutedUnread + (receivedRequests?.length ?? 0);
+  }, [conversations, user?._id, receivedRequests]);
+
+  useEffect(() => {
+    document.title = totalUnmutedAlerts > 0 ? `(${totalUnmutedAlerts > 99 ? '99+' : totalUnmutedAlerts}) Vietalk` : 'Vietalk';
+    return () => {
+      document.title = 'Vietalk';
+    };
+  }, [totalUnmutedAlerts]);
 
   const totalFriendRequests = useMemo(() => {
     return receivedRequests?.length ?? 0;
@@ -284,6 +466,18 @@ const AppLayout: React.FC = () => {
             <span className="text-[11.5px] text-amber-600 shrink-0">Khôi phục</span>
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setAvatarMenuOpen(false);
+            setNotificationModalOpen(true);
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <Bell size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <span>Cài đặt thông báo</span>
+        </button>
       </div>
 
       <div className="h-1 bg-gray-100 mx-10" />
@@ -346,6 +540,18 @@ const AppLayout: React.FC = () => {
           {e2eeStatus === 'needs_restore' && (
             <span className="text-[11.5px] text-amber-600 shrink-0">Khôi phục</span>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSettingOpen(false);
+            setNotificationModalOpen(true);
+          }}
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+        >
+          <Bell size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <span>Cài đặt thông báo</span>
         </button>
       </div>
 
@@ -508,6 +714,11 @@ const AppLayout: React.FC = () => {
         open={e2eeRestoreModalOpen}
         onClose={() => setE2eeRestoreModalOpen(false)}
       />
+      <NotificationSettingsModal
+        open={notificationModalOpen}
+        onClose={() => setNotificationModalOpen(false)}
+      />
+      <NotificationToastStack />
 
       {/* Bottom Navigation cho Mobile */}
       {!selectedConversation && (

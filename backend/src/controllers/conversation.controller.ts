@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import ConversationService from '../services/conversation.service';
+import { getIO } from '../sockets/index.socket';
 
 class ConversationController {
     static createConversation = async (
@@ -105,6 +106,55 @@ class ConversationController {
                     .json({ message: error.message });
             }
             console.error('Lỗi khi xóa cuộc hội thoại:', error);
+            return response.status(500).json({ message: 'Lỗi hệ thống.' });
+        }
+    };
+
+    static setConversationMuted = async (
+        request: Request,
+        response: Response
+    ) => {
+        try {
+            const { conversationId } = request.params;
+            const userId = request.user?._id;
+            const muted = Boolean(request.body?.muted);
+
+            if (!userId) {
+                return response.status(401).json({ message: 'Chưa đăng nhập.' });
+            }
+
+            const result = await ConversationService.setConversationMuted(
+                conversationId,
+                userId.toString(),
+                muted
+            );
+
+            // Đồng bộ trạng thái tắt/bật thông báo sang các tab khác của cùng người dùng
+            try {
+                const io = getIO();
+                if (io) {
+                    io.to(`user_${userId}`).emit(
+                        'conversation_updated',
+                        result.conversation
+                    );
+                }
+            } catch {
+                // Không làm gián đoạn phản hồi HTTP
+            }
+
+            return response.status(200).json({
+                message: muted
+                    ? 'Đã tắt thông báo cho cuộc trò chuyện này.'
+                    : 'Đã bật lại thông báo cho cuộc trò chuyện này.',
+                ...result,
+            });
+        } catch (error: any) {
+            if (error?.statusCode) {
+                return response
+                    .status(error.statusCode)
+                    .json({ message: error.message });
+            }
+            console.error('Lỗi khi cập nhật tắt thông báo hội thoại:', error);
             return response.status(500).json({ message: 'Lỗi hệ thống.' });
         }
     };

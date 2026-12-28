@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Flex, Typography } from 'antd';
-import { Camera, ChevronRight, Cloud, KeyRound, UserRound } from 'lucide-react';
+import { Bell, Camera, ChevronRight, Cloud, KeyRound, UserRound } from 'lucide-react';
 import Avatar from 'react-avatar';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
+import NotificationSettingsModal from '@/components/ui/notification-settings-modal.component';
 import AvatarCropModal from '@/components/ui/avatar-crop-modal.component';
 
 const ProfilePage: React.FC = () => {
@@ -20,6 +21,7 @@ const ProfilePage: React.FC = () => {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [e2eeModalOpen, setE2eeModalOpen] = useState(false);
+  const [notificationModalOpen, setNotificationModalOpen] = useState(false);
   const [rawAvatarFile, setRawAvatarFile] = useState<File | null>(null);
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
@@ -79,6 +81,13 @@ const ProfilePage: React.FC = () => {
             ? 'Đã bật sao lưu khóa bằng mã PIN'
             : 'Chưa bật — bảo vệ lịch sử chat khi đổi máy',
       onClick: () => setE2eeModalOpen(true),
+    },
+    {
+      key: 'notifications',
+      icon: <Bell size={18} strokeWidth={1.8} className="text-gray-600" />,
+      label: 'Thông báo',
+      desc: 'Thông báo đẩy, âm thanh và xem trước tin nhắn',
+      onClick: () => setNotificationModalOpen(true),
     },
   ];
 
@@ -187,6 +196,10 @@ const ProfilePage: React.FC = () => {
       ) : (
         <E2EEBackupModal open={e2eeModalOpen} onClose={() => setE2eeModalOpen(false)} />
       )}
+      <NotificationSettingsModal
+        open={notificationModalOpen}
+        onClose={() => setNotificationModalOpen(false)}
+      />
       <AvatarCropModal
         open={cropModalOpen}
         imageFile={rawAvatarFile}

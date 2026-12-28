@@ -139,9 +139,11 @@ export const serializeConversation = (
 
     const unreadCount: Record<string, number> = {};
     const lastReadMessage: Record<string, string> = {};
+    const mutedBy: Record<string, boolean> = {};
 
     for (const p of conversation.participants) {
         unreadCount[p.userId] = p.unreadCount;
+        mutedBy[p.userId] = p.isMuted;
         if (p.lastReadMessageId) {
             lastReadMessage[p.userId] = p.lastReadMessageId;
         }
@@ -188,6 +190,7 @@ export const serializeConversation = (
               }
             : null,
         unreadCount,
+        mutedBy,
         lastReadMessage,
         seenBy,
         createdAt: conversation.createdAt,

@@ -3,6 +3,7 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { getSocket } from '../socket';
 import useMessageStore from './message.store';
 import useAuthenticationStore from './authentication.store';
+import useNotificationStore from './notification.store';
 import type {
   CallRequestData,
   CallResponseData,
@@ -788,6 +789,12 @@ export const useCallStore = create<CallStoreInterface>()(
         // Phản hồi ngay cho người gọi biết máy mình đã nhận và bắt đầu đổ chuông!
         socket.emit('call:response', { to: data.from, response: 'ringing' });
         get().setIncomingCall(data.caller, data.type, data.conversationId, data.signal);
+        useNotificationStore.getState().notifyIncomingCall({
+          callerName: data.caller?.displayName || data.caller?.username || 'Ai đó',
+          callerAvatar: data.caller?.avatarUrl,
+          callType: data.type,
+          conversationId: data.conversationId,
+        });
       };
 
       // Khi người gọi nhận được phản hồi từ server / người nhận:

@@ -3,6 +3,7 @@ import axios from 'axios';
 import useMessageStore from './message.store';
 import useChatStore from './chat.store';
 import useFriendStore from './friend.store';
+import useNotificationStore from './notification.store';
 import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service';
 import database, { clearLocalCache } from '@/database/index.database';
@@ -454,6 +455,8 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     const toast = useMessageStore.getState();
     let failed = false;
     try {
+      // Gỡ Web Push subscription trên server trước khi hủy phiên đăng nhập
+      await useNotificationStore.getState().cleanupOnSignout();
       await AuthenticationService.signout();
     } catch {
       failed = true;

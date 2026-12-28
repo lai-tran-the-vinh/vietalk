@@ -10,24 +10,17 @@ import type { MessageInterface } from '@/interfaces/message.interface';
 const Chat = () => {
   const socket = getSocket();
   const getAllConversations = useChatStore((store) => store.getAllConversations);
-  const updateConversationSidebar = useChatStore((store) => store.updateConversationSidebar);
   const handleReceiveMessage = useChatStore((store) => store.handleReceiveMessage);
-  const handleMessageSeen = useChatStore((store) => store.handleMessageSeen);
-  const addNewConversation = useChatStore((store) => store.addNewConversation);
   const handleReactionUpdated = useChatStore((store) => store.handleReactionUpdated);
   const handleMessageRecalled = useChatStore((store) => store.handleMessageRecalled);
   const handleMessageDeletedForMe = useChatStore((store) => store.handleMessageDeletedForMe);
   const handleUserTyping = useChatStore((store) => store.handleUserTyping);
   const handleUserStopTyping = useChatStore((store) => store.handleUserStopTyping);
 
-  // Reset unread count & realtime interaction events
+  // Realtime message interactions (các sự kiện sidebar & thông báo đã đăng ký tập trung tại AppLayout)
   useEffect(() => {
     if (!socket) return;
 
-    socket.on('marked_as_read', updateConversationSidebar);
-    socket.on('new_message_notification', updateConversationSidebar);
-    socket.on('message_seen', handleMessageSeen);
-    socket.on('new_conversation', addNewConversation);
     socket.on('message_reaction_updated', handleReactionUpdated);
     socket.on('message_recalled', handleMessageRecalled);
     socket.on('message_deleted_for_me', handleMessageDeletedForMe);
@@ -35,10 +28,6 @@ const Chat = () => {
     socket.on('user_stop_typing', handleUserStopTyping);
 
     return () => {
-      socket.off('marked_as_read', updateConversationSidebar);
-      socket.off('new_message_notification', updateConversationSidebar);
-      socket.off('message_seen', handleMessageSeen);
-      socket.off('new_conversation', addNewConversation);
       socket.off('message_reaction_updated', handleReactionUpdated);
       socket.off('message_recalled', handleMessageRecalled);
       socket.off('message_deleted_for_me', handleMessageDeletedForMe);
@@ -47,9 +36,6 @@ const Chat = () => {
     };
   }, [
     socket,
-    updateConversationSidebar,
-    handleMessageSeen,
-    addNewConversation,
     handleReactionUpdated,
     handleMessageRecalled,
     handleMessageDeletedForMe,

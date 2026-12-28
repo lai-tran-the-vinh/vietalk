@@ -77,7 +77,8 @@ export interface ChatStoreInterface {
   setNextCursor: (nextCursor: string | null) => void;
   setSelectedConversation: (conversation: any) => void;
   handleMarkAsRead: (conversationId: string) => Promise<void>;
-  updateConversationSidebar: (conversationNeedToUpdate: any) => void;
+  updateConversationSidebar: (conversationNeedToUpdate: any) => Promise<any>;
+  toggleConversationMute: (conversationId: string, muted: boolean) => Promise<void>;
   openOrCreateDirectConversation: (friendId: string) => Promise<void>;
   handleMessageSeen: (data: { messageId: string; conversationId: string; seenBy?: any[] }) => void;
   handleDeleteConversation: (conversationId: string) => Promise<void>;

@@ -4,6 +4,10 @@ import prisma, { isValidUuid } from '../helpers/prisma.helper';
 import ConversationService from '../services/conversation.service';
 import MessageService, { type MediaPayload } from '../services/message.service';
 import {
+    buildMessagePushBody,
+    sendPushToUser,
+} from '../helpers/push.helper';
+import {
     addUserSocket,
     getOnlineUserIds,
     isUserOnline,
@@ -227,12 +231,50 @@ const runSocket = (server: any) => {
                         );
                     if (!conversation) return;
 
+                    const senderParticipant = conversation.participants.find(
+                        (p) => p._id === userId
+                    );
+                    const senderName =
+                        senderParticipant?.displayName || 'Người dùng';
+                    const isGroup = conversation.type === 'group';
+                    const pushTitle = isGroup
+                        ? conversation.group?.name || 'Nhóm trò chuyện'
+                        : senderName;
+                    const pushBody = buildMessagePushBody({
+                        type: message.type,
+                        content: message.content,
+                        isEncrypted: message.isEncrypted,
+                        fileName: message.fileName,
+                        isGroup,
+                        senderName,
+                    });
+
                     conversation.participants.forEach((p) => {
                         if (p._id !== userId) {
                             io.to(`user_${p._id}`).emit(
                                 'new_message_notification',
                                 conversation
                             );
+
+                            // Bắn Web Push cho người nhận đã tắt hẳn tab (và không mute hội thoại này)
+                            const isMuted = Boolean(
+                                conversation.mutedBy?.[p._id]
+                            );
+                            if (!isMuted && !isUserOnline(p._id)) {
+                                void sendPushToUser(p._id, {
+                                    title: pushTitle,
+                                    body: pushBody,
+                                    icon:
+                                        (!isGroup &&
+                                            senderParticipant?.avatarUrl) ||
+                                        '/logo.svg',
+                                    tag: `conv_${conversation._id}`,
+                                    url: `/chat?conversationId=${conversation._id}`,
+                                    type: 'message',
+                                    conversationId: conversation._id,
+                                    senderId: userId,
+                                });
+                            }
                         }
                     });
                 } catch (error: any) {
@@ -346,6 +388,26 @@ const runSocket = (server: any) => {
                 socket.emit('call:response', {
                     from: to,
                     response: 'offline',
+                });
+
+                // Gửi Web Push báo có người vừa gọi trong lúc thiết bị tắt tab
+                const callerName =
+                    rest?.caller?.displayName ||
+                    rest?.caller?.username ||
+                    'Ai đó';
+                const isVideo = rest?.type === 'video';
+                const convId = rest?.conversationId;
+                void sendPushToUser(to, {
+                    title: callerName,
+                    body: isVideo
+                        ? 'Đã gọi video cho bạn'
+                        : 'Đã gọi thoại cho bạn',
+                    icon: rest?.caller?.avatarUrl || '/logo.svg',
+                    tag: `call_${userId}`,
+                    url: convId ? `/chat?conversationId=${convId}` : '/chat',
+                    type: 'call',
+                    conversationId: convId,
+                    senderId: userId,
                 });
                 return;
             }

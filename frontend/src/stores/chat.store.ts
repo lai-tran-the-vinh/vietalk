@@ -1880,8 +1880,67 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
             new Date(b.lastMessageAt || b.updatedAt).getTime() -
             new Date(a.lastMessageAt || a.updatedAt).getTime(),
         ),
+        selectedConversation:
+          state.selectedConversation?._id === conversationNeedToUpdate._id
+            ? {
+                ...state.selectedConversation,
+                ...conversationNeedToUpdate,
+              }
+            : state.selectedConversation,
       };
     });
+
+    return conversationNeedToUpdate;
+  },
+
+  toggleConversationMute: async (conversationId: string, muted: boolean) => {
+    const currentUserId = useAuthenticationStore.getState().user?._id;
+    const toast = useMessageStore.getState();
+    if (!currentUserId || !conversationId) return;
+
+    const applyMuteLocal = (nextMuted: boolean) => {
+      set((state) => ({
+        conversations: state.conversations.map((c: ConversationInterface) =>
+          c._id === conversationId
+            ? { ...c, mutedBy: { ...(c.mutedBy || {}), [currentUserId]: nextMuted } }
+            : c,
+        ),
+        selectedConversation:
+          state.selectedConversation?._id === conversationId
+            ? {
+                ...state.selectedConversation,
+                mutedBy: {
+                  ...(state.selectedConversation.mutedBy || {}),
+                  [currentUserId]: nextMuted,
+                },
+              }
+            : state.selectedConversation,
+      }));
+    };
+
+    // Optimistic UI
+    applyMuteLocal(muted);
+
+    try {
+      const res = await ConversationService.setConversationMuted(conversationId, muted);
+      if (res?.conversation) {
+        await database.conversations.put(res.conversation).catch(() => {});
+        set((state) => ({
+          conversations: state.conversations.map((c: ConversationInterface) =>
+            c._id === conversationId ? { ...c, mutedBy: res.conversation.mutedBy } : c,
+          ),
+          selectedConversation:
+            state.selectedConversation?._id === conversationId
+              ? { ...state.selectedConversation, mutedBy: res.conversation.mutedBy }
+              : state.selectedConversation,
+        }));
+      }
+      toast.success(muted ? 'Đã tắt thông báo cuộc trò chuyện.' : 'Đã bật lại thông báo.');
+    } catch (error) {
+      console.error('Lỗi khi cập nhật trạng thái tắt thông báo:', error);
+      applyMuteLocal(!muted);
+      toast.error('Không thể cập nhật cài đặt thông báo cho hội thoại này.');
+    }
   },
 
   handleDeleteConversation: async (conversationId: string) => {

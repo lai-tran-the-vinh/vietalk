@@ -226,6 +226,51 @@ class ConversationService {
 
         return { message: 'Đã xóa hội thoại thành công.' };
     };
+
+    static setConversationMuted = async (
+        conversationId: string,
+        userId: string,
+        muted: boolean
+    ) => {
+        if (!isValidUuid(conversationId) || !isValidUuid(userId)) {
+            throw { statusCode: 404, message: 'Không tìm thấy hội thoại.' };
+        }
+
+        const participant = await prisma.conversationParticipant.findUnique({
+            where: {
+                conversationId_userId: { conversationId, userId },
+            },
+            select: { conversationId: true },
+        });
+
+        if (!participant) {
+            throw {
+                statusCode: 403,
+                message: 'Bạn không phải thành viên của hội thoại này.',
+            };
+        }
+
+        await prisma.conversationParticipant.update({
+            where: {
+                conversationId_userId: { conversationId, userId },
+            },
+            data: { isMuted: muted },
+        });
+
+        const updated = await prisma.conversation.findUnique({
+            where: { id: conversationId },
+            include: CONVERSATION_INCLUDE,
+        });
+
+        if (!updated) {
+            throw { statusCode: 404, message: 'Không tìm thấy hội thoại.' };
+        }
+
+        return {
+            conversation: serializeConversation(updated),
+            isMuted: muted,
+        };
+    };
 }
 
 export default ConversationService;

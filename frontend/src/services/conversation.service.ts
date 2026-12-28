@@ -37,6 +37,15 @@ class ConversationService {
     });
     return response.data;
   };
+
+  static setConversationMuted = async (conversationId: string, muted: boolean) => {
+    const response = await api.patch(
+      `/conversation/${conversationId}/mute`,
+      { muted },
+      { withCredentials: true },
+    );
+    return response.data;
+  };
 }
 
 export default ConversationService;

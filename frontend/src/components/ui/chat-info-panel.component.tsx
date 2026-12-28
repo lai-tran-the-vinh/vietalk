@@ -2,6 +2,8 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { Flex, Image, Modal, Typography } from 'antd';
 import {
   ArrowLeft,
+  Bell,
+  BellOff,
   ChevronDown,
   ChevronRight,
   Download,
@@ -51,7 +53,9 @@ const ChatInfoPanel = () => {
   const conversations = useChatStore((s) => s.conversations) as ConversationInterface[];
   const storeMessages = useChatStore((s) => s.messages) as MessageInterface[];
   const handleDeleteConversation = useChatStore((s) => s.handleDeleteConversation);
+  const toggleConversationMute = useChatStore((s) => s.toggleConversationMute);
   const user = useAuthenticationStore((s) => s.user);
+  const isMuted = Boolean(user?._id && selectedConversation?.mutedBy?.[user._id]);
 
   const friendsList = useFriendStore((s) => s.friendsList);
   const sentRequests = useFriendStore((s) => s.sentRequests);
@@ -400,7 +404,32 @@ const ChatInfoPanel = () => {
             </Typography.Text>
 
             {/* Các nút thao tác nhanh (chỉ gồm tính năng thật đang có) */}
-            <div className="flex items-start justify-center gap-24 mt-18">
+            <div className="flex items-start justify-center gap-20 mt-18">
+              <button
+                type="button"
+                onClick={() =>
+                  void toggleConversationMute(selectedConversation._id, !isMuted)
+                }
+                className="flex flex-col items-center gap-6 group cursor-pointer"
+              >
+                <div
+                  className={`w-38 h-38 rounded-full flex items-center justify-center transition-colors ${
+                    isMuted
+                      ? 'bg-primary/12 text-primary group-hover:bg-primary/18'
+                      : 'bg-gray-100 group-hover:bg-gray-200/80 text-gray-700'
+                  }`}
+                >
+                  {isMuted ? (
+                    <BellOff size={17} strokeWidth={1.8} />
+                  ) : (
+                    <Bell size={17} strokeWidth={1.8} />
+                  )}
+                </div>
+                <span className="text-[12px] text-gray-600 text-center leading-tight max-w-72">
+                  {isMuted ? 'Bật thông báo' : 'Tắt thông báo'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}

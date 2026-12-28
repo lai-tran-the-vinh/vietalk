@@ -32,6 +32,7 @@ export interface ConversationInterface {
   lastMessageAt: Date | string | number;
   lastMessage?: LastMessageInterface;
   unreadCount: Record<string, number>;
+  mutedBy?: Record<string, boolean>;
   seenBy?: string[];
   createdAt?: Date | string | number;
   updatedAt?: Date | string | number;

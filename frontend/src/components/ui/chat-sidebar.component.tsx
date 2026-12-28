@@ -1,5 +1,5 @@
 import { Layout, Typography, Flex, Dropdown } from 'antd';
-import { Ellipsis } from 'lucide-react';
+import { BellOff, Ellipsis } from 'lucide-react';
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
@@ -33,6 +33,9 @@ const Sidebar = ({ className }: SidebarProps) => {
     (store: ChatStoreInterface) => store.setSelectedConversation,
   );
   const handleMarkAsRead = useChatStore((store: ChatStoreInterface) => store.handleMarkAsRead);
+  const toggleConversationMute = useChatStore(
+    (store: ChatStoreInterface) => store.toggleConversationMute,
+  );
 
   const loading = useChatStore((store: ChatStoreInterface) => store.loading);
   const user = useAuthenticationStore((store: any) => store.user);
@@ -83,6 +86,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                 const displayName = isGroup ? conversation.group?.name : friend?.displayName;
                 const avatarUrl = isGroup ? undefined : friend?.avatarUrl;
                 const unread = conversation.unreadCount?.[user?._id] ?? 0;
+                const isMuted = Boolean(user?._id && conversation.mutedBy?.[user._id]);
 
                 return (
                   <Flex
@@ -111,9 +115,18 @@ const Sidebar = ({ className }: SidebarProps) => {
 
                     <Flex vertical className="ml-10! flex-1! min-w-0! overflow-hidden!">
                       <Flex justify="space-between" className="w-full! items-center! gap-6!">
-                        <Typography.Text className="block! text-[16px]! truncate! flex-1! min-w-0!">
-                          {displayName}
-                        </Typography.Text>
+                        <div className="flex items-center gap-5 flex-1 min-w-0">
+                          <Typography.Text className="block! text-[16px]! truncate!">
+                            {displayName}
+                          </Typography.Text>
+                          {isMuted && (
+                            <BellOff
+                              size={13}
+                              strokeWidth={1.9}
+                              className="text-gray-400 shrink-0"
+                            />
+                          )}
+                        </div>
                         <Typography.Text className="block! text-[12px]! text-gray-500! shrink-0! group-hover:hidden!">
                           {TimeHelper.timeAgo(conversation.lastMessageAt)}
                         </Typography.Text>
@@ -124,6 +137,13 @@ const Sidebar = ({ className }: SidebarProps) => {
                           <Dropdown
                             menu={{
                               items: [
+                                {
+                                  key: 'mute',
+                                  label: isMuted ? 'Bật thông báo' : 'Tắt thông báo',
+                                  onClick: () => {
+                                    void toggleConversationMute(conversation._id, !isMuted);
+                                  },
+                                },
                                 {
                                   key: 'delete',
                                   danger: true,
@@ -172,7 +192,11 @@ const Sidebar = ({ className }: SidebarProps) => {
                         </Typography.Text>
                         {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
                           <div className="shrink-0 ml-8 flex items-center justify-center">
-                            <span className="min-w-20 h-20 px-6 bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs">
+                            <span
+                              className={`min-w-20 h-20 px-6 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs ${
+                                isMuted ? 'bg-gray-400' : 'bg-red-500'
+                              }`}
+                            >
                               {unread > 99 ? '99+' : unread}
                             </span>
                           </div>
