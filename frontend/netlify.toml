@@ -1,0 +1,10 @@
+[build.environment]
+  # Các biến VITE_* là cấu hình phía trình duyệt (Vite nhúng thẳng vào bundle dist/)
+  # Loại trừ đích danh thay vì tắt toàn bộ Secrets Scanning
+  SECRETS_SCAN_OMIT_KEYS = "VITE_BACKEND_URL,VITE_SOCKET_URL,VITE_UPLOAD_URL,VITE_GIPHY_API_KEY,VITE_TURN_URL,VITE_TURN_USERNAME,VITE_TURN_CREDENTIAL"
+
+# Đảm bảo trình duyệt luôn kiểm tra bản Service Worker mới nhất sau mỗi lần deploy
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
