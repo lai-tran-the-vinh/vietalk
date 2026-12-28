@@ -42,7 +42,7 @@ class FriendController {
                 void sendPushToUser(to, {
                     title: 'Lời mời kết bạn mới',
                     body: `${senderName} đã gửi lời mời kết bạn cho bạn`,
-                    icon: senderAvatar || '/logo.svg',
+                    icon: senderAvatar || '/logo-1-1.svg',
                     tag: `friend_req_${friendRequest._id}`,
                     url: '/friends',
                     type: 'friend_request',
@@ -115,7 +115,7 @@ class FriendController {
                 void sendPushToUser(fromId, {
                     title: 'Lời mời kết bạn được chấp nhận',
                     body: `${accepterName} đã chấp nhận lời mời kết bạn của bạn`,
-                    icon: accepterAvatar || '/logo.svg',
+                    icon: accepterAvatar || '/logo-1-1.svg',
                     tag: `friend_accept_${toId}`,
                     url: `/chat?conversationId=${formattedConversation._id}`,
                     type: 'friend_accepted',

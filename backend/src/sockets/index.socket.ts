@@ -267,7 +267,7 @@ const runSocket = (server: any) => {
                                     icon:
                                         (!isGroup &&
                                             senderParticipant?.avatarUrl) ||
-                                        '/logo.svg',
+                                        '/logo-1-1.svg',
                                     tag: `conv_${conversation._id}`,
                                     url: `/chat?conversationId=${conversation._id}`,
                                     type: 'message',
@@ -402,7 +402,7 @@ const runSocket = (server: any) => {
                     body: isVideo
                         ? 'Đã gọi video cho bạn'
                         : 'Đã gọi thoại cho bạn',
-                    icon: rest?.caller?.avatarUrl || '/logo.svg',
+                    icon: rest?.caller?.avatarUrl || '/logo-1-1.svg',
                     tag: `call_${userId}`,
                     url: convId ? `/chat?conversationId=${convId}` : '/chat',
                     type: 'call',

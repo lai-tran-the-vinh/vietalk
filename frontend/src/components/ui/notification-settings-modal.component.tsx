@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Switch } from 'antd';
+import { Button, Modal, Switch } from 'antd';
 import { Bell, Eye, Volume2 } from 'lucide-react';
 import useNotificationStore from '@/stores/notification.store';
 
@@ -107,21 +107,20 @@ const NotificationSettingsModal: React.FC<NotificationSettingsModalProps> = ({ o
       </div>
 
       <div className="mt-12 pt-12 border-t border-gray-100 flex items-center justify-end gap-8">
-        <button
-          type="button"
-          disabled={testing}
+        <Button
+          loading={testing}
           onClick={() => void handleTest()}
-          className="h-34 px-14 rounded-8 border border-gray-200 bg-white hover:bg-gray-50 text-[13px] text-[#374151] cursor-pointer transition-colors disabled:opacity-50"
+          className="h-36! px-14! rounded-lg! shadow-none!"
         >
-          {testing ? 'Đang gửi...' : 'Gửi thông báo thử'}
-        </button>
-        <button
-          type="button"
+          Gửi thông báo thử
+        </Button>
+        <Button
+          type="primary"
           onClick={onClose}
-          className="h-34 px-16 rounded-8 bg-primary hover:opacity-90 text-[13px] text-white cursor-pointer transition-opacity"
+          className="h-36! px-18! rounded-lg! shadow-none!"
         >
           Xong
-        </button>
+        </Button>
       </div>
     </Modal>
   );

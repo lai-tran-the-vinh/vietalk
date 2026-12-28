@@ -368,7 +368,7 @@ const useNotificationStore = create<NotificationStoreState>((set, get) => ({
         void NotificationService.showBrowserNotification({
           title,
           body,
-          icon: avatarUrl || '/logo.svg',
+          icon: avatarUrl || '/logo-1-1.svg',
           tag: `conv_${conversation._id}`,
           url: `/chat?conversationId=${conversation._id}`,
           conversationId: conversation._id,
@@ -403,7 +403,7 @@ const useNotificationStore = create<NotificationStoreState>((set, get) => ({
         void NotificationService.showBrowserNotification({
           title,
           body,
-          icon: avatarUrl || '/logo.svg',
+          icon: avatarUrl || '/logo-1-1.svg',
           tag,
           url,
           type,
@@ -432,7 +432,7 @@ const useNotificationStore = create<NotificationStoreState>((set, get) => ({
     void NotificationService.showBrowserNotification({
       title: callerName,
       body: callType === 'video' ? 'Cuộc gọi video đến...' : 'Cuộc gọi thoại đến...',
-      icon: callerAvatar || '/logo.svg',
+      icon: callerAvatar || '/logo-1-1.svg',
       tag: 'vietalk-incoming-call',
       url: conversationId ? `/chat?conversationId=${conversationId}` : '/chat',
       conversationId,

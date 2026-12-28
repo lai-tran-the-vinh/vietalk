@@ -98,8 +98,8 @@ export const sendPushToUser = async (
 
     const bodyJson = JSON.stringify({
         ...payload,
-        icon: payload.icon || '/logo.svg',
-        badge: payload.badge || '/logo.svg',
+        icon: payload.icon || '/logo-1-1.svg',
+        badge: payload.badge || '/logo-1-1.svg',
         timestamp: payload.timestamp || Date.now(),
     });
 

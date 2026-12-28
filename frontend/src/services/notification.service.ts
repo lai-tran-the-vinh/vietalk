@@ -258,8 +258,8 @@ class NotificationService {
         if (registration && 'showNotification' in registration) {
           await registration.showNotification(params.title, {
             body: params.body,
-            icon: params.icon || '/logo.svg',
-            badge: '/logo.svg',
+            icon: params.icon || '/logo-1-1.svg',
+            badge: '/logo-1-1.svg',
             tag: params.tag,
             data: {
               url: params.url || '/chat',
@@ -273,7 +273,7 @@ class NotificationService {
 
       const notif = new Notification(params.title, {
         body: params.body,
-        icon: params.icon || '/logo.svg',
+        icon: params.icon || '/logo-1-1.svg',
         tag: params.tag,
       });
 

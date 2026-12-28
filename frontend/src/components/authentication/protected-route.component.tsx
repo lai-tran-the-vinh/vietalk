@@ -1,5 +1,4 @@
 import { Navigate, Outlet } from 'react-router';
-import { Typography } from 'antd';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { useEffect, useState } from 'react';
 import { initSocket } from '@/socket';
@@ -42,9 +41,11 @@ const ProtectedRoute = () => {
   if (starting) {
     return (
       <div className="flex w-screen h-svh bg-primary items-center justify-center">
-        <Typography.Text className="text-white! font-bold! text-5xl! md:text-7xl! tracking-tight! animate-pulse">
-          Vietalk
-        </Typography.Text>
+        <img
+          src="/logo-text-white.svg"
+          alt="Vietalk"
+          className="w-240 md:w-xs h-auto select-none animate-pulse"
+        />
       </div>
     );
   }

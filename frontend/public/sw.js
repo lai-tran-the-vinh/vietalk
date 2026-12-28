@@ -22,8 +22,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Vietalk';
   const options = {
     body: data.body || 'Bạn có thông báo mới',
-    icon: data.icon || '/logo.svg',
-    badge: data.badge || '/logo.svg',
+    icon: data.icon || '/logo-1-1.svg',
+    badge: data.badge || '/logo-1-1.svg',
     tag: data.tag || 'vietalk-general',
     renotify: true,
     vibrate: data.type === 'call' ? [250, 120, 250, 120, 250] : [140, 60, 140],

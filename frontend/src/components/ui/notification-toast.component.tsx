@@ -17,7 +17,7 @@ const NotificationToastStack = () => {
             dismissToast(item.id);
             item.onClick?.();
           }}
-          className="pointer-events-auto bg-white border border-gray-200/90 rounded-12 px-12 py-10 shadow-[0_10px_28px_rgba(15,23,42,0.14),0_2px_6px_rgba(15,23,42,0.06)] flex items-center gap-10 cursor-pointer hover:bg-[#F9FAFB] transition-colors"
+          className="pointer-events-auto bg-white border border-gray-200/90 rounded-xl px-12 py-10 shadow-[0_10px_28px_rgba(15,23,42,0.14),0_2px_6px_rgba(15,23,42,0.06)] flex items-center gap-10 cursor-pointer hover:bg-[#F9FAFB] transition-colors"
         >
           <div className="shrink-0">
             {item.avatarUrl ? (
