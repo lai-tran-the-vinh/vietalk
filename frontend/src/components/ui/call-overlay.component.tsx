@@ -102,7 +102,7 @@ const CallOverlay = () => {
     status === 'connected' && !isCallFailed && connectionQuality === 'reconnecting';
 
   // Thông số vẽ vòng tròn chạy quanh avatar trong 20 giây khi đang gọi đi
-  const ringRadius = 66;
+  const ringRadius = 61;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringStrokeDashoffset =
     ringCircumference - (Math.min(ringProgress, 100) / 100) * ringCircumference;
@@ -179,12 +179,15 @@ const CallOverlay = () => {
         </div>
       )}
 
-      {/* Header: Chữ Vietalk màu trắng ở chính giữa phía trên cùng (bự hơn, không giãn chữ) */}
+      {/* Header: Logo Vietalk trắng ở chính giữa phía trên cùng */}
       {!isFullScreenVideo && (
-        <div className="relative! z-20! pt-28! md:pt-36! flex! items-center! justify-center!">
-          <h1 className="text-white! text-2xl! md:text-3xl! font-bold! select-none!">
-            Vietalk
-          </h1>
+        <div className="relative! z-20! pt-12! md:pt-16! flex! items-center! justify-center!">
+          <img
+            src="/logo-text-white.svg"
+            alt="Vietalk"
+            draggable={false}
+            className="h-80! md:h-92! w-auto! object-contain! select-none!"
+          />
         </div>
       )}
 
@@ -192,17 +195,17 @@ const CallOverlay = () => {
       {!isFullScreenVideo && (
         <div className="relative! z-20! flex-1! flex! flex-col! items-center! justify-center! px-20! -mt-20!">
           {/* Avatar Container với SVG Progress Ring */}
-          <div className="relative! w-144! h-144! flex! items-center! justify-center! mb-20!">
+          <div className="relative! w-130! h-130! flex! items-center! justify-center! mb-20!">
             {/* Vòng tròn chạy quanh avatar khi đang gọi đi hoặc khi đã hoàn tất */}
             {(status === 'calling' || isCallFailed) && (
               <svg
-                className="absolute! inset-0! w-144! h-144! -rotate-90! pointer-events-none!"
-                viewBox="0 0 144 144"
+                className="absolute! inset-0! w-130! h-130! -rotate-90! pointer-events-none!"
+                viewBox="0 0 130 130"
               >
                 {/* Vòng mờ nền */}
                 <circle
-                  cx="72"
-                  cy="72"
+                  cx="65"
+                  cy="65"
                   r={ringRadius}
                   fill="none"
                   stroke="rgba(255, 255, 255, 0.2)"
@@ -210,8 +213,8 @@ const CallOverlay = () => {
                 />
                 {/* Vòng tiến trình màu trắng chạy theo thời gian */}
                 <circle
-                  cx="72"
-                  cy="72"
+                  cx="65"
+                  cy="65"
                   r={ringRadius}
                   fill="none"
                   stroke="#ffffff"
@@ -230,7 +233,7 @@ const CallOverlay = () => {
             )}
 
             {/* Ảnh đại diện Avatar */}
-            <div className="relative! rounded-full! overflow-hidden!">
+            <div className="relative! flex! items-center! justify-center! w-116! h-116! rounded-full! overflow-hidden!">
               <Avatar
                 src={caller?.avatarUrl}
                 name={caller?.displayName}
