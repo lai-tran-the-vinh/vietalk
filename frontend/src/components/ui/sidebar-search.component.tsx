@@ -165,14 +165,14 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         </div>
         <Flex vertical className="ml-10! flex-1! min-w-0!">
           <Flex justify="space-between" align="center" gap={6} className="w-full!">
-            <Typography.Text className="block! text-[14px] truncate!">
+            <Typography.Text className="block! text-[13.5px]! font-medium! text-[#0F172A]! truncate!">
               {friend?.displayName || 'Trò chuyện'}
             </Typography.Text>
-            <Typography.Text className="text-gray-400! text-[11px]! shrink-0!">
+            <Typography.Text className="text-[#64748B]! text-[11px]! tabular-nums! shrink-0!">
               {TimeHelper.timeAgo(msg.createdAt)}
             </Typography.Text>
           </Flex>
-          <Typography.Text className="text-gray-500! text-[13px]! line-clamp-1">
+          <Typography.Text className="text-[#64748B]! text-[12.5px]! line-clamp-1">
             <HighlightText text={msg.content || ''} highlight={searchQuery} />
           </Typography.Text>
         </Flex>
@@ -200,13 +200,13 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         />
       </div>
       <Flex vertical className="ml-10! flex-1! min-w-0!">
-        <Typography.Text className="block! text-[14px]! truncate!">
+        <Typography.Text className="block! text-[13.5px]! font-medium! text-[#0F172A]! truncate!">
           <HighlightText
             text={searchUser.displayName || searchUser.username}
             highlight={searchQuery}
           />
         </Typography.Text>
-        <Typography.Text className="text-gray-400! text-[12px]! truncate!">
+        <Typography.Text className="text-[#64748B]! text-[12px]! truncate!">
           @<HighlightText text={searchUser.username} highlight={searchQuery} />
         </Typography.Text>
       </Flex>
@@ -233,10 +233,10 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         />
       </div>
       <Flex vertical className="ml-10! flex-1! min-w-0!">
-        <Typography.Text className="block! text-[14px]! truncate!">
+        <Typography.Text className="block! text-[13.5px]! font-medium! text-[#0F172A]! truncate!">
           <HighlightText text={group.group?.name || ''} highlight={searchQuery} />
         </Typography.Text>
-        <Typography.Text className="text-gray-400! text-[12px]!">
+        <Typography.Text className="text-[#64748B]! text-[12px]!">
           {group.participants.length} thành viên
         </Typography.Text>
       </Flex>

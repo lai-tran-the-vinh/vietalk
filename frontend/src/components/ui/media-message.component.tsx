@@ -298,7 +298,6 @@ export const CustomVideoPlayer = ({
     <div
       ref={containerRef}
       className="fixed! inset-0! z-9999! bg-black/92! backdrop-blur-md! flex! flex-col! justify-between! select-none! animate-in! fade-in! duration-200!"
-      style={{ fontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" }}
       onClick={onClose}
       onMouseMove={resetHideTimer}
     >

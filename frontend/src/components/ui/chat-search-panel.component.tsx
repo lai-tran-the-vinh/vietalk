@@ -102,7 +102,7 @@ const ChatSearchPanel = () => {
         justify="space-between"
         className="px-14! py-12! border-b! border-gray-200! shrink-0!"
       >
-        <Typography.Text className="text-gray-800! text-[15px]!">
+        <Typography.Text className="font-semibold! text-[14.5px]! text-[#0F172A]!">
           Tìm trong cuộc trò chuyện
         </Typography.Text>
         <div

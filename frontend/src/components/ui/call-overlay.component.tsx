@@ -108,10 +108,7 @@ const CallOverlay = () => {
     ringCircumference - (Math.min(ringProgress, 100) / 100) * ringCircumference;
 
   return (
-    <div
-      className="fixed! font-sf! inset-0! z-9999! flex! flex-col! justify-between! bg-primary! text-white! overflow-hidden! select-none! animate-in! fade-in! duration-200!"
-      style={{ fontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" }}
-    >
+    <div className="fixed! inset-0! z-9999! flex! flex-col! justify-between! bg-primary! text-white! overflow-hidden! select-none! animate-in! fade-in! duration-200!">
       {/* Camera preview của bản thân khi đang chờ gọi video (giống Zalo) */}
       {showVideoPreview && (
         <div className="absolute! inset-0! z-0! bg-black!">
@@ -244,19 +241,19 @@ const CallOverlay = () => {
           </div>
 
           {/* Tên người nhận / người gọi */}
-          <h2 className="text-2xl! md:text-3xl! font-medium! text-white! text-center! tracking-wide!">
+          <h2 className="text-[22px]! md:text-[26px]! font-semibold! text-white! text-center! leading-snug!">
             {caller?.displayName || 'Người dùng'}
           </h2>
 
           {/* Trạng thái cuộc gọi / Thời lượng / Thông báo giọng đọc */}
           <div className="mt-8! flex! items-center! justify-center! min-h-28!">
             {mediaError ? (
-              <p className="text-white! text-base! md:text-lg! font-normal! text-center! max-w-md! px-16! leading-relaxed!">
+              <p className="text-white! text-[14.5px]! md:text-[15.5px]! font-normal! text-center! max-w-md! px-16! leading-relaxed!">
                 {mediaError}
               </p>
             ) : status === 'connected' ? (
               <div className="flex! flex-col! items-center! gap-8!">
-                <p className="text-white! text-base! md:text-lg! font-medium! tabular-nums! tracking-wider!">
+                <p className="text-white! text-[14.5px]! md:text-[15.5px]! font-medium! tabular-nums!">
                   {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
                 </p>
                 {isReconnectingCall && (
@@ -267,7 +264,7 @@ const CallOverlay = () => {
                 )}
               </div>
             ) : (
-              <p className="text-white/85! text-base! font-normal!">
+              <p className="text-white/85! text-[14.5px]! font-normal!">
                 {status === 'incoming' &&
                   !isConnecting &&
                   (callType === 'video' ? 'Cuộc gọi video đến...' : 'Cuộc gọi thoại đến...')}

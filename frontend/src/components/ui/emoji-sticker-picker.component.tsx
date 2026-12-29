@@ -98,7 +98,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setPickerTab(tab.key)}
-              className={`h-full px-4 text-[12px] font-semibold tracking-wide border-b-2 transition-colors cursor-pointer ${
+              className={`h-full px-4 text-[12px] font-semibold border-b-2 transition-colors cursor-pointer ${
                 pickerTab === tab.key
                   ? 'border-primary text-primary'
                   : 'border-transparent text-gray-500 hover:text-gray-800'

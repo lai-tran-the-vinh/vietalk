@@ -667,7 +667,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                   ? selectedConversation.group?.name || 'nhóm'
                   : friend?.displayName || 'Người dùng'
               }`}
-              className="border-none! focus:ring-0! placeholder:text-gray-500! px-12! bg-transparent! text-[15px]! font-normal! flex-1! h-46! flex! items-center!"
+              className="border-none! focus:ring-0! placeholder:text-gray-500! px-12! bg-transparent! text-[14px]! font-normal! flex-1! h-46! flex! items-center!"
               onPressEnter={(e) => {
                 if (!e.shiftKey) {
                   e.preventDefault();
@@ -714,7 +714,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
           {pendingAttachments.length > 0 && (
             <div className="w-full px-12 pb-12 pt-10 border-t border-gray-300 bg-white animate-in fade-in duration-150">
               <div className="flex items-center justify-between mb-10">
-                <span className="text-[13px] font-semibold text-gray-900">
+                <span className="text-[12.5px] font-semibold text-gray-900">
                   {formatAttachmentSummary(pendingAttachments)}
                 </span>
                 <button

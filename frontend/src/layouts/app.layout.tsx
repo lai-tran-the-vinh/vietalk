@@ -407,10 +407,10 @@ const AppLayout: React.FC = () => {
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="text-[14.5px] font-semibold text-[#111827] truncate leading-snug">
+          <div className="text-[14px] font-semibold text-[#111827] truncate leading-snug">
             {displayName}
           </div>
-          <div className="text-[12.5px] text-[#6B7280] truncate leading-snug mt-1">
+          <div className="text-[12px] text-[#6B7280] truncate leading-snug mt-1">
             {user?.username ? `@${user.username}` : user?.email || ''}
           </div>
         </div>
@@ -427,7 +427,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setProfileModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <UserRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Hồ sơ của bạn</span>
@@ -439,7 +439,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setPasswordModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Đổi mật khẩu</span>
@@ -451,7 +451,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             openE2eeModal();
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <span className="flex items-center gap-10 min-w-0">
             <Cloud size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
@@ -468,7 +468,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setNotificationModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <Bell size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Cài đặt thông báo</span>
@@ -484,7 +484,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             signout();
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
         >
           <LogOut size={16} strokeWidth={1.8} className="text-red-500 shrink-0" />
           <span>Đăng xuất</span>
@@ -524,7 +524,7 @@ const AppLayout: React.FC = () => {
               <ChatNavIcon filled={isChat} size={25} className="text-white" />
             </div>
             {totalUnreadMessages > 0 && (
-              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-semibold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
               </span>
             )}
@@ -542,7 +542,7 @@ const AppLayout: React.FC = () => {
               <ContactsNavIcon filled={isFriends} size={25} className="text-white" />
             </div>
             {totalFriendRequests > 0 && (
-              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[12px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-semibold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
               </span>
             )}

@@ -106,10 +106,10 @@ class TimeHelper {
   };
 
   /**
-   * Định dạng nhãn mốc thời gian gọn kiểu Zalo:
-   * - Hôm nay: "17:24 Hôm nay"
-   * - Hôm qua: "13:14 Hôm qua"
-   * - Ngày khác: "17:24 04/11/2026"
+   * Định dạng nhãn mốc thời gian gọn gàng:
+   * - Hôm nay: "17:24 · Hôm nay"
+   * - Hôm qua: "13:14 · Hôm qua"
+   * - Ngày khác: "17:24 · 04/11/2026"
    */
   static formatMessageDivider = (mongoDate: Date | string | number): string => {
     const date = new Date(mongoDate);
@@ -121,13 +121,13 @@ class TimeHelper {
     const startOfMsgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const diffDays = Math.round((startOfToday - startOfMsgDay) / (24 * 60 * 60 * 1000));
 
-    if (diffDays === 0) return `${time} Hôm nay`;
-    if (diffDays === 1) return `${time} Hôm qua`;
+    if (diffDays === 0) return `${time} · Hôm nay`;
+    if (diffDays === 1) return `${time} · Hôm qua`;
 
     const day = date.getDate().toString().padStart(2, '0');
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const year = date.getFullYear();
-    return `${time} ${day}/${month}/${year}`;
+    return `${time} · ${day}/${month}/${year}`;
   };
 }
 

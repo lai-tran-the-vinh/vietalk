@@ -36,7 +36,7 @@ const App: React.FC = () => {
       <ConfigProvider
         theme={{
           token: {
-            fontFamily: 'SF Pro Display, sans-serif',
+            fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             colorPrimary: '#006994',
             colorError: '#BA1B1B',
           },

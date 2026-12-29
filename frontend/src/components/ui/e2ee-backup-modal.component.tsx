@@ -92,7 +92,7 @@ export const E2EEBackupModal: React.FC<E2EEBackupModalProps> = ({ open, onClose 
       styles={modalStyles}
     >
       <div className="h-50 px-20 flex items-center justify-between border-b border-gray-100 bg-white">
-        <span className="text-[15.5px] font-semibold text-[#111827] tracking-[-0.01em]">
+        <span className="text-[15px] font-semibold text-[#111827]">
           Sao lưu tin nhắn mã hóa
         </span>
         <button
@@ -276,7 +276,7 @@ export const E2EERestoreModal: React.FC<E2EERestoreModalProps> = ({ open, onClos
       styles={modalStyles}
     >
       <div className="h-50 px-20 flex items-center justify-between border-b border-gray-100 bg-white">
-        <span className="text-[15.5px] font-semibold text-[#111827] tracking-[-0.01em]">
+        <span className="text-[15px] font-semibold text-[#111827]">
           Khôi phục tin nhắn mã hóa
         </span>
         <button

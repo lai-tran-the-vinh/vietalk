@@ -116,7 +116,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                     <Flex vertical className="ml-10! flex-1! min-w-0! overflow-hidden!">
                       <Flex justify="space-between" className="w-full! items-center! gap-6!">
                         <div className="flex items-center gap-5 flex-1 min-w-0">
-                          <Typography.Text className="block! text-[16px]! truncate!">
+                          <Typography.Text className="block! text-[14.5px]! font-medium! text-[#0F172A]! leading-snug! truncate!">
                             {displayName}
                           </Typography.Text>
                           {isMuted && (
@@ -127,7 +127,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             />
                           )}
                         </div>
-                        <Typography.Text className="block! text-[12px]! text-gray-500! shrink-0! group-hover:hidden!">
+                        <Typography.Text className="block! text-[11.5px]! text-[#64748B]! tabular-nums! shrink-0! group-hover:hidden!">
                           {TimeHelper.timeAgo(conversation.lastMessageAt)}
                         </Typography.Text>
                         <div
@@ -163,8 +163,14 @@ const Sidebar = ({ className }: SidebarProps) => {
                           </Dropdown>
                         </div>
                       </Flex>
-                      <Flex justify="space-between" align="center" className="w-full! min-w-0!">
-                        <Typography.Text className="text-gray-500! text-[13.5px]! truncate! block! flex-1! min-w-0!">
+                      <Flex justify="space-between" align="center" className="w-full! min-w-0! mt-2!">
+                        <Typography.Text
+                          className={`text-[12.5px]! leading-snug! truncate! block! flex-1! min-w-0! ${
+                            user && conversation?._id !== selectedConversation?._id && unread > 0
+                              ? 'text-[#1E293B]! font-medium!'
+                              : 'text-[#64748B]!'
+                          }`}
+                        >
                           {(() => {
                             const msg = conversation.lastMessage;
                             if (!msg) return 'Chưa có tin nhắn';
@@ -193,7 +199,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                         {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
                           <div className="shrink-0 ml-8 flex items-center justify-center">
                             <span
-                              className={`min-w-20 h-20 px-6 text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs ${
+                              className={`min-w-20 h-20 px-6 text-white text-[10.5px] font-semibold rounded-full flex items-center justify-center leading-none ${
                                 isMuted ? 'bg-gray-400' : 'bg-red-500'
                               }`}
                             >

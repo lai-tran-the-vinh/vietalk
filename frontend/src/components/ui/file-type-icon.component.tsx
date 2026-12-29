@@ -53,7 +53,7 @@ const FileTypeIcon: React.FC<FileTypeIconProps> = ({ fileName, size = 40 }) => {
         fill="#FFFFFF"
         fontSize={fontSize}
         fontWeight="700"
-        fontFamily="'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif"
+        fontFamily="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       >
         {label}
       </text>
