@@ -95,7 +95,7 @@ const ChatSearchPanel = () => {
   if (!searchOpen || !selectedConversation) return null;
 
   return (
-    <div className="absolute top-0 right-0 z-50 w-full xl:relative xl:z-auto xl:w-320 shrink-0 bg-white xl:border-l border-[#E5E7EB] flex flex-col h-svh overflow-hidden">
+    <div className="absolute top-0 right-0 z-50 w-full xl:relative xl:z-auto xl:w-xs shrink-0 bg-white xl:border-l border-[#E5E7EB] flex flex-col h-svh overflow-hidden">
       {/* Header khớp chiều cao 64px */}
       <Flex
         align="center"
@@ -116,15 +116,21 @@ const ChatSearchPanel = () => {
       </Flex>
 
       {/* Search input */}
-      <div className="px-14! py-10! border-b! border-gray-200! shrink-0!">
+      <div className="px-14! py-12! border-b! border-[#E5E7EB]! shrink-0!">
         <Input
           ref={searchInputRef}
-          prefix={<Search size={14} className="text-gray-400!" />}
+          prefix={
+            <Search
+              size={15.5}
+              strokeWidth={1.9}
+              className="text-[#64748B] group-focus-within:text-primary transition-colors"
+            />
+          }
           placeholder="Nhập từ khóa tìm kiếm..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           allowClear
-          size="medium"
+          className="group h-38! px-14! rounded-full! bg-[#F4F6F9]! border! border-[#E2E8F0]! hover:bg-[#EEF2F6]! hover:border-[#CBD5E1]! focus-within:bg-white! focus-within:border-primary/60! focus-within:ring-2! focus-within:ring-primary/12! shadow-none! focus-within:shadow-none! transition-all! [&_.ant-input-prefix]:mr-8! [&_.ant-input]:bg-transparent! [&_.ant-input]:text-[13.5px]! [&_.ant-input]:font-medium! [&_.ant-input]:text-[#0F172A]! [&_.ant-input::placeholder]:text-[#94A3B8]! [&_.ant-input::placeholder]:font-normal!"
         />
         {searchQuery.trim() && (
           <Flex align="center" justify="space-between" className="mt-8!">

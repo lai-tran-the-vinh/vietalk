@@ -253,8 +253,14 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         <Flex align="center" gap={6} className="h-64 px-12!">
           <Input
             placeholder="Tìm kiếm"
-            prefix={<Search size={15} strokeWidth={1.85} className="text-[#475569]" />}
-            className="flex-1! min-w-0! h-36! rounded-lg! bg-[#F2F4F7]! border-transparent! hover:bg-[#EAECEF]! focus-within:bg-white! focus-within:border-primary/45! shadow-none! text-[13.5px]! font-medium!"
+            prefix={
+              <Search
+                size={15}
+                strokeWidth={1.9}
+                className="text-[#64748B] group-focus-within:text-primary transition-colors"
+              />
+            }
+            className="group flex-1! min-w-0! h-36! px-13! rounded-full! bg-[#F4F6F9]! border! border-[#E2E8F0]! hover:bg-[#EEF2F6]! hover:border-[#CBD5E1]! focus-within:bg-white! focus-within:border-primary/60! focus-within:ring-2! focus-within:ring-primary/12! shadow-none! focus-within:shadow-none! transition-all! [&_.ant-input-prefix]:mr-7! [&_.ant-input]:bg-transparent! [&_.ant-input]:text-[13.5px]! [&_.ant-input]:font-medium! [&_.ant-input]:text-[#0F172A]! [&_.ant-input::placeholder]:text-[#94A3B8]! [&_.ant-input::placeholder]:font-normal!"
             allowClear
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

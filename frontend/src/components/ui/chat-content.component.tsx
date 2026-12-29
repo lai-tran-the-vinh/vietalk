@@ -277,10 +277,10 @@ const ChatContent = () => {
       {!selectedConversation && (
         <div className="flex flex-col w-full h-full justify-center items-center">
           <Image src="/chat.svg" preview={false} alt="No conversation" width={200} height={200} />
-          <Typography.Text className="text-lg! text-primary!">
+          <Typography.Text className="text-[18px]! font-medium! text-primary! mt-8!">
             Trao kết nối, tỏa yêu thương
           </Typography.Text>
-          <Typography.Text className="text-gray-700! text-[16px]!">
+          <Typography.Text className="text-[#475569]! text-[14.5px]! font-[450]! mt-4!">
             Hãy cùng trò chuyện và lan tỏa những điều tốt đẹp đến bạn bè
           </Typography.Text>
         </div>
