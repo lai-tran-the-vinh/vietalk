@@ -525,44 +525,44 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
 
       {!isRecording && (
         <Flex align="center" gap={6} className="py-6! px-10! border-b! border-gray-200!">
-          <Tooltip title="Gửi Sticker">
+          <Tooltip title={pickerOpen && pickerTab === 'sticker' ? '' : 'Gửi Sticker'}>
             <button
               type="button"
               onClick={() => togglePicker('sticker', 'left')}
-              className={`w-36 h-36 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+              className={`w-38 h-38 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
                 pickerOpen && pickerTab === 'sticker'
                   ? 'text-primary bg-primary/10'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  : 'text-gray-700 hover:text-gray-950 hover:bg-gray-100'
               }`}
             >
-              <Sticker size={18} strokeWidth={1.8} />
+              <Sticker size={21} strokeWidth={2} />
             </button>
           </Tooltip>
           <Tooltip title="Gửi hình ảnh">
             <button
               type="button"
               onClick={() => imageInputRef.current?.click()}
-              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+              className="w-38 h-38 flex items-center justify-center text-gray-700 hover:text-gray-950 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <ImageIcon size={18} strokeWidth={1.8} />
+              <ImageIcon size={21} strokeWidth={2} />
             </button>
           </Tooltip>
           <Tooltip title="Gửi video">
             <button
               type="button"
               onClick={() => videoInputRef.current?.click()}
-              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+              className="w-38 h-38 flex items-center justify-center text-gray-700 hover:text-gray-950 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <Video size={18} strokeWidth={1.8} />
+              <Video size={21} strokeWidth={2} />
             </button>
           </Tooltip>
           <Tooltip title="Đính kèm tập tin">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+              className="w-38 h-38 flex items-center justify-center text-gray-700 hover:text-gray-950 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <Paperclip size={18} strokeWidth={1.8} />
+              <Paperclip size={21} strokeWidth={2} />
             </button>
           </Tooltip>
           <Tooltip title="Tin nhắn thoại">
@@ -572,9 +572,9 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                 closePicker();
                 startRecording();
               }}
-              className="w-36 h-36 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+              className="w-38 h-38 flex items-center justify-center text-gray-700 hover:text-gray-950 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
             >
-              <Mic size={18} strokeWidth={1.8} />
+              <Mic size={21} strokeWidth={2} />
             </button>
           </Tooltip>
         </Flex>
@@ -675,17 +675,17 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                 }
               }}
             />
-            <Tooltip title="Biểu cảm Emoji">
+            <Tooltip title={pickerOpen && pickerTab === 'emoji' ? '' : 'Biểu cảm Emoji'}>
               <button
                 type="button"
                 onClick={() => togglePicker('emoji', 'right')}
-                className={`w-36 h-36 shrink-0 flex items-center justify-center rounded-md cursor-pointer transition-colors mr-2 ${
+                className={`w-38 h-38 shrink-0 flex items-center justify-center rounded-md cursor-pointer transition-colors mr-2 ${
                   pickerOpen && pickerTab === 'emoji'
                     ? 'text-primary bg-primary/10'
-                    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
+                    : 'text-gray-700 hover:text-gray-950 hover:bg-gray-100'
                 }`}
               >
-                <Smile size={18} strokeWidth={1.8} />
+                <Smile size={21} strokeWidth={2} />
               </button>
             </Tooltip>
             <Tooltip title="Gửi tin nhắn">
@@ -693,13 +693,13 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                 type="button"
                 disabled={!canSend}
                 onClick={onSend}
-                className={`w-36 h-36 shrink-0 flex items-center justify-center rounded-md transition-colors ${
+                className={`w-38 h-38 shrink-0 flex items-center justify-center rounded-md transition-colors ${
                   canSend
                     ? 'text-primary hover:bg-primary/10 cursor-pointer'
-                    : 'text-gray-300 cursor-not-allowed'
+                    : 'text-gray-400 cursor-not-allowed'
                 }`}
               >
-                <SendHorizontal size={18} strokeWidth={1.9} />
+                <SendHorizontal size={21} strokeWidth={2.1} />
               </button>
             </Tooltip>
           </Flex>

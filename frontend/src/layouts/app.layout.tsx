@@ -33,7 +33,6 @@ const AppLayout: React.FC = () => {
   const isChat = useMatch('/chat') !== null;
   const isFriends = useMatch('/friends') !== null;
   const isProfile = useMatch('/profile') !== null;
-  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [settingOpen, setSettingOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -383,29 +382,25 @@ const AppLayout: React.FC = () => {
     boxShadow: '0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06)',
   };
 
-  const avatarPopoverContent = (
+  const settingPopoverContent = (
     <div className="w-268 bg-white select-none">
-      {/* Thẻ thông tin người dùng — bấm mở nhanh Hồ sơ */}
+      {/* Thẻ Avatar & Tên người dùng — bấm mở nhanh Hồ sơ */}
       <button
         type="button"
         onClick={() => {
-          setAvatarMenuOpen(false);
+          setSettingOpen(false);
           setProfileModalOpen(true);
         }}
         className="w-full px-14 py-13 flex items-center gap-11 hover:bg-[#F7F8FA] transition-colors cursor-pointer text-left"
       >
         <div className="relative shrink-0">
-          <div className="w-42 h-42 rounded-full overflow-hidden ring-1 ring-black/8 bg-gray-100 flex items-center justify-center">
+          <div className="w-42 h-42 rounded-full overflow-hidden bg-[#E2E8F0] border border-[#CBD5E1] text-[#475569] flex items-center justify-center">
             {user?.avatarUrl ? (
               <img src={user.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
             ) : (
-              <Avatar
-                name={displayName}
-                size="42"
-                round={true}
-                maxInitials={2}
-                color="var(--color-primary)"
-              />
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 12a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm0 2c-3.17 0-7.5 1.59-7.5 4.75 0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25C19.5 15.59 15.17 14 12 14Z" />
+              </svg>
             )}
           </div>
           <span className="absolute -bottom-1 -right-1 w-12 h-12 rounded-full bg-emerald-500 border-2 border-white" />
@@ -429,88 +424,13 @@ const AppLayout: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            setAvatarMenuOpen(false);
-            setProfileModalOpen(true);
-          }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
-        >
-          <UserRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
-          <span>Hồ sơ của bạn</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setAvatarMenuOpen(false);
-            setPasswordModalOpen(true);
-          }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
-        >
-          <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
-          <span>Đổi mật khẩu</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setAvatarMenuOpen(false);
-            openE2eeModal();
-          }}
-          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
-        >
-          <span className="flex items-center gap-10 min-w-0">
-            <Cloud size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
-            <span className="truncate">Sao lưu tin nhắn</span>
-          </span>
-          {e2eeStatus === 'needs_restore' && (
-            <span className="text-[11.5px] text-amber-600 shrink-0">Khôi phục</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setAvatarMenuOpen(false);
-            setNotificationModalOpen(true);
-          }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
-        >
-          <Bell size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
-          <span>Cài đặt thông báo</span>
-        </button>
-      </div>
-
-      <div className="h-1 bg-gray-100 mx-10" />
-
-      <div className="p-6">
-        <button
-          type="button"
-          onClick={() => {
-            setAvatarMenuOpen(false);
-            signout();
-          }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
-        >
-          <LogOut size={16} strokeWidth={1.8} className="text-red-500 shrink-0" />
-          <span>Đăng xuất</span>
-        </button>
-      </div>
-    </div>
-  );
-
-  const settingPopoverContent = (
-    <div className="w-244 bg-white select-none">
-      <div className="p-6 flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={() => {
             setSettingOpen(false);
             setProfileModalOpen(true);
           }}
           className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <UserRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
-          <span>Thông tin tài khoản</span>
+          <span>Hồ sơ của bạn</span>
         </button>
 
         <button
@@ -577,36 +497,19 @@ const AppLayout: React.FC = () => {
     <div className="flex flex-col md:flex-row h-svh w-full overflow-hidden bg-white">
       {/* Sidebar cho Desktop */}
       <div className="hidden md:flex shrink-0 w-65 bg-primary flex-col items-center py-12 select-none z-20">
-        {/* Avatar người dùng trên cùng — bấm mở popover sang phải giống Zalo PC */}
-        <Popover
-          content={avatarPopoverContent}
-          trigger="click"
-          placement="rightTop"
-          arrow={false}
-          align={{ offset: [10, 0] }}
-          open={avatarMenuOpen}
-          onOpenChange={setAvatarMenuOpen}
-          styles={{ container: popoverContainerStyle }}
+        {/* Logo Vietalk trắng trên đỉnh sidebar */}
+        <button
+          type="button"
+          onClick={() => navigate('/chat')}
+          className="w-46 h-46 mb-22 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+          title="Vietalk"
         >
-          <div
-            className={`relative flex items-center justify-center cursor-pointer mb-24 rounded-full w-44 h-44 border-[1.5px] border-white/95 shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-all overflow-hidden ${
-              avatarMenuOpen || profileModalOpen
-                ? 'ring-2 ring-white/45 scale-[1.03]'
-                : 'hover:border-white hover:brightness-105'
-            }`}
-            title={displayName}
-          >
-            {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={displayName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Avatar name={displayName} size="40" round={true} maxInitials={2} />
-            )}
-          </div>
-        </Popover>
+          <img
+            src="/logo-1-1-none-bg.svg"
+            alt="Vietalk"
+            className="w-34 h-34 object-contain"
+          />
+        </button>
 
         <div className="flex flex-col gap-8 items-center">
           {/* Icon Đoạn chat */}
@@ -646,7 +549,7 @@ const AppLayout: React.FC = () => {
           </div>
         </div>
 
-        {/* Nút Cài đặt ở dưới cùng giống Zalo */}
+        {/* Nút Cài đặt ở dưới cùng */}
         <div className="mt-auto">
           <Popover
             content={settingPopoverContent}

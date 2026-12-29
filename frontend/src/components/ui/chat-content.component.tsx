@@ -10,6 +10,7 @@ import ChatInput from './chat-input.component';
 import {
   MessageActionBar,
   MessageReactionPills,
+  MessageReactionTrigger,
   QuotedReplyBlock,
 } from './message-actions.component';
 import {
@@ -347,18 +348,18 @@ const ChatContent = () => {
                   <Tooltip title="Cuộc gọi thoại">
                     <div
                       onClick={handleVoiceCall}
-                      className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                      className="w-38 h-38 flex items-center justify-center text-gray-700 hover:text-gray-950 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
                     >
-                      <Phone size={18} strokeWidth={1.8} />
+                      <Phone size={21} strokeWidth={2} />
                     </div>
                   </Tooltip>
 
                   <Tooltip title="Cuộc gọi video">
                     <div
                       onClick={handleVideoCall}
-                      className="w-34 h-34 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
+                      className="w-38 h-38 flex items-center justify-center text-gray-700 hover:text-gray-950 hover:bg-gray-100 rounded-md cursor-pointer transition-colors"
                     >
-                      <VideoIcon size={19} strokeWidth={1.8} />
+                      <VideoIcon size={22} strokeWidth={2} />
                     </div>
                   </Tooltip>
                 </>
@@ -366,26 +367,26 @@ const ChatContent = () => {
               <Tooltip title="Tìm kiếm tin nhắn">
                 <div
                   onClick={() => setSearchOpen(!searchOpen)}
-                  className={`w-34 h-34 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                  className={`w-38 h-38 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
                     searchOpen
                       ? 'text-primary bg-primary/10'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                      : 'text-gray-700 hover:text-gray-950 hover:bg-gray-100'
                   }`}
                 >
-                  <Search size={18} strokeWidth={1.8} />
+                  <Search size={21} strokeWidth={2} />
                 </div>
               </Tooltip>
 
               <Tooltip title="Thông tin hội thoại">
                 <div
                   onClick={() => setInfoOpen(!infoOpen)}
-                  className={`w-34 h-34 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                  className={`w-38 h-38 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
                     infoOpen
                       ? 'text-primary bg-primary/10'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                      : 'text-gray-700 hover:text-gray-950 hover:bg-gray-100'
                   }`}
                 >
-                  <Ellipsis size={19} strokeWidth={1.8} />
+                  <Ellipsis size={22} strokeWidth={2} />
                 </div>
               </Tooltip>
             </Flex>
@@ -430,7 +431,7 @@ const ChatContent = () => {
                 const isBigEmoji =
                   !isRecalled && !hasReply && messageType === 'text' && isEmojiOnlyMessage(message.content);
                 const isFrameless = (isSticker && !hasReply) || isBigEmoji;
-                const useSoftPrimaryBubble = isMe && !isMediaNoText && !isFrameless;
+                const usePrimaryBubble = isMe && !isRecalled && !isMediaNoText && !isFrameless;
                 const hasReactions = !isRecalled && (message.reactions?.length || 0) > 0;
 
                 return (
@@ -468,36 +469,39 @@ const ChatContent = () => {
 
                       {/* Thanh hành động nổi bên trái bong bóng của mình */}
                       {isMe && (
-                        <MessageActionBar
-                          message={message}
-                          isMe={true}
-                          currentUserId={user?._id}
-                          isActive={activeActionMsgId === message._id}
-                          onReply={setReplyingMessage}
-                          onReact={toggleReaction}
-                          onRecall={recallMessage}
-                          onDeleteForMe={deleteMessageForMe}
-                        />
+                        <div className="self-start mt-16">
+                          <MessageActionBar
+                            message={message}
+                            isMe={true}
+                            isActive={activeActionMsgId === message._id}
+                            onReply={setReplyingMessage}
+                            onRecall={recallMessage}
+                            onDeleteForMe={deleteMessageForMe}
+                          />
+                        </div>
                       )}
 
                       <Flex
                         vertical
                         className={`my-6! max-w-[78%]! sm:max-w-[70%]! rounded-lg! ${isMe ? 'self-end!' : 'self-start!'}`}
                       >
-                        <Flex
-                          vertical
-                          className={`${
-                            isFrameless
-                              ? 'bg-transparent! border-none! shadow-none!'
-                              : useSoftPrimaryBubble
-                                ? 'bg-[#E3F5F2]! border! border-[#CFE8E3]/70! shadow-[0_1px_2px_rgba(0,0,0,0.07)]!'
-                                : `bg-white! ${
-                                    !isMediaNoText
-                                      ? 'border! border-black/4! shadow-[0_1px_2px_rgba(0,0,0,0.06)]!'
-                                      : 'border! border-gray-300!'
-                                  }`
-                          } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia && !hasReply ? 'p-0!' : isFileBubble ? 'px-12! pt-10! pb-8!' : 'p-10!'}`}
-                        >
+                        <div className="relative">
+                          <Flex
+                            vertical
+                            className={`${
+                              isFrameless
+                                ? 'bg-transparent! border-none! shadow-none!'
+                                : isRecalled
+                                  ? 'bg-white/85! border! border-black/8! shadow-[0_1px_2px_rgba(0,0,0,0.05)]!'
+                                  : usePrimaryBubble
+                                    ? 'bg-primary! border! border-primary! shadow-[0_1px_2px_rgba(0,0,0,0.1)]!'
+                                    : `bg-white! ${
+                                        !isMediaNoText
+                                          ? 'border! border-black/4! shadow-[0_1px_2px_rgba(0,0,0,0.06)]!'
+                                          : 'border! border-gray-300!'
+                                      }`
+                            } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia && !hasReply ? 'p-0!' : isFileBubble ? 'px-12! pt-10! pb-8!' : 'p-10!'}`}
+                          >
                           {selectedConversation.type === 'group' && !isMe && showAvatar && (
                             <Typography.Text
                               className="text-[13px]! mb-2!"
@@ -511,7 +515,7 @@ const ChatContent = () => {
                           {hasReply && message.replyTo && (
                             <QuotedReplyBlock
                               replyTo={message.replyTo}
-                              isMeBubble={useSoftPrimaryBubble}
+                              isMeBubble={usePrimaryBubble}
                               currentUserId={user?._id}
                               participants={selectedConversation.participants}
                               onJumpToMessage={setTargetMessageId}
@@ -527,7 +531,7 @@ const ChatContent = () => {
                               className={
                                 isBigEmoji
                                   ? 'text-[38px]! leading-tight! select-text!'
-                                  : 'text-[#111827]! text-[15px]! font-normal! leading-relaxed!'
+                                  : `${usePrimaryBubble ? 'text-white!' : 'text-[#111827]!'} text-[15px]! font-normal! leading-relaxed!`
                               }
                             >
                               {message.content}
@@ -535,21 +539,34 @@ const ChatContent = () => {
                           ) : messageType === 'call' ? (
                             <Flex align="center" gap={8} className="py-2!">
                               <div
-                                className={`p-8! rounded-full! ${isMe ? 'bg-white/90!' : 'bg-gray-100!'}`}
+                                className={`p-8! rounded-full! ${usePrimaryBubble ? 'bg-white/18!' : 'bg-gray-100!'}`}
                               >
                                 {message.content?.includes('video') ? (
-                                  <VideoIcon size={18} className="text-primary!" />
+                                  <VideoIcon
+                                    size={18}
+                                    className={usePrimaryBubble ? 'text-white!' : 'text-primary!'}
+                                  />
                                 ) : isMe ? (
-                                  <PhoneOutgoing size={18} className="text-primary!" />
+                                  <PhoneOutgoing
+                                    size={18}
+                                    className={usePrimaryBubble ? 'text-white!' : 'text-primary!'}
+                                  />
                                 ) : (
-                                  <PhoneIncoming size={18} className="text-primary!" />
+                                  <PhoneIncoming
+                                    size={18}
+                                    className={usePrimaryBubble ? 'text-white!' : 'text-primary!'}
+                                  />
                                 )}
                               </div>
                               <Flex vertical>
-                                <Typography.Text className="font-medium! text-[#111827]!">
+                                <Typography.Text
+                                  className={`font-medium! ${usePrimaryBubble ? 'text-white!' : 'text-[#111827]!'}`}
+                                >
                                   {message.content}
                                 </Typography.Text>
-                                <Typography.Text className="text-[11px]! text-[#6B7280]!">
+                                <Typography.Text
+                                  className={`text-[11px]! ${usePrimaryBubble ? 'text-white/75!' : 'text-[#6B7280]!'}`}
+                                >
                                   {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
                                 </Typography.Text>
                               </Flex>
@@ -560,7 +577,7 @@ const ChatContent = () => {
 
                           {!isRecalled && messageType !== 'text' && messageType !== 'call' && message.content && (
                             <Typography.Text
-                              className={`text-[#111827]! text-[15px]! font-normal! ${isMedia && !hasReply ? 'px-10! pt-6!' : 'mt-6!'}`}
+                              className={`${usePrimaryBubble ? 'text-white!' : 'text-[#111827]!'} text-[15px]! font-normal! ${isMedia && !hasReply ? 'px-10! pt-6!' : 'mt-6!'}`}
                             >
                               {message.content}
                             </Typography.Text>
@@ -568,7 +585,7 @@ const ChatContent = () => {
 
                           {!isMediaNoText && !isFrameless && (
                             <Typography.Text
-                              className={`text-[11.5px]! text-[#6B7280]! mr-auto! ${isMedia && !hasReply ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
+                              className={`text-[11.5px]! ${usePrimaryBubble ? 'text-white/75!' : 'text-[#6B7280]!'} mr-auto! ${isMedia && !hasReply ? 'px-10! pb-6! pt-2!' : 'mt-6!'}`}
                             >
                               {time}
                             </Typography.Text>
@@ -584,32 +601,58 @@ const ChatContent = () => {
                             </span>
                           )}
 
-                          {isMediaNoText && (
-                            <>
-                              <div className="absolute top-4 left-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[11px] rounded-lg z-20 pointer-events-none backdrop-blur-sm">
-                                {messageType === 'image' ? 'Hình ảnh' : 'Video'}
-                              </div>
-                              <div className="absolute bottom-4 right-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[10px] rounded-md z-20 pointer-events-none backdrop-blur-sm">
-                                {time}
-                              </div>
-                            </>
-                          )}
-                        </Flex>
+                            {isMediaNoText && (
+                              <>
+                                <div className="absolute top-4 left-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[11px] rounded-lg z-20 pointer-events-none backdrop-blur-sm">
+                                  {messageType === 'image' ? 'Hình ảnh' : 'Video'}
+                                </div>
+                                <div className="absolute bottom-4 right-4 px-6 py-2 border-black/10! border! bg-black/40 text-white text-[10px] rounded-md z-20 pointer-events-none backdrop-blur-sm">
+                                  {time}
+                                </div>
+                              </>
+                            )}
+                          </Flex>
 
-                        {/* Viên thuốc hiển thị cảm xúc góc dưới bong bóng */}
+                          {/* Nút thả tym ở góc dưới phải bong bóng giống nút like của Zalo (khi chưa có reaction) */}
+                          {!hasReactions && (
+                            <div className="absolute -bottom-9 right-6 z-20">
+                              <MessageReactionTrigger
+                                message={message}
+                                isMe={isMe}
+                                currentUserId={user?._id}
+                                isActive={activeActionMsgId === message._id}
+                                onReact={toggleReaction}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Viên thuốc hiển thị cảm xúc + nút thả tym góc dưới bong bóng */}
                         {hasReactions && (
-                          <MessageReactionPills
-                            messageId={message._id}
-                            reactions={message.reactions}
-                            isMe={isMe}
-                            currentUserId={user?._id}
-                            participants={selectedConversation.participants}
-                            onReact={toggleReaction}
-                          />
+                          <div
+                            className={`relative z-20 -mt-9 flex items-center gap-4 ${
+                              isMe ? 'self-end mr-6' : 'self-start ml-6'
+                            }`}
+                          >
+                            <MessageReactionPills
+                              messageId={message._id}
+                              reactions={message.reactions}
+                              currentUserId={user?._id}
+                              participants={selectedConversation.participants}
+                              onReact={toggleReaction}
+                            />
+                            <MessageReactionTrigger
+                              message={message}
+                              isMe={isMe}
+                              currentUserId={user?._id}
+                              isActive={activeActionMsgId === message._id}
+                              onReact={toggleReaction}
+                            />
+                          </div>
                         )}
 
                         {isMe && message.status === 'failed' && (
-                          <div className="flex items-center gap-6 mt-5 ml-auto">
+                          <div className="flex items-center gap-6 mt-12 ml-auto">
                             <span className="text-[11px] text-[#DC2626] bg-[#FEE2E2] rounded-full px-8 py-2 leading-snug">
                               Gửi thất bại
                             </span>
@@ -629,7 +672,7 @@ const ChatContent = () => {
                           message == messages[messages.length - 1] &&
                           message.status !== 'seen' &&
                           message.status !== 'failed' && (
-                            <Typography.Text className="text-[11px]! text-[#525E6C]! mt-5! bg-[#D8DDE3]! rounded-full! px-8! py-2! ml-auto!">
+                            <Typography.Text className="text-[11px]! text-[#525E6C]! mt-12! bg-[#D8DDE3]! rounded-full! px-8! py-2! ml-auto!">
                               {message.status === 'compressing' && 'Đang tối ưu'}
                               {message.status === 'uploading' &&
                                 `Đang tải lên ${message.uploadProgress ?? 0}%`}
@@ -640,7 +683,7 @@ const ChatContent = () => {
                         {isMe &&
                           message == messages[messages.length - 1] &&
                           message.status === 'seen' && (
-                            <Flex gap={4} className="ml-auto! mt-2!">
+                            <Flex gap={4} className="ml-auto! mt-10!">
                               {(selectedConversation.seenBy?.length > 0
                                 ? selectedConversation.seenBy
                                 : friend
@@ -665,16 +708,16 @@ const ChatContent = () => {
 
                       {/* Thanh hành động nổi bên phải bong bóng người nhận */}
                       {!isMe && (
-                        <MessageActionBar
-                          message={message}
-                          isMe={false}
-                          currentUserId={user?._id}
-                          isActive={activeActionMsgId === message._id}
-                          onReply={setReplyingMessage}
-                          onReact={toggleReaction}
-                          onRecall={recallMessage}
-                          onDeleteForMe={deleteMessageForMe}
-                        />
+                        <div className="self-start mt-16">
+                          <MessageActionBar
+                            message={message}
+                            isMe={false}
+                            isActive={activeActionMsgId === message._id}
+                            onReply={setReplyingMessage}
+                            onRecall={recallMessage}
+                            onDeleteForMe={deleteMessageForMe}
+                          />
+                        </div>
                       )}
                     </Flex>
                   </div>

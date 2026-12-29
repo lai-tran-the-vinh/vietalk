@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Dropdown, Popover, Tooltip, type MenuProps } from 'antd';
-import { Copy, CornerUpLeft, Ellipsis, Smile, Trash2, Undo2 } from 'lucide-react';
+import { Copy, Ellipsis, Heart, Reply, Trash2, Undo2 } from 'lucide-react';
 import { QUICK_REACTIONS } from '@/interfaces/chat.interface';
 import type {
   MessageInterface,
@@ -28,10 +28,8 @@ const getMessagePreviewText = (msg: {
 interface MessageActionBarProps {
   message: MessageInterface;
   isMe: boolean;
-  currentUserId?: string;
   isActive: boolean;
   onReply: (message: MessageInterface) => void;
-  onReact: (messageId: string, emoji: string) => void;
   onRecall: (messageId: string) => void;
   onDeleteForMe: (messageId: string) => void;
 }
@@ -39,28 +37,19 @@ interface MessageActionBarProps {
 export const MessageActionBar: React.FC<MessageActionBarProps> = ({
   message,
   isMe,
-  currentUserId,
   isActive,
   onReply,
-  onReact,
   onRecall,
   onDeleteForMe,
 }) => {
-  const [reactionOpen, setReactionOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuTooltipOpen, setMenuTooltipOpen] = useState(false);
 
   const isRecalled = Boolean(message.isRecalled);
   const isSending =
     message.status === 'sending' ||
     message.status === 'uploading' ||
     message.status === 'compressing';
-
-  const myEmoji = useMemo(
-    () =>
-      (message.reactions || []).find((r) => String(r.userId) === String(currentUserId))?.emoji ||
-      null,
-    [message.reactions, currentUserId],
-  );
 
   const menuItems: MenuProps['items'] = useMemo(() => {
     const items: MenuProps['items'] = [];
@@ -111,83 +100,53 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
 
   if (isSending || message.type === 'call') return null;
 
-  const alwaysVisible = isActive || reactionOpen || menuOpen;
+  const alwaysVisible = isActive || menuOpen;
 
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className={`flex items-center gap-4 self-center shrink-0 transition-opacity duration-150 ${
-        isMe ? 'mr-6 flex-row-reverse' : 'ml-6'
+      className={`flex items-center gap-5 self-center shrink-0 transition-opacity duration-150 ${
+        isMe ? 'mr-8 flex-row-reverse' : 'ml-8'
       } ${alwaysVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/msg:opacity-100 group-hover/msg:pointer-events-auto'}`}
     >
       {!isRecalled && (
-        <>
-          <Tooltip title="Trả lời" mouseEnterDelay={0.35}>
-            <button
-              type="button"
-              onClick={() => onReply(message)}
-              className="w-26 h-26 rounded-full bg-white/95 hover:bg-white text-gray-500 hover:text-gray-800 border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer transition-colors"
-            >
-              <CornerUpLeft size={13} strokeWidth={2} />
-            </button>
-          </Tooltip>
-
-          <Popover
-            open={reactionOpen}
-            onOpenChange={setReactionOpen}
-            trigger="click"
-            placement="top"
-            arrow={false}
-            styles={{ container: { padding: '4px 6px', borderRadius: 999 } }}
-            content={
-              <div className="flex items-center gap-2">
-                {QUICK_REACTIONS.map((emoji) => {
-                  const selected = myEmoji === emoji;
-                  return (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => {
-                        onReact(message._id, emoji);
-                        setReactionOpen(false);
-                      }}
-                      className={`w-30 h-30 rounded-full flex items-center justify-center text-[18px] leading-none cursor-pointer transition-transform hover:scale-125 ${
-                        selected ? 'bg-primary/15 ring-1 ring-primary/35' : 'hover:bg-gray-100'
-                      }`}
-                    >
-                      {emoji}
-                    </button>
-                  );
-                })}
-              </div>
-            }
+        <Tooltip title="Trả lời" mouseEnterDelay={0.35}>
+          <button
+            type="button"
+            onClick={() => onReply(message)}
+            className="w-26 h-26 rounded-full bg-white border border-[#CBD5E1] hover:border-primary/50 text-[#526071] hover:text-primary flex items-center justify-center cursor-pointer transition-colors"
           >
-            <Tooltip title="Bày tỏ cảm xúc" mouseEnterDelay={0.35}>
-              <button
-                type="button"
-                className="w-26 h-26 rounded-full bg-white/95 hover:bg-white text-gray-500 hover:text-gray-800 border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer transition-colors"
-              >
-                <Smile size={14} strokeWidth={1.9} />
-              </button>
-            </Tooltip>
-          </Popover>
-        </>
+            <Reply size={14} strokeWidth={1.9} />
+          </button>
+        </Tooltip>
       )}
 
       {menuItems.length > 0 && (
         <Dropdown
           open={menuOpen}
-          onOpenChange={setMenuOpen}
+          onOpenChange={(next) => {
+            setMenuOpen(next);
+            if (next) setMenuTooltipOpen(false);
+          }}
           menu={{ items: menuItems }}
           trigger={['click']}
           placement={isMe ? 'bottomRight' : 'bottomLeft'}
         >
-          <Tooltip title="Thêm" mouseEnterDelay={0.35}>
+          <Tooltip
+            title="Thêm"
+            mouseEnterDelay={0.35}
+            open={!menuOpen && menuTooltipOpen}
+            onOpenChange={(next) => setMenuTooltipOpen(!menuOpen && next)}
+          >
             <button
               type="button"
-              className="w-26 h-26 rounded-full bg-white/95 hover:bg-white text-gray-500 hover:text-gray-800 border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer transition-colors"
+              className={`w-26 h-26 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
+                menuOpen
+                  ? 'bg-white border-primary/50 text-primary'
+                  : 'bg-white border-[#CBD5E1] hover:border-primary/50 text-[#526071] hover:text-primary'
+              }`}
             >
-              <Ellipsis size={15} strokeWidth={1.9} />
+              <Ellipsis size={15} strokeWidth={2} />
             </button>
           </Tooltip>
         </Dropdown>
@@ -196,10 +155,99 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
   );
 };
 
+interface MessageReactionTriggerProps {
+  message: MessageInterface;
+  isMe: boolean;
+  currentUserId?: string;
+  isActive: boolean;
+  onReact: (messageId: string, emoji: string) => void;
+}
+
+export const MessageReactionTrigger: React.FC<MessageReactionTriggerProps> = ({
+  message,
+  isMe,
+  currentUserId,
+  isActive,
+  onReact,
+}) => {
+  const [open, setOpen] = useState(false);
+
+  const isRecalled = Boolean(message.isRecalled);
+  const isSending =
+    message.status === 'sending' ||
+    message.status === 'uploading' ||
+    message.status === 'compressing';
+
+  const myEmoji = useMemo(
+    () =>
+      (message.reactions || []).find((r) => String(r.userId) === String(currentUserId))?.emoji ||
+      null,
+    [message.reactions, currentUserId],
+  );
+
+  if (isRecalled || isSending || message.type === 'call') return null;
+
+  const visible = isActive || open;
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      trigger="hover"
+      mouseEnterDelay={0.15}
+      mouseLeaveDelay={0.2}
+      placement={isMe ? 'topRight' : 'topLeft'}
+      arrow={false}
+      styles={{ container: { padding: '4px 6px', borderRadius: 999 } }}
+      content={
+        <div
+          className="flex items-center gap-2"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {QUICK_REACTIONS.map((emoji) => {
+            const selected = myEmoji === emoji;
+            return (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  onReact(message._id, emoji);
+                  setOpen(false);
+                }}
+                className={`w-30 h-30 rounded-full flex items-center justify-center text-[18px] leading-none cursor-pointer transition-transform hover:scale-125 ${
+                  selected ? 'bg-primary/15 ring-1 ring-primary/35' : 'hover:bg-gray-100'
+                }`}
+              >
+                {emoji}
+              </button>
+            );
+          })}
+        </div>
+      }
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onReact(message._id, myEmoji || '❤️');
+          setOpen(false);
+        }}
+        className={`w-22 h-22 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] hover:border-[#94A3B8] text-[#64748B] hover:text-[#111827] flex items-center justify-center cursor-pointer transition-colors duration-150 ${
+          visible
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none group-hover/msg:opacity-100 group-hover/msg:pointer-events-auto'
+        }`}
+        aria-label="Thả cảm xúc"
+      >
+        <Heart size={11.5} strokeWidth={2} />
+      </button>
+    </Popover>
+  );
+};
+
 interface MessageReactionPillsProps {
   messageId: string;
   reactions?: MessageReaction[];
-  isMe: boolean;
   currentUserId?: string;
   participants?: ParticipantInterface[];
   onReact: (messageId: string, emoji: string) => void;
@@ -208,7 +256,6 @@ interface MessageReactionPillsProps {
 export const MessageReactionPills: React.FC<MessageReactionPillsProps> = ({
   messageId,
   reactions,
-  isMe,
   currentUserId,
   participants = [],
   onReact,
@@ -253,12 +300,10 @@ export const MessageReactionPills: React.FC<MessageReactionPillsProps> = ({
           e.stopPropagation();
           onReact(messageId, summary.myEmoji || summary.topEmojis[0]);
         }}
-        className={`relative z-10 -mt-9 inline-flex items-center gap-3 px-7 py-2 rounded-full bg-white border shadow-[0_1px_2px_rgba(0,0,0,0.1)] cursor-pointer transition-colors select-none w-fit ${
-          isMe ? 'self-end mr-6' : 'self-start ml-6'
-        } ${
+        className={`relative z-10 inline-flex items-center gap-3 px-7 py-2 rounded-full bg-white border shadow-[0_1px_2px_rgba(0,0,0,0.1)] cursor-pointer transition-colors select-none w-fit ${
           summary.myEmoji
-            ? 'border-primary/40 bg-[#F4FBF9]'
-            : 'border-black/[0.08] hover:border-gray-300'
+            ? 'border-primary/40 bg-primary/10'
+            : 'border-black/8 hover:border-gray-300'
         }`}
       >
         <span className="flex items-center -space-x-1 text-[13px] leading-none">
@@ -306,10 +351,10 @@ export const QuotedReplyBlock: React.FC<QuotedReplyBlockProps> = ({
         e.stopPropagation();
         onJumpToMessage(replyTo.messageId);
       }}
-      className={`flex items-center gap-8 px-8 py-6 mb-6 rounded-md border-l-[2.5px] border-primary cursor-pointer transition-colors max-w-full min-w-120 ${
+      className={`flex items-center gap-8 px-8 py-6 mb-6 rounded-md border-l-[2.5px] cursor-pointer transition-colors max-w-full min-w-120 ${
         isMeBubble
-          ? 'bg-primary/[0.08] hover:bg-primary/[0.13]'
-          : 'bg-gray-100/90 hover:bg-gray-200/70'
+          ? 'bg-white/15 hover:bg-white/22 border-white/90'
+          : 'bg-gray-100/90 hover:bg-gray-200/70 border-primary'
       }`}
     >
       {showThumb && (
@@ -320,10 +365,18 @@ export const QuotedReplyBlock: React.FC<QuotedReplyBlockProps> = ({
         />
       )}
       <div className="min-w-0 flex-1">
-        <div className="text-[12px] font-semibold text-[#111827] truncate leading-snug">
+        <div
+          className={`text-[12px] font-semibold truncate leading-snug ${
+            isMeBubble ? 'text-white' : 'text-[#111827]'
+          }`}
+        >
           {senderName}
         </div>
-        <div className="text-[12px] text-[#6B7280] truncate leading-snug mt-1">
+        <div
+          className={`text-[12px] truncate leading-snug mt-1 ${
+            isMeBubble ? 'text-white/80' : 'text-[#6B7280]'
+          }`}
+        >
           {previewText}
         </div>
       </div>

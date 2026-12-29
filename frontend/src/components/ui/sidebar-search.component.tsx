@@ -253,7 +253,7 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         <Flex align="center" gap={6} className="px-10! py-8!">
           <Input
             placeholder="Tìm kiếm"
-            prefix={<Search size={15} className="text-gray-400" />}
+            prefix={<Search size={16} strokeWidth={2} className="text-gray-500" />}
             className="flex-1! min-w-0! h-32!"
             allowClear
             value={searchQuery}
@@ -270,19 +270,19 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
             <Flex gap={4} className="shrink-0">
               <button
                 type="button"
-                className="w-32 h-32 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-500 hover:text-gray-800 transition-colors"
+                className="w-34 h-34 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-700 hover:text-gray-950 transition-colors"
                 onClick={() => setOpen(true)}
                 title="Thêm bạn"
               >
-                <UserRoundPlus size={18} strokeWidth={1.8} />
+                <UserRoundPlus size={20} strokeWidth={2} />
               </button>
               <button
                 type="button"
-                className="w-32 h-32 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-500 hover:text-gray-800 transition-colors"
+                className="w-34 h-34 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-700 hover:text-gray-950 transition-colors"
                 onClick={() => setGroupModalOpen(true)}
                 title="Tạo nhóm"
               >
-                <UsersRoundPlusIcon size={18} strokeWidth={1.8} />
+                <UsersRoundPlusIcon size={20} strokeWidth={2} />
               </button>
             </Flex>
           )}

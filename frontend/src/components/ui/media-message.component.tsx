@@ -778,12 +778,16 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
         />
       )}
 
-      {/* Nút Play / Pause màu primary đậm nổi bật trên cả nền #CBECE5 lẫn nền trắng */}
+      {/* Nút Play / Pause tương phản rõ trên cả nền primary đặc lẫn nền trắng */}
       <button
         type="button"
         onClick={togglePlay}
         disabled={!src || isCompressing || isUploading}
-        className="shrink-0 w-34 h-34 sm:w-38 sm:h-38 rounded-full bg-primary text-white hover:bg-primary/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        className={`shrink-0 w-34 h-34 sm:w-38 sm:h-38 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+          isMe
+            ? 'bg-white text-primary hover:bg-white/90'
+            : 'bg-primary text-white hover:bg-primary/90'
+        }`}
         title={playing ? 'Tạm dừng' : 'Phát tin nhắn thoại'}
       >
         {isCompressing || isUploading ? (
@@ -811,7 +815,13 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
               <div
                 key={i}
                 className={`flex-1 rounded-full transition-colors duration-100 ${
-                  isActive ? 'bg-primary' : isMe ? 'bg-primary/30' : 'bg-gray-300'
+                  isActive
+                    ? isMe
+                      ? 'bg-white'
+                      : 'bg-primary'
+                    : isMe
+                      ? 'bg-white/35'
+                      : 'bg-gray-300'
                 }`}
                 style={{ height: `${Math.max(4, Math.round(h * 24))}px` }}
               />
@@ -821,9 +831,15 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
 
         {/* Tiến trình upload */}
         {isUploading && (
-          <div className="w-full h-4 bg-primary/15 rounded-full overflow-hidden">
+          <div
+            className={`w-full h-4 rounded-full overflow-hidden ${
+              isMe ? 'bg-white/25' : 'bg-primary/15'
+            }`}
+          >
             <div
-              className="h-full bg-primary rounded-full transition-all duration-300"
+              className={`h-full rounded-full transition-all duration-300 ${
+                isMe ? 'bg-white' : 'bg-primary'
+              }`}
               style={{ width: `${message.uploadProgress ?? 0}%` }}
             />
           </div>
@@ -831,7 +847,11 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
 
         {/* Thời lượng & nút tốc độ phát */}
         <div className="flex items-center justify-between gap-8">
-          <span className="text-[11px] font-medium tabular-nums leading-none text-[#6B7280]">
+          <span
+            className={`text-[11px] font-medium tabular-nums leading-none ${
+              isMe ? 'text-white/85' : 'text-[#6B7280]'
+            }`}
+          >
             {isCompressing
               ? 'Đang xử lý...'
               : isUploading
@@ -847,7 +867,7 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
               onClick={cycleSpeed}
               className={`px-7 py-2 rounded-full text-[10px] font-semibold tabular-nums leading-none transition-colors cursor-pointer ${
                 isMe
-                  ? 'bg-white hover:bg-[#F3F6F6] text-primary border border-[#CFE4DF]'
+                  ? 'bg-white/18 hover:bg-white/28 text-white border border-white/25'
                   : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
               }`}
               title="Đổi tốc độ phát"
@@ -888,14 +908,20 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
         {/* Tên file phía trên, dung lượng + nút tải nhỏ gọn căn đáy bên dưới kiểu Zalo */}
         <div className="flex-1 min-w-0 flex flex-col justify-between self-stretch py-1">
           <div
-            className="text-[13.5px] sm:text-[14px] font-semibold text-[#111827] truncate leading-snug"
+            className={`text-[13.5px] sm:text-[14px] font-semibold truncate leading-snug ${
+              isMe ? 'text-white' : 'text-[#111827]'
+            }`}
             title={message.fileName}
           >
             {message.fileName || 'Tập tin đính kèm'}
           </div>
 
           <div className="flex items-end justify-between gap-12 mt-4">
-            <span className="text-[12px] tabular-nums leading-none pb-2 text-[#6B7280]">
+            <span
+              className={`text-[12px] tabular-nums leading-none pb-2 ${
+                isMe ? 'text-white/80' : 'text-[#6B7280]'
+              }`}
+            >
               {isUploading
                 ? `Đang tải lên ${message.uploadProgress ?? 0}%`
                 : sizeText || 'Tập tin'}
@@ -909,7 +935,11 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="w-26 h-26 sm:w-24 sm:h-24 rounded-[4px] flex items-center justify-center shrink-0 transition-colors bg-white! hover:bg-[#F3F4F6]! text-[#4B5563]! hover:text-[#111827]! border! border-[#D1D5DB]!"
+                  className={`w-26 h-26 sm:w-24 sm:h-24 rounded-[4px] flex items-center justify-center shrink-0 transition-colors border! ${
+                    isMe
+                      ? 'bg-white/15! hover:bg-white/25! text-white! border-white/25!'
+                      : 'bg-white! hover:bg-[#F3F4F6]! text-[#4B5563]! hover:text-[#111827]! border-[#D1D5DB]!'
+                  }`}
                 >
                   <Download size={14} strokeWidth={1.85} />
                 </a>
@@ -920,9 +950,15 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
       </div>
 
       {isUploading && (
-        <div className="w-full h-4 bg-gray-200 rounded-full overflow-hidden">
+        <div
+          className={`w-full h-4 rounded-full overflow-hidden ${
+            isMe ? 'bg-white/25' : 'bg-gray-200'
+          }`}
+        >
           <div
-            className="h-full bg-primary rounded-full transition-all duration-300"
+            className={`h-full rounded-full transition-all duration-300 ${
+              isMe ? 'bg-white' : 'bg-primary'
+            }`}
             style={{ width: `${message.uploadProgress ?? 0}%` }}
           />
         </div>

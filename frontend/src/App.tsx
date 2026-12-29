@@ -7,6 +7,7 @@ import ForgotPassword from './pages/forgot-password.page';
 import Profile from './pages/profile.page';
 import AppLayout from './layouts/app.layout';
 import { ConfigProvider, message } from 'antd';
+import { ConfigProvider as AvatarConfigProvider } from 'react-avatar';
 import useMessageStore from './stores/message.store';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router';
 import ProtectedRoute from './components/authentication/protected-route.component';
@@ -20,22 +21,34 @@ const App: React.FC = () => {
   }, [messageApi, setMessageApi]);
 
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          fontFamily: 'SF Pro Display, sans-serif',
-          colorPrimary: '#007E6E',
-          colorError: '#BA1B1B',
-        },
-        components: {
-          Select: {
-            optionSelectedBg: 'rgba(0, 126, 110, 0.15)',
-            optionSelectedColor: '#007E6E',
-            optionActiveBg: 'rgba(0, 0, 0, 0.04)',
-          },
-        },
-      }}
+    <AvatarConfigProvider
+      colors={[
+        '#2B7CB3',
+        '#0E8A7D',
+        '#4F6BD8',
+        '#006994',
+        '#3B82F6',
+        '#6366F1',
+        '#0D9488',
+        '#64748B',
+      ]}
     >
+      <ConfigProvider
+        theme={{
+          token: {
+            fontFamily: 'SF Pro Display, sans-serif',
+            colorPrimary: '#006994',
+            colorError: '#BA1B1B',
+          },
+          components: {
+            Select: {
+              optionSelectedBg: 'rgba(0, 105, 148, 0.14)',
+              optionSelectedColor: '#006994',
+              optionActiveBg: 'rgba(0, 0, 0, 0.04)',
+            },
+          },
+        }}
+      >
       {contextHolder}
       <BrowserRouter>
         <Routes>
@@ -56,6 +69,7 @@ const App: React.FC = () => {
         </Routes>
       </BrowserRouter>
     </ConfigProvider>
+    </AvatarConfigProvider>
   );
 };
 
