@@ -90,10 +90,10 @@ const Sidebar = ({ className }: SidebarProps) => {
 
                 return (
                   <Flex
-                    className={`w-full! p-10! rounded-lg! cursor-pointer group relative ${
+                    className={`w-full! p-10! rounded-lg! cursor-pointer group relative transition-colors ${
                       selectedConversation?._id === conversation._id
-                        ? 'bg-gray-100!'
-                        : 'hover:bg-gray-50!'
+                        ? 'bg-primary/12!'
+                        : 'hover:bg-gray-100/75!'
                     }`}
                     align="center"
                     onClick={() => {

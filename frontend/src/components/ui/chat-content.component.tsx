@@ -16,6 +16,8 @@ import {
 import {
   ArrowDown,
   ArrowLeft,
+  Check,
+  Clock,
   Ellipsis,
   Eye,
   Phone,
@@ -436,9 +438,9 @@ const ChatContent = () => {
 
                 return (
                   <div key={message._id} className="w-full flex flex-col">
-                    {/* Mốc phân cách ngày / giờ giữa các cụm tin nhắn kiểu Zalo */}
+                    {/* Mốc phân cách ngày / giờ giữa các cụm tin nhắn */}
                     {showDivider && (
-                      <div className="my-10 self-center px-10 py-3 rounded-full bg-black/22 text-white text-[11px] font-medium leading-none select-none">
+                      <div className="my-14 self-center px-12 py-5 rounded-full bg-[#DCE3EB] border border-[#CBD5E1]/70 text-[#475569] text-[11.5px] font-medium tracking-[0.01em] leading-none tabular-nums select-none">
                         {TimeHelper.formatMessageDivider(message.createdAt)}
                       </div>
                     )}
@@ -593,7 +595,7 @@ const ChatContent = () => {
 
                           {isFrameless && (
                             <span
-                              className={`mt-4 px-7 py-2 rounded-full bg-black/25 text-white text-[11px] leading-none tabular-nums w-fit ${
+                              className={`mt-4 px-8 py-3 rounded-full bg-[#DCE3EB] border border-[#CBD5E1]/70 text-[#475569] text-[11px] font-medium leading-none tabular-nums w-fit select-none ${
                                 isMe ? 'ml-auto' : 'mr-auto'
                               }`}
                             >
@@ -652,15 +654,18 @@ const ChatContent = () => {
                         )}
 
                         {isMe && message.status === 'failed' && (
-                          <div className="flex items-center gap-6 mt-12 ml-auto">
-                            <span className="text-[11px] text-[#DC2626] bg-[#FEE2E2] rounded-full px-8 py-2 leading-snug">
+                          <div className="flex items-center gap-6 mt-11 ml-auto">
+                            <span className="inline-flex items-center px-9 py-4 rounded-full bg-[#FEE2E2] border border-[#FCA5A5]/70 text-[11px] font-medium text-[#DC2626] leading-none">
                               Gửi thất bại
                             </span>
                             {message.retryable !== false && (
                               <button
                                 type="button"
-                                onClick={() => retryMessage(message._id)}
-                                className="inline-flex items-center gap-4 text-[11px] text-primary hover:bg-gray-50 bg-white border border-gray-200 rounded-full px-8 py-2 leading-snug cursor-pointer transition-colors"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  retryMessage(message._id);
+                                }}
+                                className="inline-flex items-center gap-4 text-[11px] font-medium text-primary hover:bg-[#F8FAFC] bg-white border border-[#CBD5E1] hover:border-primary/50 rounded-full px-9 py-4 leading-none cursor-pointer transition-colors"
                               >
                                 <RotateCw size={11} />
                                 <span>Thử lại</span>
@@ -672,37 +677,68 @@ const ChatContent = () => {
                           message == messages[messages.length - 1] &&
                           message.status !== 'seen' &&
                           message.status !== 'failed' && (
-                            <Typography.Text className="text-[11px]! text-[#525E6C]! mt-12! bg-[#D8DDE3]! rounded-full! px-8! py-2! ml-auto!">
-                              {message.status === 'compressing' && 'Đang tối ưu'}
-                              {message.status === 'uploading' &&
-                                `Đang tải lên ${message.uploadProgress ?? 0}%`}
-                              {message.status === 'sending' && 'Đang gửi'}
-                              {message.status === 'sent' && 'Đã gửi'}
-                            </Typography.Text>
+                            <span className="inline-flex items-center gap-4 px-9 py-4 mt-11 ml-auto rounded-full bg-[#DCE3EB] border border-[#CBD5E1]/70 text-[#475569] text-[11px] font-medium leading-none select-none">
+                              {message.status === 'sent' && (
+                                <Check size={11} strokeWidth={2.4} className="text-primary shrink-0" />
+                              )}
+                              {message.status === 'sending' && (
+                                <Clock size={11} strokeWidth={2} className="text-[#64748B] shrink-0" />
+                              )}
+                              {(message.status === 'uploading' ||
+                                message.status === 'compressing') && (
+                                <span className="w-8 h-8 rounded-full border-[1.5px] border-primary border-t-transparent animate-spin shrink-0" />
+                              )}
+                              <span>
+                                {message.status === 'compressing' && 'Đang tối ưu'}
+                                {message.status === 'uploading' &&
+                                  `Đang tải lên ${message.uploadProgress ?? 0}%`}
+                                {message.status === 'sending' && 'Đang gửi'}
+                                {message.status === 'sent' && 'Đã gửi'}
+                              </span>
+                            </span>
                           )}
                         {isMe &&
                           message == messages[messages.length - 1] &&
                           message.status === 'seen' && (
-                            <Flex gap={4} className="ml-auto! mt-10!">
-                              {(selectedConversation.seenBy?.length > 0
-                                ? selectedConversation.seenBy
-                                : friend
-                                  ? [friend]
-                                  : []
-                              )
-                                .filter((u: any) => u?._id !== user?._id)
-                                .map((seenUser: any) => (
-                                  <Avatar
-                                    key={seenUser._id}
-                                    name={seenUser.displayName}
-                                    size="16"
-                                    className="rounded-full!"
-                                    round={true}
-                                    maxInitials={2}
-                                    src={seenUser.avatarUrl || seenUser.avatar}
-                                  />
-                                ))}
-                            </Flex>
+                            <Tooltip title="Đã xem" placement="left" mouseEnterDelay={0.35}>
+                              <div className="inline-flex items-center gap-5 pl-4 pr-9 py-3 mt-11 ml-auto rounded-full bg-[#DCE3EB] border border-[#CBD5E1]/70 select-none">
+                                <div className="flex items-center -space-x-3">
+                                  {((selectedConversation.seenBy?.length
+                                    ? selectedConversation.seenBy
+                                    : friend
+                                      ? [friend]
+                                      : []) as Array<
+                                    string | (ParticipantInterface & { avatar?: string })
+                                  >)
+                                    .map((entry) =>
+                                      typeof entry === 'string'
+                                        ? selectedConversation.participants.find(
+                                            (p: ParticipantInterface) =>
+                                              String(p._id) === String(entry),
+                                          )
+                                        : entry,
+                                    )
+                                    .filter(
+                                      (u): u is ParticipantInterface & { avatar?: string } =>
+                                        Boolean(u && String(u._id) !== String(user?._id)),
+                                    )
+                                    .map((seenUser) => (
+                                      <Avatar
+                                        key={seenUser._id}
+                                        name={seenUser.displayName}
+                                        size="15"
+                                        className="rounded-full! ring-1 ring-white"
+                                        round={true}
+                                        maxInitials={2}
+                                        src={seenUser.avatarUrl || seenUser.avatar}
+                                      />
+                                    ))}
+                                </div>
+                                <span className="text-[11px] font-medium text-[#475569] leading-none">
+                                  Đã xem
+                                </span>
+                              </div>
+                            </Tooltip>
                           )}
                       </Flex>
 
