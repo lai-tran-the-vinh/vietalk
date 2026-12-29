@@ -56,7 +56,7 @@ const Sidebar = ({ className }: SidebarProps) => {
   return (
     <Sider
       width={300}
-      className={`${className} ${selectedConversation ? 'hidden! md:block!' : 'block!'} h-svh border-r! border-gray-300! bg-white! w-full! md:w-300! min-w-full! md:min-w-300! max-w-full! md:max-w-300!`}
+      className={`${className} ${selectedConversation ? 'hidden! md:block!' : 'block!'} h-svh border-r! border-[#E5E7EB]! bg-white! w-full! md:w-300! min-w-full! md:min-w-300! max-w-full! md:max-w-300!`}
     >
       <SidebarSearch>
         <ConversationDeleteModal
@@ -116,7 +116,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                     <Flex vertical className="ml-10! flex-1! min-w-0! overflow-hidden!">
                       <Flex justify="space-between" className="w-full! items-center! gap-6!">
                         <div className="flex items-center gap-5 flex-1 min-w-0">
-                          <Typography.Text className="block! text-[14.5px]! font-medium! text-[#0F172A]! leading-snug! truncate!">
+                          <Typography.Text className="block! text-[14.5px]! font-semibold! text-[#0F172A]! leading-snug! truncate!">
                             {displayName}
                           </Typography.Text>
                           {isMuted && (
@@ -127,7 +127,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             />
                           )}
                         </div>
-                        <Typography.Text className="block! text-[11.5px]! text-[#64748B]! tabular-nums! shrink-0! group-hover:hidden!">
+                        <Typography.Text className="block! text-[11.5px]! font-medium! text-[#64748B]! shrink-0! group-hover:hidden!">
                           {TimeHelper.timeAgo(conversation.lastMessageAt)}
                         </Typography.Text>
                         <div
@@ -167,8 +167,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                         <Typography.Text
                           className={`text-[12.5px]! leading-snug! truncate! block! flex-1! min-w-0! ${
                             user && conversation?._id !== selectedConversation?._id && unread > 0
-                              ? 'text-[#1E293B]! font-medium!'
-                              : 'text-[#64748B]!'
+                              ? 'text-[#0F172A]! font-semibold!'
+                              : 'text-[#475569]! font-medium!'
                           }`}
                         >
                           {(() => {

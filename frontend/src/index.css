@@ -16,8 +16,14 @@
 
 body {
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+}
+
+input,
+textarea,
+button {
+  letter-spacing: inherit;
 }
 
 /* Custom auto-hide scrollbar (Zalo style) */

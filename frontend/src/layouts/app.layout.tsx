@@ -410,7 +410,7 @@ const AppLayout: React.FC = () => {
           <div className="text-[14px] font-semibold text-[#111827] truncate leading-snug">
             {displayName}
           </div>
-          <div className="text-[12px] text-[#6B7280] truncate leading-snug mt-1">
+          <div className="text-[12px] font-medium text-[#64748B] truncate leading-snug mt-1">
             {user?.username ? `@${user.username}` : user?.email || ''}
           </div>
         </div>
@@ -427,7 +427,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setProfileModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <UserRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Hồ sơ của bạn</span>
@@ -439,7 +439,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setPasswordModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Đổi mật khẩu</span>
@@ -451,7 +451,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             openE2eeModal();
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <span className="flex items-center gap-10 min-w-0">
             <Cloud size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
@@ -468,7 +468,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setNotificationModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-[#1F2937] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <Bell size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
           <span>Cài đặt thông báo</span>
@@ -484,7 +484,7 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             signout();
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-normal text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
         >
           <LogOut size={16} strokeWidth={1.8} className="text-red-500 shrink-0" />
           <span>Đăng xuất</span>

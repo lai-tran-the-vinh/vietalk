@@ -95,22 +95,24 @@ const ChatSearchPanel = () => {
   if (!searchOpen || !selectedConversation) return null;
 
   return (
-    <div className="absolute top-0 right-0 z-50 w-full xl:relative xl:z-auto xl:w-320 shrink-0 bg-white xl:border-l border-gray-200 flex flex-col h-svh overflow-hidden">
-      {/* Header */}
+    <div className="absolute top-0 right-0 z-50 w-full xl:relative xl:z-auto xl:w-320 shrink-0 bg-white xl:border-l border-[#E5E7EB] flex flex-col h-svh overflow-hidden">
+      {/* Header khớp chiều cao 64px */}
       <Flex
         align="center"
         justify="space-between"
-        className="px-14! py-12! border-b! border-gray-200! shrink-0!"
+        className="h-64 px-14! border-b! border-[#E5E7EB]! shrink-0!"
       >
-        <Typography.Text className="font-semibold! text-[14.5px]! text-[#0F172A]!">
+        <Typography.Text className="font-semibold! text-[15px]! text-[#0F172A]!">
           Tìm trong cuộc trò chuyện
         </Typography.Text>
-        <div
+        <button
+          type="button"
           onClick={() => setSearchOpen(false)}
-          className="text-gray-500! hover:bg-gray-100! p-6! rounded-full! cursor-pointer! transition-colors!"
+          className="w-34 h-34 rounded-lg flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer transition-colors"
+          title="Đóng"
         >
-          <X size={16} />
-        </div>
+          <X size={18} strokeWidth={1.75} />
+        </button>
       </Flex>
 
       {/* Search input */}

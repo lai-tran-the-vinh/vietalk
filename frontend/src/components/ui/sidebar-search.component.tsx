@@ -165,14 +165,14 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         </div>
         <Flex vertical className="ml-10! flex-1! min-w-0!">
           <Flex justify="space-between" align="center" gap={6} className="w-full!">
-            <Typography.Text className="block! text-[13.5px]! font-medium! text-[#0F172A]! truncate!">
+            <Typography.Text className="block! text-[13.5px]! font-semibold! text-[#0F172A]! truncate!">
               {friend?.displayName || 'Trò chuyện'}
             </Typography.Text>
-            <Typography.Text className="text-[#64748B]! text-[11px]! tabular-nums! shrink-0!">
+            <Typography.Text className="text-[#64748B]! text-[11px]! font-medium! shrink-0!">
               {TimeHelper.timeAgo(msg.createdAt)}
             </Typography.Text>
           </Flex>
-          <Typography.Text className="text-[#64748B]! text-[12.5px]! line-clamp-1">
+          <Typography.Text className="text-[#475569]! text-[12.5px]! font-medium! line-clamp-1">
             <HighlightText text={msg.content || ''} highlight={searchQuery} />
           </Typography.Text>
         </Flex>
@@ -200,13 +200,13 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         />
       </div>
       <Flex vertical className="ml-10! flex-1! min-w-0!">
-        <Typography.Text className="block! text-[13.5px]! font-medium! text-[#0F172A]! truncate!">
+        <Typography.Text className="block! text-[13.5px]! font-semibold! text-[#0F172A]! truncate!">
           <HighlightText
             text={searchUser.displayName || searchUser.username}
             highlight={searchQuery}
           />
         </Typography.Text>
-        <Typography.Text className="text-[#64748B]! text-[12px]! truncate!">
+        <Typography.Text className="text-[#475569]! text-[12px]! font-medium! truncate!">
           @<HighlightText text={searchUser.username} highlight={searchQuery} />
         </Typography.Text>
       </Flex>
@@ -233,10 +233,10 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         />
       </div>
       <Flex vertical className="ml-10! flex-1! min-w-0!">
-        <Typography.Text className="block! text-[13.5px]! font-medium! text-[#0F172A]! truncate!">
+        <Typography.Text className="block! text-[13.5px]! font-semibold! text-[#0F172A]! truncate!">
           <HighlightText text={group.group?.name || ''} highlight={searchQuery} />
         </Typography.Text>
-        <Typography.Text className="text-[#64748B]! text-[12px]!">
+        <Typography.Text className="text-[#475569]! text-[12px]! font-medium!">
           {group.participants.length} thành viên
         </Typography.Text>
       </Flex>
@@ -248,41 +248,41 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
       <FriendRequestModal open={open} onClose={() => setOpen(false)} />
       <CreateGroupModal open={groupModalOpen} onClose={() => setGroupModalOpen(false)} />
 
-      {/* Header bar: Input + 2 Action icons */}
-      <Flex vertical className="border-b border-gray-300 shrink-0">
-        <Flex align="center" gap={6} className="px-10! py-8!">
+      {/* Header bar: khớp chiều cao 64px với ChatContent và ChatInfoPanel */}
+      <Flex vertical className="border-b border-[#E5E7EB] shrink-0">
+        <Flex align="center" gap={6} className="h-64 px-12!">
           <Input
             placeholder="Tìm kiếm"
-            prefix={<Search size={16} strokeWidth={2} className="text-gray-500" />}
-            className="flex-1! min-w-0! h-32!"
+            prefix={<Search size={15} strokeWidth={1.85} className="text-[#475569]" />}
+            className="flex-1! min-w-0! h-36! rounded-lg! bg-[#F2F4F7]! border-transparent! hover:bg-[#EAECEF]! focus-within:bg-white! focus-within:border-primary/45! shadow-none! text-[13.5px]! font-medium!"
             allowClear
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {isSearching ? (
             <Typography.Text
-              className="cursor-pointer hover:text-primary! font-medium! shrink-0 px-4!"
+              className="cursor-pointer hover:text-primary! font-semibold! text-[13.5px]! shrink-0 px-4!"
               onClick={() => setSearchQuery('')}
             >
               Đóng
             </Typography.Text>
           ) : (
-            <Flex gap={4} className="shrink-0">
+            <Flex gap={2} className="shrink-0">
               <button
                 type="button"
-                className="w-34 h-34 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-700 hover:text-gray-950 transition-colors"
+                className="w-34 h-34 flex items-center justify-center hover:bg-[#F1F5F9] cursor-pointer rounded-lg text-[#334155] hover:text-[#0F172A] transition-colors"
                 onClick={() => setOpen(true)}
                 title="Thêm bạn"
               >
-                <UserRoundPlus size={20} strokeWidth={2} />
+                <UserRoundPlus size={19} strokeWidth={1.85} />
               </button>
               <button
                 type="button"
-                className="w-34 h-34 flex items-center justify-center hover:bg-gray-100 cursor-pointer rounded-lg text-gray-700 hover:text-gray-950 transition-colors"
+                className="w-34 h-34 flex items-center justify-center hover:bg-[#F1F5F9] cursor-pointer rounded-lg text-[#334155] hover:text-[#0F172A] transition-colors"
                 onClick={() => setGroupModalOpen(true)}
                 title="Tạo nhóm"
               >
-                <UsersRoundPlusIcon size={20} strokeWidth={2} />
+                <UsersRoundPlusIcon size={19} strokeWidth={1.85} />
               </button>
             </Flex>
           )}
