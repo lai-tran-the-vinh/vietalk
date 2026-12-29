@@ -620,7 +620,7 @@ const ChatInfoPanel = () => {
                     draggable={false}
                     className="w-110 h-110 object-contain select-none"
                   />
-                  <span className="mt-6 text-[#475569] text-[12.5px] font-medium leading-snug max-w-230">
+                  <span className="mt-6 text-[#64748B] text-[12.5px] font-normal leading-snug max-w-230">
                     Chưa có Ảnh/Video được chia sẻ trong hội thoại này
                   </span>
                 </div>
@@ -668,7 +668,7 @@ const ChatInfoPanel = () => {
                     draggable={false}
                     className="w-110 h-110 object-contain select-none"
                   />
-                  <span className="mt-6 text-[#475569] text-[12.5px] font-medium leading-snug max-w-230">
+                  <span className="mt-6 text-[#64748B] text-[12.5px] font-normal leading-snug max-w-230">
                     Chưa có File được chia sẻ trong hội thoại này
                   </span>
                 </div>
