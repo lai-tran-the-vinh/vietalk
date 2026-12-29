@@ -140,8 +140,8 @@ const Friend: React.FC = () => {
                 onClick={() => setActiveTab('friends-list')}
                 className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 transition-colors ${
                   activeTab === 'friends-list'
-                    ? 'bg-primary/12 text-primary font-semibold'
-                    : 'text-[#1E293B] font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
+                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
                 }`}
               >
                 Danh sách bạn bè
@@ -151,8 +151,8 @@ const Friend: React.FC = () => {
                 onClick={() => setActiveTab('groups-list')}
                 className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 transition-colors ${
                   activeTab === 'groups-list'
-                    ? 'bg-primary/12 text-primary font-semibold'
-                    : 'text-[#1E293B] font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
+                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
                 }`}
               >
                 Danh sách nhóm
@@ -162,8 +162,8 @@ const Friend: React.FC = () => {
                 onClick={() => setActiveTab('sent-requests')}
                 className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 transition-colors ${
                   activeTab === 'sent-requests'
-                    ? 'bg-primary/12 text-primary font-semibold'
-                    : 'text-[#1E293B] font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
+                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
                 }`}
               >
                 Lời mời đã gửi
@@ -173,13 +173,13 @@ const Friend: React.FC = () => {
                 onClick={() => setActiveTab('received-requests')}
                 className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 flex items-center justify-between gap-8 transition-colors ${
                   activeTab === 'received-requests'
-                    ? 'bg-primary/12 text-primary font-semibold'
-                    : 'text-[#1E293B] font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
+                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
                 }`}
               >
                 <span>Lời mời đã nhận</span>
                 {receivedRequests.length > 0 && (
-                  <span className="min-w-20 h-20 px-6 bg-red-500 text-white text-[10.5px] font-semibold rounded-full flex items-center justify-center leading-none">
+                  <span className="min-w-20 h-20 px-6 bg-red-500 text-white text-[10.5px] font-medium md:font-semibold rounded-full flex items-center justify-center leading-none">
                     {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
                   </span>
                 )}
@@ -196,7 +196,7 @@ const Friend: React.FC = () => {
         >
           {/* Thanh tiêu đề khớp chiều cao 64px với SidebarSearch */}
           <div className="h-54 md:h-64 px-16 md:px-20 border-b border-[#E5E7EB] flex items-center gap-6 shrink-0 bg-white">
-            <h1 className="text-[16px] font-semibold text-[#0F172A] leading-snug m-0">
+            <h1 className="text-[15.5px] md:text-[16px] font-medium md:font-semibold text-[#0F172A] leading-snug m-0">
               {activeHeader.title}
             </h1>
             <span className="text-[14px] font-normal text-[#64748B] leading-snug">

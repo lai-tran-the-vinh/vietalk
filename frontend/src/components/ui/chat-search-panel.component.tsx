@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, memo } from 'react';
 import { Flex, Typography, Input, Image, type InputRef } from 'antd';
-import { Search, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Search, X, ChevronUp, ChevronDown } from 'lucide-react';
 import useChatStore from '@/stores/chat.store';
 import useAuthenticationStore from '@/stores/authentication.store';
 import type { ParticipantInterface } from '@/interfaces/conversation.interface';
@@ -96,19 +96,27 @@ const ChatSearchPanel = () => {
 
   return (
     <div className="absolute top-0 right-0 z-50 w-full xl:relative xl:z-auto xl:w-xs shrink-0 bg-white xl:border-l border-[#E5E7EB] flex flex-col h-svh overflow-hidden">
-      {/* Header khớp chiều cao 64px */}
+      {/* Header: Mobile nền primary (56px); Desktop nền trắng khớp 64px */}
       <Flex
         align="center"
         justify="space-between"
-        className="h-64 px-14! border-b! border-[#E5E7EB]! shrink-0!"
+        className="h-56 md:h-64 px-12! md:px-14! bg-primary border-b! border-primary! md:bg-white md:border-[#E5E7EB]! shrink-0!"
       >
-        <Typography.Text className="font-semibold! text-[15px]! text-[#0F172A]!">
+        <button
+          type="button"
+          onClick={() => setSearchOpen(false)}
+          className="flex md:hidden w-34 h-34 mr-6 rounded-lg items-center justify-center text-white hover:bg-white/15 cursor-pointer transition-colors shrink-0"
+          aria-label="Quay lại"
+        >
+          <ArrowLeft size={20} strokeWidth={1.6} />
+        </button>
+        <Typography.Text className="flex-1 md:flex-none font-medium! md:font-semibold! text-[15.5px]! md:text-[15px]! text-white! md:text-[#0F172A]! truncate!">
           Tìm trong cuộc trò chuyện
         </Typography.Text>
         <button
           type="button"
           onClick={() => setSearchOpen(false)}
-          className="w-34 h-34 rounded-lg flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer transition-colors"
+          className="hidden md:flex w-34 h-34 rounded-lg items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer transition-colors shrink-0"
           title="Đóng"
         >
           <X size={18} strokeWidth={1.75} />

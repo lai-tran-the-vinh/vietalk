@@ -116,7 +116,13 @@ const Sidebar = ({ className }: SidebarProps) => {
                     <Flex vertical className="ml-10! flex-1! min-w-0! overflow-hidden!">
                       <Flex justify="space-between" className="w-full! items-center! gap-6!">
                         <div className="flex items-center gap-5 flex-1 min-w-0">
-                          <Typography.Text className="block! text-[14.5px]! font-semibold! text-[#0F172A]! leading-snug! truncate!">
+                          <Typography.Text
+                            className={`block! text-[14.5px]! text-[#0F172A]! leading-snug! truncate! ${
+                              user && conversation?._id !== selectedConversation?._id && unread > 0
+                                ? 'font-semibold!'
+                                : 'font-medium! md:font-semibold!'
+                            }`}
+                          >
                             {displayName}
                           </Typography.Text>
                           {isMuted && (
@@ -127,7 +133,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             />
                           )}
                         </div>
-                        <Typography.Text className="block! text-[11.5px]! font-medium! text-[#64748B]! shrink-0! group-hover:hidden!">
+                        <Typography.Text className="block! text-[11.5px]! font-normal! md:font-medium! text-[#64748B]! shrink-0! group-hover:hidden!">
                           {TimeHelper.timeAgo(conversation.lastMessageAt)}
                         </Typography.Text>
                         <div
@@ -167,8 +173,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                         <Typography.Text
                           className={`text-[12.5px]! leading-snug! truncate! block! flex-1! min-w-0! ${
                             user && conversation?._id !== selectedConversation?._id && unread > 0
-                              ? 'text-[#0F172A]! font-semibold!'
-                              : 'text-[#475569]! font-medium!'
+                              ? 'text-[#0F172A]! font-medium! md:font-semibold!'
+                              : 'text-[#64748B]! md:text-[#475569]! font-normal! md:font-medium!'
                           }`}
                         >
                           {(() => {

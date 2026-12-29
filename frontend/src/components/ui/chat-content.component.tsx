@@ -299,14 +299,16 @@ const ChatContent = () => {
             align="center"
             justify="space-between"
             id="conversation-header"
-            className="absolute px-16! top-0 left-0 right-0 border-b bg-white border-[#E5E7EB] h-64 z-10!"
+            className="absolute px-12! md:px-16! top-0 left-0 right-0 border-b bg-primary border-primary md:bg-white md:border-[#E5E7EB] h-56 md:h-64 z-10!"
           >
-            <Button
-              type="text"
-              icon={<ArrowLeft size={18} strokeWidth={1.75} />}
-              className="md:hidden! mr-8!"
+            <button
+              type="button"
               onClick={() => setSelectedConversation(null)}
-            />
+              className="md:hidden w-34 h-34 mr-6 rounded-lg flex items-center justify-center text-white hover:bg-white/15 cursor-pointer transition-colors shrink-0"
+              aria-label="Quay lại"
+            >
+              <ArrowLeft size={20} strokeWidth={1.6} />
+            </button>
             <Flex align="center" className="flex-1! min-w-0 mr-8">
               <div className="hidden md:block relative mr-12 shrink-0">
                 <Avatar
@@ -328,13 +330,13 @@ const ChatContent = () => {
 
               <Flex vertical justify="center" className="min-w-0 flex-1">
                 <Flex align="center" gap={8}>
-                  <Typography.Text className="font-semibold! text-[15.5px]! text-[#0F172A]! truncate block! leading-snug!">
+                  <Typography.Text className="font-medium! md:font-semibold! text-[15.5px]! text-white! md:text-[#0F172A]! truncate block! leading-snug!">
                     {selectedConversation.type === 'group'
                       ? selectedConversation.group?.name
                       : friend?.displayName}
                   </Typography.Text>
                 </Flex>
-                <Typography.Text className="text-[#475569]! text-[12px]! font-medium! truncate block! leading-snug! mt-1!">
+                <Typography.Text className="text-white/80! md:text-[#475569]! text-[12px]! font-normal! md:font-medium! truncate block! leading-snug! mt-1!">
                   {selectedConversation.type === 'group'
                     ? `${selectedConversation.participants?.length || 0} thành viên`
                     : friend?.isOnline
@@ -344,24 +346,24 @@ const ChatContent = () => {
               </Flex>
             </Flex>
 
-            <Flex gap={4} align="center">
+            <Flex gap={2} align="center" className="md:gap-4!">
               {selectedConversation.type === 'direct' && (
                 <>
                   <Tooltip title="Cuộc gọi thoại">
                     <div
                       onClick={handleVoiceCall}
-                      className="w-36 h-36 flex items-center justify-center text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
+                      className="w-34 h-34 md:w-36 md:h-36 flex items-center justify-center text-white hover:bg-white/15 md:text-[#334155] md:hover:text-[#0F172A] md:hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
                     >
-                      <Phone size={19.5} strokeWidth={1.85} />
+                      <Phone size={19.5} className="stroke-[1.5] md:stroke-[1.85]" />
                     </div>
                   </Tooltip>
 
                   <Tooltip title="Cuộc gọi video">
                     <div
                       onClick={handleVideoCall}
-                      className="w-36 h-36 flex items-center justify-center text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
+                      className="w-34 h-34 md:w-36 md:h-36 flex items-center justify-center text-white hover:bg-white/15 md:text-[#334155] md:hover:text-[#0F172A] md:hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
                     >
-                      <VideoIcon size={20.5} strokeWidth={1.85} />
+                      <VideoIcon size={20.5} className="stroke-[1.5] md:stroke-[1.85]" />
                     </div>
                   </Tooltip>
                 </>
@@ -369,26 +371,26 @@ const ChatContent = () => {
               <Tooltip title="Tìm kiếm tin nhắn">
                 <div
                   onClick={() => setSearchOpen(!searchOpen)}
-                  className={`w-36 h-36 flex items-center justify-center rounded-lg cursor-pointer transition-colors ${
+                  className={`w-34 h-34 md:w-36 md:h-36 flex items-center justify-center rounded-lg cursor-pointer transition-colors ${
                     searchOpen
-                      ? 'text-primary bg-primary/10'
-                      : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+                      ? 'text-white bg-white/20 md:text-primary md:bg-primary/10'
+                      : 'text-white hover:bg-white/15 md:text-[#334155] md:hover:text-[#0F172A] md:hover:bg-[#F1F5F9]'
                   }`}
                 >
-                  <Search size={19.5} strokeWidth={1.85} />
+                  <Search size={19.5} className="stroke-[1.5] md:stroke-[1.85]" />
                 </div>
               </Tooltip>
 
               <Tooltip title="Thông tin hội thoại">
                 <div
                   onClick={() => setInfoOpen(!infoOpen)}
-                  className={`w-36 h-36 flex items-center justify-center rounded-lg cursor-pointer transition-colors ${
+                  className={`w-34 h-34 md:w-36 md:h-36 flex items-center justify-center rounded-lg cursor-pointer transition-colors ${
                     infoOpen
-                      ? 'text-primary bg-primary/10'
-                      : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+                      ? 'text-white bg-white/20 md:text-primary md:bg-primary/10'
+                      : 'text-white hover:bg-white/15 md:text-[#334155] md:hover:text-[#0F172A] md:hover:bg-[#F1F5F9]'
                   }`}
                 >
-                  <Ellipsis size={20.5} strokeWidth={1.9} />
+                  <Ellipsis size={20.5} className="stroke-[1.6] md:stroke-[1.9]" />
                 </div>
               </Tooltip>
             </Flex>
@@ -398,7 +400,7 @@ const ChatContent = () => {
             ref={chatContainerRef}
             id="conversation-body"
             onClick={() => activeActionMsgId && setActiveActionMsgId(null)}
-            className="flex-1 overflow-y-scroll custom-scrollbar mt-64 bg-[#EBEDF0] p-10 flex flex-col-reverse relative"
+            className="flex-1 overflow-y-scroll custom-scrollbar mt-56 md:mt-64 bg-[#EBEDF0] p-10 flex flex-col-reverse relative"
           >
             <div ref={bottomRef} className="w-full h-1 shrink-0"></div>
 
@@ -448,7 +450,7 @@ const ChatContent = () => {
                   <div key={message._id} className="w-full flex flex-col">
                     {/* Mốc phân cách ngày / giờ giữa các cụm tin nhắn */}
                     {showDivider && (
-                      <div className="my-14 self-center px-11 py-4 rounded-full bg-white/90 border border-[#D5DDE6] text-[#334155] text-[11px] font-semibold leading-none select-none">
+                      <div className="my-14 self-center px-11 py-4 rounded-full bg-white/90 border border-[#D5DDE6] text-[#475569] md:text-[#334155] text-[11px] font-medium md:font-semibold leading-none select-none">
                         {TimeHelper.formatMessageDivider(message.createdAt)}
                       </div>
                     )}
@@ -533,7 +535,7 @@ const ChatContent = () => {
                           )}
 
                           {isRecalled ? (
-                            <Typography.Text className="text-[#64748B]! italic! font-medium! text-[13.5px]! select-none!">
+                            <Typography.Text className="text-[#64748B]! italic! font-normal! md:font-medium! text-[13.5px]! select-none!">
                               Tin nhắn đã được thu hồi
                             </Typography.Text>
                           ) : messageType === 'text' ? (
@@ -541,7 +543,7 @@ const ChatContent = () => {
                               className={
                                 isBigEmoji
                                   ? 'text-[38px]! leading-tight! select-text!'
-                                  : `${usePrimaryBubble ? 'text-white!' : 'text-[#0F172A]!'} text-[14px]! font-medium! leading-[1.45]!`
+                                  : `${usePrimaryBubble ? 'text-white!' : 'text-[#0F172A]!'} text-[14px]! font-normal! md:font-medium! leading-[1.45]!`
                               }
                             >
                               {message.content}
@@ -573,12 +575,12 @@ const ChatContent = () => {
                               </div>
                               <Flex vertical>
                                 <Typography.Text
-                                  className={`text-[13.5px]! font-semibold! leading-snug! ${usePrimaryBubble ? 'text-white!' : 'text-[#0F172A]!'}`}
+                                  className={`text-[13.5px]! font-medium! md:font-semibold! leading-snug! ${usePrimaryBubble ? 'text-white!' : 'text-[#0F172A]!'}`}
                                 >
                                   {message.content}
                                 </Typography.Text>
                                 <Typography.Text
-                                  className={`text-[11.5px]! font-medium! leading-snug! mt-1! ${usePrimaryBubble ? 'text-white/80!' : 'text-[#475569]!'}`}
+                                  className={`text-[11.5px]! font-normal! md:font-medium! leading-snug! mt-1! ${usePrimaryBubble ? 'text-white/80!' : 'text-[#475569]!'}`}
                                 >
                                   {isMe ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
                                 </Typography.Text>
@@ -590,7 +592,7 @@ const ChatContent = () => {
 
                           {!isRecalled && messageType !== 'text' && messageType !== 'call' && message.content && (
                             <Typography.Text
-                              className={`${usePrimaryBubble ? 'text-white!' : 'text-[#0F172A]!'} text-[14px]! font-medium! leading-[1.45]! ${isMedia && !hasReply ? 'px-10! pt-6!' : 'mt-6!'}`}
+                              className={`${usePrimaryBubble ? 'text-white!' : 'text-[#0F172A]!'} text-[14px]! font-normal! md:font-medium! leading-[1.45]! ${isMedia && !hasReply ? 'px-10! pt-6!' : 'mt-6!'}`}
                             >
                               {message.content}
                             </Typography.Text>
@@ -598,7 +600,7 @@ const ChatContent = () => {
 
                           {!isMediaNoText && !isFrameless && (
                             <Typography.Text
-                              className={`text-[10.5px]! font-medium! leading-none! ${usePrimaryBubble ? 'text-white/80!' : 'text-[#64748B]!'} mr-auto! ${isMedia && !hasReply ? 'px-10! pb-6! pt-4!' : 'mt-5!'}`}
+                              className={`text-[10.5px]! font-normal! md:font-medium! leading-none! ${usePrimaryBubble ? 'text-white/80!' : 'text-[#64748B]!'} mr-auto! ${isMedia && !hasReply ? 'px-10! pb-6! pt-4!' : 'mt-5!'}`}
                             >
                               {time}
                             </Typography.Text>
@@ -606,7 +608,7 @@ const ChatContent = () => {
 
                           {isFrameless && (
                             <span
-                              className={`mt-4 px-8 py-3 rounded-full bg-white/90 border border-[#D5DDE6] text-[#334155] text-[10.5px] font-semibold leading-none w-fit select-none ${
+                              className={`mt-4 px-8 py-3 rounded-full bg-white/90 border border-[#D5DDE6] text-[#475569] md:text-[#334155] text-[10.5px] font-medium md:font-semibold leading-none w-fit select-none ${
                                 isMe ? 'ml-auto' : 'mr-auto'
                               }`}
                             >
@@ -689,7 +691,7 @@ const ChatContent = () => {
                           message.status !== 'seen' &&
                           message.status !== 'failed' && (
                             <span
-                              className={`inline-flex items-center gap-4 px-8 py-3 ${statusSpacingClass} ml-auto rounded-full bg-white/90 border border-[#D5DDE6] text-[#334155] text-[10.5px] font-semibold leading-none select-none`}
+                              className={`inline-flex items-center gap-4 px-8 py-3 ${statusSpacingClass} ml-auto rounded-full bg-white/90 border border-[#D5DDE6] text-[#475569] md:text-[#334155] text-[10.5px] font-medium md:font-semibold leading-none select-none`}
                             >
                               {message.status === 'sent' && (
                                 <Check size={11} strokeWidth={2.5} className="text-primary shrink-0" />
@@ -749,7 +751,7 @@ const ChatContent = () => {
                                       />
                                     ))}
                                 </div>
-                                <span className="text-[10.5px] font-semibold text-[#334155] leading-none">
+                                <span className="text-[10.5px] font-medium md:font-semibold text-[#475569] md:text-[#334155] leading-none">
                                   Đã xem
                                 </span>
                               </div>

@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Flex, Typography } from 'antd';
-import { Bell, Camera, ChevronRight, Cloud, KeyRound, UserRound } from 'lucide-react';
-import Avatar from 'react-avatar';
+import { Bell, Camera, ChevronRight, Cloud, KeyRound, LogOut, UserRound } from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
@@ -58,21 +56,23 @@ const ProfilePage: React.FC = () => {
   const menuItems = [
     {
       key: 'info',
-      icon: <UserRound size={18} strokeWidth={1.8} className="text-gray-600" />,
+      icon: <UserRound size={18} strokeWidth={1.5} />,
       label: 'Thông tin cá nhân',
       desc: 'Tên hiển thị, số điện thoại, giới thiệu',
+      badge: null as string | null,
       onClick: () => setProfileModalOpen(true),
     },
     {
       key: 'password',
-      icon: <KeyRound size={18} strokeWidth={1.8} className="text-gray-600" />,
+      icon: <KeyRound size={18} strokeWidth={1.5} />,
       label: 'Đổi mật khẩu',
       desc: 'Cập nhật mật khẩu bảo vệ tài khoản',
+      badge: null as string | null,
       onClick: () => setPasswordModalOpen(true),
     },
     {
       key: 'e2ee',
-      icon: <Cloud size={18} strokeWidth={1.8} className="text-gray-600" />,
+      icon: <Cloud size={18} strokeWidth={1.5} />,
       label: 'Sao lưu tin nhắn',
       desc:
         e2eeStatus === 'needs_restore'
@@ -80,19 +80,21 @@ const ProfilePage: React.FC = () => {
           : hasE2eeBackup
             ? 'Đã bật sao lưu khóa bằng mã PIN'
             : 'Chưa bật — bảo vệ lịch sử chat khi đổi máy',
+      badge: e2eeStatus === 'needs_restore' ? 'Khôi phục' : null,
       onClick: () => setE2eeModalOpen(true),
     },
     {
       key: 'notifications',
-      icon: <Bell size={18} strokeWidth={1.8} className="text-gray-600" />,
+      icon: <Bell size={18} strokeWidth={1.5} />,
       label: 'Thông báo',
       desc: 'Thông báo đẩy, âm thanh và xem trước tin nhắn',
+      badge: null as string | null,
       onClick: () => setNotificationModalOpen(true),
     },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-gray-100 overflow-y-auto">
+    <div className="flex flex-col h-full bg-white overflow-hidden">
       <input
         ref={avatarInputRef}
         type="file"
@@ -101,89 +103,111 @@ const ProfilePage: React.FC = () => {
         onChange={handlePickAvatar}
       />
 
-      {/* Phần đầu hồ sơ trên Mobile */}
-      <div className="bg-white px-16 py-18 flex items-center gap-14 border-b border-gray-200">
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => avatarInputRef.current?.click()}
-            className="w-56 h-56 rounded-full overflow-hidden border border-gray-200 flex items-center justify-center cursor-pointer"
-            title="Đổi ảnh đại diện"
-          >
-            {user?.avatarUrl ? (
-              <img src={user.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
-            ) : (
-              <Avatar
-                name={displayName}
-                size="56"
-                round={true}
-                maxInitials={2}
-                color="var(--color-primary)"
-              />
+      {/* Thanh header màu primary đồng bộ trên Mobile */}
+      <div className="h-56 px-16 bg-primary text-white flex items-center justify-between shrink-0 select-none">
+        <h1 className="text-[16px] font-medium leading-snug m-0">Cá nhân</h1>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-white divide-y divide-[#E5E7EB]">
+        {/* Thẻ hồ sơ người dùng */}
+        <div className="px-16 py-16 flex items-center gap-14">
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => avatarInputRef.current?.click()}
+              className="w-56 h-56 rounded-full overflow-hidden bg-[#E2E8F0] border border-[#CBD5E1] text-[#475569] flex items-center justify-center cursor-pointer"
+              title="Đổi ảnh đại diện"
+            >
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={displayName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 12a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm0 2c-3.17 0-7.5 1.59-7.5 4.75 0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25C19.5 15.59 15.17 14 12 14Z" />
+                </svg>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => avatarInputRef.current?.click()}
+              className="absolute -bottom-2 -right-2 w-22 h-22 rounded-full bg-white border border-[#CBD5E1] text-[#334155] flex items-center justify-center cursor-pointer"
+              title="Đổi ảnh đại diện"
+            >
+              <Camera size={12} strokeWidth={1.65} />
+            </button>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="text-[16px] font-medium text-[#0F172A] truncate leading-snug">
+              {displayName}
+            </div>
+            {user?.username && (
+              <div className="text-[12.5px] font-normal text-[#64748B] truncate leading-snug mt-2">
+                @{user.username}
+              </div>
             )}
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => avatarInputRef.current?.click()}
-            className="absolute -bottom-2 -right-2 w-22 h-22 rounded-full bg-white border border-gray-200 shadow-xs text-gray-600 flex items-center justify-center cursor-pointer"
-            title="Đổi ảnh đại diện"
-          >
-            <Camera size={12} strokeWidth={2} />
-          </button>
+            {user?.bio && (
+              <div className="text-[12.5px] text-[#475569] truncate leading-snug mt-3">
+                {user.bio}
+              </div>
+            )}
+          </div>
         </div>
 
-        <Flex vertical className="min-w-0 flex-1">
-          <Typography.Text className="text-[17px]! font-semibold! text-gray-900! truncate!">
-            {displayName}
-          </Typography.Text>
-          {user?.username && (
-            <Typography.Text className="text-[12.5px]! text-gray-500! truncate!">
-              @{user.username}
-            </Typography.Text>
-          )}
-          {user?.bio && (
-            <Typography.Text className="text-[12.5px]! text-gray-600! truncate! mt-2!">
-              {user.bio}
-            </Typography.Text>
-          )}
-        </Flex>
-      </div>
-
-      {/* Danh sách thao tác tài khoản */}
-      <div className="mt-10 bg-white border-y border-gray-200 divide-y divide-gray-100">
-        {menuItems.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={item.onClick}
-            className="w-full px-16 py-14 flex items-center gap-12 hover:bg-gray-50 active:bg-gray-100 transition-colors cursor-pointer text-left"
-          >
-            <div className="w-24 flex items-center justify-center shrink-0">
-              {item.icon}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-[14.5px] font-normal text-gray-900 leading-snug">
-                {item.label}
+        {/* Danh sách cài đặt tài khoản */}
+        <div className="divide-y divide-[#F1F5F9]">
+          {menuItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={item.onClick}
+              className="w-full px-16 py-13 flex items-center gap-12 hover:bg-[#F8FAFC] active:bg-[#F1F5F9] transition-colors cursor-pointer text-left"
+            >
+              <div className="w-36 h-36 rounded-full bg-[#F1F5F9] text-[#334155] flex items-center justify-center shrink-0">
+                {item.icon}
               </div>
-              <div className="text-[12px] text-gray-500 truncate mt-1">{item.desc}</div>
-            </div>
-            <ChevronRight size={16} className="text-gray-300 shrink-0" />
-          </button>
-        ))}
-      </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14.5px] font-normal text-[#0F172A] leading-snug">
+                  {item.label}
+                </div>
+                <div className="text-[12px] font-normal text-[#64748B] truncate mt-2">
+                  {item.desc}
+                </div>
+              </div>
+              {item.badge && (
+                <span className="px-8 py-3 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-medium leading-none shrink-0">
+                  {item.badge}
+                </span>
+              )}
+              <ChevronRight size={16} strokeWidth={1.55} className="text-[#94A3B8] shrink-0" />
+            </button>
+          ))}
+        </div>
 
-      <div className="mt-auto p-16 mb-safe">
-        <Button
-          danger
-          block
-          size="large"
-          onClick={signout}
-          className="h-42! rounded-lg! shadow-none!"
-        >
-          Đăng xuất
-        </Button>
+        {/* Hàng Đăng xuất sát liền mạch, ngăn cách bằng đường kẻ ngang mảnh */}
+        <div>
+          <button
+            type="button"
+            onClick={signout}
+            className="w-full px-16 py-13 flex items-center gap-12 text-[#DC2626] hover:bg-[#FEF2F2] active:bg-[#FEE2E2]/70 transition-colors cursor-pointer text-left"
+          >
+            <div className="w-36 h-36 rounded-full bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
+              <LogOut size={17.5} strokeWidth={1.55} />
+            </div>
+            <span className="text-[14.5px] font-normal">Đăng xuất</span>
+          </button>
+        </div>
       </div>
 
       <ProfileModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} />

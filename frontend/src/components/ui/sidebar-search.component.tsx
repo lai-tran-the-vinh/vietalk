@@ -165,14 +165,14 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         </div>
         <Flex vertical className="ml-10! flex-1! min-w-0!">
           <Flex justify="space-between" align="center" gap={6} className="w-full!">
-            <Typography.Text className="block! text-[13.5px]! font-semibold! text-[#0F172A]! truncate!">
+            <Typography.Text className="block! text-[13.5px]! font-medium! md:font-semibold! text-[#0F172A]! truncate!">
               {friend?.displayName || 'Trò chuyện'}
             </Typography.Text>
-            <Typography.Text className="text-[#64748B]! text-[11px]! font-medium! shrink-0!">
+            <Typography.Text className="text-[#64748B]! text-[11px]! font-normal! md:font-medium! shrink-0!">
               {TimeHelper.timeAgo(msg.createdAt)}
             </Typography.Text>
           </Flex>
-          <Typography.Text className="text-[#475569]! text-[12.5px]! font-medium! line-clamp-1">
+          <Typography.Text className="text-[#64748B]! md:text-[#475569]! text-[12.5px]! font-normal! md:font-medium! line-clamp-1">
             <HighlightText text={msg.content || ''} highlight={searchQuery} />
           </Typography.Text>
         </Flex>
@@ -200,13 +200,13 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         />
       </div>
       <Flex vertical className="ml-10! flex-1! min-w-0!">
-        <Typography.Text className="block! text-[13.5px]! font-semibold! text-[#0F172A]! truncate!">
+        <Typography.Text className="block! text-[13.5px]! font-medium! md:font-semibold! text-[#0F172A]! truncate!">
           <HighlightText
             text={searchUser.displayName || searchUser.username}
             highlight={searchQuery}
           />
         </Typography.Text>
-        <Typography.Text className="text-[#475569]! text-[12px]! font-medium! truncate!">
+        <Typography.Text className="text-[#64748B]! md:text-[#475569]! text-[12px]! font-normal! md:font-medium! truncate!">
           @<HighlightText text={searchUser.username} highlight={searchQuery} />
         </Typography.Text>
       </Flex>
@@ -233,10 +233,10 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
         />
       </div>
       <Flex vertical className="ml-10! flex-1! min-w-0!">
-        <Typography.Text className="block! text-[13.5px]! font-semibold! text-[#0F172A]! truncate!">
+        <Typography.Text className="block! text-[13.5px]! font-medium! md:font-semibold! text-[#0F172A]! truncate!">
           <HighlightText text={group.group?.name || ''} highlight={searchQuery} />
         </Typography.Text>
-        <Typography.Text className="text-[#475569]! text-[12px]! font-medium!">
+        <Typography.Text className="text-[#64748B]! md:text-[#475569]! text-[12px]! font-normal! md:font-medium!">
           {group.participants.length} thành viên
         </Typography.Text>
       </Flex>
@@ -248,26 +248,25 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
       <FriendRequestModal open={open} onClose={() => setOpen(false)} />
       <CreateGroupModal open={groupModalOpen} onClose={() => setGroupModalOpen(false)} />
 
-      {/* Header bar: khớp chiều cao 64px với ChatContent và ChatInfoPanel */}
-      <Flex vertical className="border-b border-[#E5E7EB] shrink-0">
-        <Flex align="center" gap={6} className="h-64 px-12!">
+      {/* Header bar: Mobile nền primary kiểu Zalo; Desktop nền trắng khớp chiều cao 64px */}
+      <Flex vertical className="md:border-b md:border-[#E5E7EB] shrink-0">
+        <Flex align="center" gap={6} className="h-56 md:h-64 px-12! bg-primary md:bg-white">
           <Input
             placeholder="Tìm kiếm"
             prefix={
               <Search
                 size={15}
-                strokeWidth={1.9}
-                className="text-[#64748B] group-focus-within:text-primary transition-colors"
+                className="stroke-[1.55] md:stroke-[1.9] text-white/85 group-focus-within:text-primary md:text-[#64748B] transition-colors"
               />
             }
-            className="group flex-1! min-w-0! h-36! px-13! rounded-full! bg-[#F4F6F9]! border! border-[#E2E8F0]! hover:bg-[#EEF2F6]! hover:border-[#CBD5E1]! focus-within:bg-white! focus-within:border-primary/60! focus-within:ring-2! focus-within:ring-primary/12! shadow-none! focus-within:shadow-none! transition-all! [&_.ant-input-prefix]:mr-7! [&_.ant-input]:bg-transparent! [&_.ant-input]:text-[13.5px]! [&_.ant-input]:font-medium! [&_.ant-input]:text-[#0F172A]! [&_.ant-input::placeholder]:text-[#94A3B8]! [&_.ant-input::placeholder]:font-normal!"
+            className="group flex-1! min-w-0! h-36! px-13! rounded-full! bg-white/16! border! border-white/18! hover:bg-white/22! focus-within:bg-white! focus-within:border-white! md:bg-[#F4F6F9]! md:border-[#E2E8F0]! md:hover:bg-[#EEF2F6]! md:hover:border-[#CBD5E1]! md:focus-within:bg-white! md:focus-within:border-primary/60! md:focus-within:ring-2! md:focus-within:ring-primary/12! shadow-none! focus-within:shadow-none! transition-all! [&_.ant-input-prefix]:mr-7! [&_.ant-input]:bg-transparent! [&_.ant-input]:text-[13.5px]! [&_.ant-input]:font-normal! md:[&_.ant-input]:font-medium! [&_.ant-input]:text-white! focus-within:[&_.ant-input]:text-[#0F172A]! md:[&_.ant-input]:text-[#0F172A]! [&_.ant-input::placeholder]:text-white/75! focus-within:[&_.ant-input::placeholder]:text-[#94A3B8]! md:[&_.ant-input::placeholder]:text-[#94A3B8]! [&_.ant-input::placeholder]:font-normal! [&_.ant-input-clear-icon]:text-white/75! focus-within:[&_.ant-input-clear-icon]:text-[#94A3B8]! md:[&_.ant-input-clear-icon]:text-[#94A3B8]!"
             allowClear
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {isSearching ? (
             <Typography.Text
-              className="cursor-pointer hover:text-primary! font-semibold! text-[13.5px]! shrink-0 px-4!"
+              className="cursor-pointer text-white! hover:text-white/80! md:text-[#334155]! md:hover:text-primary! font-medium! md:font-semibold! text-[13.5px]! shrink-0 px-4!"
               onClick={() => setSearchQuery('')}
             >
               Đóng
@@ -276,19 +275,19 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
             <Flex gap={2} className="shrink-0">
               <button
                 type="button"
-                className="w-34 h-34 flex items-center justify-center hover:bg-[#F1F5F9] cursor-pointer rounded-lg text-[#334155] hover:text-[#0F172A] transition-colors"
+                className="w-34 h-34 flex items-center justify-center hover:bg-white/15 md:hover:bg-[#F1F5F9] cursor-pointer rounded-lg text-white md:text-[#334155] md:hover:text-[#0F172A] transition-colors"
                 onClick={() => setOpen(true)}
                 title="Thêm bạn"
               >
-                <UserRoundPlus size={19} strokeWidth={1.85} />
+                <UserRoundPlus size={19.5} className="stroke-[1.5] md:stroke-[1.85]" />
               </button>
               <button
                 type="button"
-                className="w-34 h-34 flex items-center justify-center hover:bg-[#F1F5F9] cursor-pointer rounded-lg text-[#334155] hover:text-[#0F172A] transition-colors"
+                className="w-34 h-34 flex items-center justify-center hover:bg-white/15 md:hover:bg-[#F1F5F9] cursor-pointer rounded-lg text-white md:text-[#334155] md:hover:text-[#0F172A] transition-colors"
                 onClick={() => setGroupModalOpen(true)}
                 title="Tạo nhóm"
               >
-                <UsersRoundPlusIcon size={19} strokeWidth={1.85} />
+                <UsersRoundPlusIcon size={19.5} className="stroke-[1.5] md:stroke-[1.85]" />
               </button>
             </Flex>
           )}
@@ -296,7 +295,7 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
 
         {/* Sub-tabs when searching */}
         {isSearching && (
-          <Flex gap={16} className="px-10! pt-2! overflow-x-auto scrollbar-hide">
+          <Flex gap={16} className="px-12! pt-8! bg-white border-b border-[#E5E7EB] md:border-b-0 overflow-x-auto scrollbar-hide">
             {searchTabs.map((tab) => (
               <div
                 key={tab.key}

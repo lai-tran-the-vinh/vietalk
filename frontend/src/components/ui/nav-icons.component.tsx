@@ -1,9 +1,10 @@
 import React, { useId } from 'react';
-import { BookUser, MessageCircleMore, Settings } from 'lucide-react';
+import { BookUser, MessageCircleMore, Settings, UserRound } from 'lucide-react';
 
 interface NavIconProps {
   filled?: boolean;
   size?: number;
+  strokeWidth?: number;
   className?: string;
 }
 
@@ -11,11 +12,16 @@ interface NavIconProps {
  * Bộ icon điều hướng đồng bộ hình học 100% với lucide-react (viewBox 24x24),
  * hỗ trợ 2 trạng thái: Outline khi chưa chọn và Filled (cắt nền bằng SVG mask) khi đang chọn.
  */
-export const ChatNavIcon: React.FC<NavIconProps> = ({ filled = false, size = 24, className }) => {
+export const ChatNavIcon: React.FC<NavIconProps> = ({
+  filled = false,
+  size = 24,
+  strokeWidth = 1.65,
+  className,
+}) => {
   const maskId = useId();
 
   if (!filled) {
-    return <MessageCircleMore size={size} strokeWidth={1.85} className={className} />;
+    return <MessageCircleMore size={size} strokeWidth={strokeWidth} className={className} />;
   }
 
   return (
@@ -31,16 +37,16 @@ export const ChatNavIcon: React.FC<NavIconProps> = ({ filled = false, size = 24,
       <defs>
         <mask id={maskId}>
           <rect width="24" height="24" fill="white" />
-          <circle cx="8" cy="12" r="1.35" fill="black" />
-          <circle cx="12" cy="12" r="1.35" fill="black" />
-          <circle cx="16" cy="12" r="1.35" fill="black" />
+          <circle cx="8" cy="12" r="1.25" fill="black" />
+          <circle cx="12" cy="12" r="1.25" fill="black" />
+          <circle cx="16" cy="12" r="1.25" fill="black" />
         </mask>
       </defs>
       <path
         d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719Z"
         fill="currentColor"
         stroke="currentColor"
-        strokeWidth="1.2"
+        strokeWidth="0.5"
         strokeLinecap="round"
         strokeLinejoin="round"
         mask={`url(#${maskId})`}
@@ -52,12 +58,13 @@ export const ChatNavIcon: React.FC<NavIconProps> = ({ filled = false, size = 24,
 export const ContactsNavIcon: React.FC<NavIconProps> = ({
   filled = false,
   size = 24,
+  strokeWidth = 1.65,
   className,
 }) => {
   const maskId = useId();
 
   if (!filled) {
-    return <BookUser size={size} strokeWidth={1.85} className={className} />;
+    return <BookUser size={size} strokeWidth={strokeWidth} className={className} />;
   }
 
   return (
@@ -74,11 +81,11 @@ export const ContactsNavIcon: React.FC<NavIconProps> = ({
         <mask id={maskId}>
           <rect width="24" height="24" fill="white" />
           {/* Đục nét hình người ở giữa bìa sổ */}
-          <circle cx="12" cy="7.8" r="2.1" fill="black" />
+          <circle cx="12" cy="7.8" r="2" fill="black" />
           <path
             d="M8.7 13.7a3.3 3.3 0 0 1 6.6 0"
             stroke="black"
-            strokeWidth="1.85"
+            strokeWidth="1.65"
             strokeLinecap="round"
             fill="none"
           />
@@ -86,7 +93,7 @@ export const ContactsNavIcon: React.FC<NavIconProps> = ({
           <path
             d="M6.5 18.6H18.4"
             stroke="black"
-            strokeWidth="1.8"
+            strokeWidth="1.6"
             strokeLinecap="round"
           />
         </mask>
@@ -95,7 +102,7 @@ export const ContactsNavIcon: React.FC<NavIconProps> = ({
         d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5A2.5 2.5 0 0 1 4 19.5Z"
         fill="currentColor"
         stroke="currentColor"
-        strokeWidth="0.8"
+        strokeWidth="0.4"
         strokeLinejoin="round"
         mask={`url(#${maskId})`}
       />
@@ -106,12 +113,13 @@ export const ContactsNavIcon: React.FC<NavIconProps> = ({
 export const SettingsNavIcon: React.FC<NavIconProps> = ({
   filled = false,
   size = 24,
+  strokeWidth = 1.65,
   className,
 }) => {
   const maskId = useId();
 
   if (!filled) {
-    return <Settings size={size} strokeWidth={1.85} className={className} />;
+    return <Settings size={size} strokeWidth={strokeWidth} className={className} />;
   }
 
   return (
@@ -137,6 +145,35 @@ export const SettingsNavIcon: React.FC<NavIconProps> = ({
         strokeWidth="1.2"
         strokeLinejoin="round"
         mask={`url(#${maskId})`}
+      />
+    </svg>
+  );
+};
+
+export const ProfileNavIcon: React.FC<NavIconProps> = ({
+  filled = false,
+  size = 24,
+  strokeWidth = 1.65,
+  className,
+}) => {
+  if (!filled) {
+    return <UserRound size={size} strokeWidth={strokeWidth} className={className} />;
+  }
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4.2" fill="currentColor" />
+      <path
+        d="M4.6 19.9C5.15 16.5 8.1 14.2 12 14.2s6.85 2.3 7.4 5.7a.9.9 0 0 1-.89 1.05H5.49a.9.9 0 0 1-.89-1.05Z"
+        fill="currentColor"
       />
     </svg>
   );

@@ -1,7 +1,6 @@
-import { Flex, Typography, Popover } from 'antd';
+import { Flex, Popover } from 'antd';
 import { Outlet, useLocation, useNavigate, useMatch } from 'react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Avatar from 'react-avatar';
 import {
   Bell,
   ChevronRight,
@@ -24,7 +23,12 @@ import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
 import NotificationToastStack from '@/components/ui/notification-toast.component';
 import NotificationSettingsModal from '@/components/ui/notification-settings-modal.component';
-import { ChatNavIcon, ContactsNavIcon, SettingsNavIcon } from '@/components/ui/nav-icons.component';
+import {
+  ChatNavIcon,
+  ContactsNavIcon,
+  ProfileNavIcon,
+  SettingsNavIcon,
+} from '@/components/ui/nav-icons.component';
 import type { ConversationInterface } from '@/interfaces/conversation.interface';
 
 const AppLayout: React.FC = () => {
@@ -327,7 +331,7 @@ const AppLayout: React.FC = () => {
       key: 'chat',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          <ChatNavIcon filled={isChat} size={22} />
+          <ChatNavIcon filled={isChat} size={22} strokeWidth={1.45} />
           {totalUnreadMessages > 0 && (
             <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
@@ -343,7 +347,7 @@ const AppLayout: React.FC = () => {
       key: 'friends',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          <ContactsNavIcon filled={isFriends} size={22} />
+          <ContactsNavIcon filled={isFriends} size={22} strokeWidth={1.45} />
           {totalFriendRequests > 0 && (
             <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
@@ -357,15 +361,7 @@ const AppLayout: React.FC = () => {
     },
     {
       key: 'profile',
-      icon: (
-        <Avatar
-          size="24"
-          round={true}
-          src={user?.avatarUrl}
-          name={user?.displayName}
-          maxInitials={2}
-        />
-      ),
+      icon: <ProfileNavIcon filled={isProfile} size={22} strokeWidth={1.45} />,
       label: 'Cá nhân',
       active: isProfile,
       path: '/profile',
@@ -623,27 +619,27 @@ const AppLayout: React.FC = () => {
       />
       <NotificationToastStack />
 
-      {/* Bottom Navigation cho Mobile */}
+      {/* Bottom Navigation cho Mobile kiểu Zalo: chỉ hiện tên tab khi đang chọn */}
       {!selectedConversation && (
-        <div className="flex md:hidden bg-white border-t border-gray-200 pb-safe shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-          <Flex className="w-full h-65" justify="space-around" align="center">
+        <div className="flex md:hidden bg-white border-t border-[#E5E7EB] pb-safe">
+          <Flex className="w-full h-56" justify="space-around" align="center">
             {navItems.map((item) => (
-              <div
+              <button
                 key={item.key}
-                className={`flex flex-col items-center justify-center gap-1 w-full h-full cursor-pointer transition-colors ${
-                  item.active ? 'text-primary' : 'text-gray-400'
+                type="button"
+                aria-label={item.label}
+                className={`flex flex-col items-center justify-center gap-3 w-full h-full cursor-pointer transition-colors ${
+                  item.active ? 'text-primary' : 'text-[#64748B]'
                 }`}
                 onClick={() => navigate(item.path)}
               >
-                <div className="text-xl flex items-center justify-center h-28">{item.icon}</div>
-                <Typography.Text
-                  className={`text-[11px] transition-colors ${
-                    item.active ? 'text-primary!' : 'text-gray-400!'
-                  }`}
-                >
-                  {item.label}
-                </Typography.Text>
-              </div>
+                <div className="flex items-center justify-center">{item.icon}</div>
+                {item.active && (
+                  <span className="text-[11px] font-medium leading-none text-primary">
+                    {item.label}
+                  </span>
+                )}
+              </button>
             ))}
           </Flex>
         </div>

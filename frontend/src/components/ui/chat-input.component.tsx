@@ -535,7 +535,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                   : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
               }`}
             >
-              <Sticker size={19.5} strokeWidth={1.85} />
+              <Sticker size={19.5} className="stroke-[1.55] md:stroke-[1.85]" />
             </button>
           </Tooltip>
           <Tooltip title="Gửi hình ảnh">
@@ -544,7 +544,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={() => imageInputRef.current?.click()}
               className="w-36 h-36 flex items-center justify-center text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
             >
-              <ImageIcon size={19.5} strokeWidth={1.85} />
+              <ImageIcon size={19.5} className="stroke-[1.55] md:stroke-[1.85]" />
             </button>
           </Tooltip>
           <Tooltip title="Gửi video">
@@ -553,7 +553,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={() => videoInputRef.current?.click()}
               className="w-36 h-36 flex items-center justify-center text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
             >
-              <Video size={19.5} strokeWidth={1.85} />
+              <Video size={19.5} className="stroke-[1.55] md:stroke-[1.85]" />
             </button>
           </Tooltip>
           <Tooltip title="Đính kèm tập tin">
@@ -562,7 +562,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               onClick={() => fileInputRef.current?.click()}
               className="w-36 h-36 flex items-center justify-center text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
             >
-              <Paperclip size={19.5} strokeWidth={1.85} />
+              <Paperclip size={19.5} className="stroke-[1.55] md:stroke-[1.85]" />
             </button>
           </Tooltip>
           <Tooltip title="Tin nhắn thoại">
@@ -574,7 +574,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
               }}
               className="w-36 h-36 flex items-center justify-center text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-lg cursor-pointer transition-colors"
             >
-              <Mic size={19.5} strokeWidth={1.85} />
+              <Mic size={19.5} className="stroke-[1.55] md:stroke-[1.85]" />
             </button>
           </Tooltip>
         </Flex>
@@ -667,7 +667,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                   ? selectedConversation.group?.name || 'nhóm'
                   : friend?.displayName || 'Người dùng'
               }`}
-              className="border-none! focus:ring-0! placeholder:text-[#64748B]! px-12! bg-transparent! text-[14px]! font-medium! text-[#0F172A]! flex-1! h-46! flex! items-center!"
+              className="border-none! focus:ring-0! placeholder:text-[#64748B]! px-12! bg-transparent! text-[14px]! font-normal! md:font-medium! text-[#0F172A]! flex-1! h-46! flex! items-center!"
               onPressEnter={(e) => {
                 if (!e.shiftKey) {
                   e.preventDefault();
@@ -685,7 +685,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                     : 'text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
                 }`}
               >
-                <Smile size={20} strokeWidth={1.85} />
+                <Smile size={20} className="stroke-[1.55] md:stroke-[1.85]" />
               </button>
             </Tooltip>
             <Tooltip title="Gửi tin nhắn">
@@ -699,7 +699,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                     : 'text-[#94A3B8] cursor-not-allowed'
                 }`}
               >
-                <SendHorizontal size={19.5} strokeWidth={1.9} />
+                <SendHorizontal size={19.5} className="stroke-[1.6] md:stroke-[1.9]" />
               </button>
             </Tooltip>
           </Flex>
