@@ -125,7 +125,8 @@ const ProfilePage: React.FC = () => {
       </div>
 
       {/* Tiêu đề Cá nhân nằm trong nội dung trang */}
-      <div className="px-16 py-12 border-b border-[#E5E7EB] bg-white shrink-0 select-none">
+      <div className="px-16 py-12 border-b border-[#E5E7EB] bg-white shrink-0 select-none flex items-center gap-8">
+        <UserRound size={18} strokeWidth={1.65} className="text-[#374151] shrink-0" />
         <h1 className="text-[16px] font-[520] text-[#18202A] leading-snug m-0">Cá nhân</h1>
       </div>
 

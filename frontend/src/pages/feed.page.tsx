@@ -163,13 +163,13 @@ const FeedPage: React.FC = () => {
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col">
           {/* Tiêu đề Bảng tin + Bộ lọc gọn trên Mobile nằm liền mạch trong luồng cuộn */}
           <div className="flex md:hidden flex-col border-b border-[#E5E7EB] shrink-0">
-            <div className="px-14 pt-12 pb-6 flex items-center gap-8">
+            <div className="px-14 py-12 border-b border-[#E5E7EB] flex items-center gap-8">
               {renderFilterIcon(activeFilterMeta.key, 'text-[#374151] shrink-0')}
               <h1 className="text-[16px] font-[520] text-[#18202A] leading-snug m-0 truncate">
                 {activeFilterMeta.headerTitle}
               </h1>
             </div>
-            <div className="flex items-center gap-6 px-14 pb-10 overflow-x-auto scrollbar-hide">
+            <div className="flex items-center gap-6 px-14 py-10 overflow-x-auto scrollbar-hide">
               {FEED_FILTERS.map((item) => {
                 const active = filter === item.key;
                 return (
