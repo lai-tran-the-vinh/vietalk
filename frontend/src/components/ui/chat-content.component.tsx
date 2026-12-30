@@ -504,12 +504,12 @@ const ChatContent = () => {
                               isFrameless
                                 ? 'bg-transparent! border-none!'
                                 : isRecalled
-                                  ? 'bg-white/90! border! border-[#DCE2E8]!'
+                                  ? 'bg-white/90! border! border-[#D8DEE6]!'
                                   : usePrimaryBubble
                                     ? 'bg-primary! border! border-primary!'
                                     : `bg-white! ${
                                         !isMediaNoText
-                                          ? 'border! border-[#E2E8F0]!'
+                                          ? 'border! border-[#D8DEE6]!'
                                           : 'border! border-[#CBD5E1]!'
                                       }`
                             } relative! rounded-lg! overflow-hidden! ${isFrameless ? 'p-2!' : isMedia && !hasReply ? 'p-0!' : isFileBubble ? 'px-12! pt-10! pb-8!' : 'px-12! py-9!'}`}
@@ -590,20 +590,48 @@ const ChatContent = () => {
                             <MediaMessage message={message} isMe={isMe} />
                           )}
 
-                          {!isRecalled && messageType !== 'text' && messageType !== 'call' && message.content && (
-                            <Typography.Text
-                              className={`${usePrimaryBubble ? 'text-white!' : 'text-[#18202A]!'} text-[14px]! font-normal! leading-[1.45]! ${isMedia && !hasReply ? 'px-10! pt-6!' : 'mt-6!'}`}
+                          {!isRecalled && isMedia && !isMediaNoText ? (
+                            <div
+                              className={`flex flex-col ${
+                                isMedia && !hasReply
+                                  ? `px-10 py-7 ${!usePrimaryBubble ? 'border-t border-[#E5E7EB]' : ''}`
+                                  : `mt-6 ${!usePrimaryBubble ? 'pt-6 border-t border-[#E5E7EB]' : ''}`
+                              }`}
                             >
-                              {message.content}
-                            </Typography.Text>
-                          )}
+                              {message.content && (
+                                <Typography.Text
+                                  className={`${usePrimaryBubble ? 'text-white!' : 'text-[#18202A]!'} text-[14px]! font-normal! leading-[1.45]!`}
+                                >
+                                  {message.content}
+                                </Typography.Text>
+                              )}
+                              <Typography.Text
+                                className={`text-[10.5px]! font-normal! leading-none! ${usePrimaryBubble ? 'text-white/90!' : 'text-[#4B5563]!'} mr-auto! ${message.content ? 'mt-4!' : ''}`}
+                              >
+                                {time}
+                              </Typography.Text>
+                            </div>
+                          ) : (
+                            <>
+                              {!isRecalled &&
+                                messageType !== 'text' &&
+                                messageType !== 'call' &&
+                                message.content && (
+                                  <Typography.Text
+                                    className={`${usePrimaryBubble ? 'text-white!' : 'text-[#18202A]!'} text-[14px]! font-normal! leading-[1.45]! mt-6!`}
+                                  >
+                                    {message.content}
+                                  </Typography.Text>
+                                )}
 
-                          {!isMediaNoText && !isFrameless && (
-                            <Typography.Text
-                              className={`text-[10.5px]! font-normal! leading-none! ${usePrimaryBubble ? 'text-white/90!' : 'text-[#4B5563]!'} mr-auto! ${isMedia && !hasReply ? 'px-10! pb-6! pt-4!' : 'mt-5!'}`}
-                            >
-                              {time}
-                            </Typography.Text>
+                              {!isMediaNoText && !isFrameless && (
+                                <Typography.Text
+                                  className={`text-[10.5px]! font-normal! leading-none! ${usePrimaryBubble ? 'text-white/90!' : 'text-[#4B5563]!'} mr-auto! mt-5!`}
+                                >
+                                  {time}
+                                </Typography.Text>
+                              )}
+                            </>
                           )}
 
                           {isFrameless && (
