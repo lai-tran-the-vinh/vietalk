@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { BookUser, MessageCircleMore, Settings, UserRound } from 'lucide-react';
+import { BookUser, MessageCircleMore, Search, Settings, UserRound } from 'lucide-react';
 
 interface NavIconProps {
   filled?: boolean;
@@ -145,6 +145,46 @@ export const SettingsNavIcon: React.FC<NavIconProps> = ({
         strokeWidth="1.2"
         strokeLinejoin="round"
         mask={`url(#${maskId})`}
+      />
+    </svg>
+  );
+};
+
+export const SearchNavIcon: React.FC<NavIconProps> = ({
+  filled = false,
+  size = 24,
+  strokeWidth = 1.65,
+  className,
+}) => {
+  const maskId = useId();
+
+  if (!filled) {
+    return <Search size={size} strokeWidth={strokeWidth} className={className} />;
+  }
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect width="24" height="24" fill="white" />
+          <circle cx="11" cy="11" r="4.2" fill="black" />
+        </mask>
+      </defs>
+      <circle cx="11" cy="11" r="8.2" fill="currentColor" mask={`url(#${maskId})`} />
+      <path
+        d="m21 21-4.35-4.35"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );

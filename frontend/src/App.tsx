@@ -5,6 +5,7 @@ import SignIn from './pages/sign-in.page';
 import SignUp from './pages/sign-up.page';
 import ForgotPassword from './pages/forgot-password.page';
 import Profile from './pages/profile.page';
+import SearchPage from './pages/search.page';
 import AppLayout from './layouts/app.layout';
 import { ConfigProvider, message } from 'antd';
 import { ConfigProvider as AvatarConfigProvider } from 'react-avatar';
@@ -74,6 +75,7 @@ const App: React.FC = () => {
               <Route index element={<Navigate to="/chat" replace />} />
               <Route path="chat" element={<Chat />} />
               <Route path="friends" element={<Friend />} />
+              <Route path="search" element={<SearchPage />} />
               <Route path="profile" element={<Profile />} />
             </Route>
           </Route>

@@ -27,6 +27,7 @@ import {
   ChatNavIcon,
   ContactsNavIcon,
   ProfileNavIcon,
+  SearchNavIcon,
   SettingsNavIcon,
 } from '@/components/ui/nav-icons.component';
 import type { ConversationInterface } from '@/interfaces/conversation.interface';
@@ -36,6 +37,7 @@ const AppLayout: React.FC = () => {
   const location = useLocation();
   const isChat = useMatch('/chat') !== null;
   const isFriends = useMatch('/friends') !== null;
+  const isSearch = useMatch('/search') !== null;
   const isProfile = useMatch('/profile') !== null;
   const [settingOpen, setSettingOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -358,6 +360,13 @@ const AppLayout: React.FC = () => {
       label: 'Bạn bè',
       active: isFriends,
       path: '/friends',
+    },
+    {
+      key: 'search',
+      icon: <SearchNavIcon filled={isSearch} size={22} strokeWidth={1.6} />,
+      label: 'Tìm kiếm',
+      active: isSearch,
+      path: '/search',
     },
     {
       key: 'profile',
