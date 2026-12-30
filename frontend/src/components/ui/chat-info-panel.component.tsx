@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Flex, Image, Modal, Typography } from 'antd';
+import { Flex, Image, Typography } from 'antd';
 import {
   ArrowLeft,
   Bell,
@@ -34,6 +34,7 @@ import {
 } from '@/helpers/media.utils';
 import CreateGroupModal from './create-group-modal.component';
 import { CustomVideoPlayer } from './media-message.component';
+import ConfirmModal from './confirm-modal.component';
 
 type ArchiveTab = 'media' | 'files';
 
@@ -77,12 +78,14 @@ const ChatInfoPanel = () => {
   const [membersExpanded, setMembersExpanded] = useState(false);
   const [commonGroupsExpanded, setCommonGroupsExpanded] = useState(false);
   const [activeVideo, setActiveVideo] = useState<{ src: string; fileName?: string } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<'remove-friend' | 'delete-conv' | null>(null);
 
   // Reset view khi đổi cuộc trò chuyện
   useEffect(() => {
     setArchiveTab(null);
     setMembersExpanded(false);
     setCommonGroupsExpanded(false);
+    setConfirmAction(null);
   }, [selectedConversation?._id]);
 
   // Lấy toàn bộ tin nhắn local của hội thoại để gom Ảnh/Video & File
@@ -178,32 +181,11 @@ const ChatInfoPanel = () => {
 
   const confirmRemoveFriend = () => {
     if (!friend?._id) return;
-    Modal.confirm({
-      title: 'Xóa bạn bè?',
-      content: `Bạn có chắc chắn muốn xóa kết bạn với ${displayName}? Đoạn tin nhắn giữa hai người vẫn sẽ được giữ nguyên.`,
-      okText: 'Xóa bạn',
-      okButtonProps: { danger: true },
-      cancelText: 'Hủy',
-      centered: true,
-      onOk: async () => {
-        await removeFriend(friend._id);
-      },
-    });
+    setConfirmAction('remove-friend');
   };
 
   const confirmDeleteConversation = () => {
-    Modal.confirm({
-      title: 'Xóa cuộc trò chuyện?',
-      content: 'Toàn bộ lịch sử trò chuyện trên thiết bị này sẽ bị xóa và không thể khôi phục.',
-      okText: 'Xóa',
-      okButtonProps: { danger: true },
-      cancelText: 'Hủy',
-      centered: true,
-      onOk: async () => {
-        await handleDeleteConversation(selectedConversation._id);
-        setInfoOpen(false);
-      },
-    });
+    setConfirmAction('delete-conv');
   };
 
   const renderMediaTile = (item: MessageInterface) => {
@@ -740,6 +722,27 @@ const ChatInfoPanel = () => {
           onClose={() => setActiveVideo(null)}
         />
       )}
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={confirmAction === 'remove-friend' ? 'Xóa bạn bè' : 'Xóa cuộc trò chuyện'}
+        description={
+          confirmAction === 'remove-friend'
+            ? `Bạn có chắc chắn muốn xóa kết bạn với ${displayName}? Đoạn tin nhắn giữa hai người vẫn sẽ được giữ nguyên.`
+            : 'Toàn bộ lịch sử trò chuyện trên thiết bị này sẽ bị xóa và không thể khôi phục.'
+        }
+        confirmText={confirmAction === 'remove-friend' ? 'Xóa bạn' : 'Xóa'}
+        danger
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={async () => {
+          if (confirmAction === 'remove-friend' && friend?._id) {
+            await removeFriend(friend._id);
+          } else if (confirmAction === 'delete-conv') {
+            await handleDeleteConversation(selectedConversation._id);
+            setInfoOpen(false);
+          }
+        }}
+      />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Form, Input, Modal } from 'antd';
-import { ArrowLeft, Camera, Check, Copy, Pencil, X } from 'lucide-react';
+import { Button, Dropdown, Form, Input, Modal, Tooltip } from 'antd';
+import { ArrowLeft, Camera, Check, Copy, Pencil, Trash2, X } from 'lucide-react';
 import Avatar from 'react-avatar';
 import { toast } from 'sonner';
 import useAuthenticationStore from '@/stores/authentication.store';
@@ -9,6 +9,8 @@ import type {
   UpdateProfilePayload,
 } from '@/interfaces/authentication.interface';
 import AvatarCropModal from './avatar-crop-modal.component';
+import CoverCropModal from './cover-crop-modal.component';
+import ConfirmModal from './confirm-modal.component';
 
 const DEFAULT_COVER_URL = '/default-cover.jpg';
 
@@ -28,49 +30,6 @@ const modalStyles = {
   },
 };
 
-/**
- * Căn giữa và nén ảnh bìa theo tỉ lệ ngang (1200x456) trước khi tải lên Cloudinary
- */
-const prepareCoverFile = (file: File): Promise<File> =>
-  new Promise((resolve) => {
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      const targetW = 1200;
-      const targetH = 456;
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return resolve(file);
-
-      const scale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight);
-      const drawW = img.naturalWidth * scale;
-      const drawH = img.naturalHeight * scale;
-      const dx = (targetW - drawW) / 2;
-      const dy = (targetH - drawH) / 2;
-
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, dx, dy, drawW, drawH);
-
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) return resolve(file);
-          resolve(new File([blob], `cover_${Date.now()}.webp`, { type: 'image/webp' }));
-        },
-        'image/webp',
-        0.88,
-      );
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(file);
-    };
-    img.src = objectUrl;
-  });
-
 interface ProfileModalProps {
   open: boolean;
   onClose: () => void;
@@ -81,7 +40,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
   const loading = useAuthenticationStore((s) => s.loading);
   const updateProfile = useAuthenticationStore((s) => s.updateProfile);
   const updateAvatar = useAuthenticationStore((s) => s.updateAvatar);
+  const deleteAvatar = useAuthenticationStore((s) => s.deleteAvatar);
   const updateCover = useAuthenticationStore((s) => s.updateCover);
+  const deleteCover = useAuthenticationStore((s) => s.deleteCover);
 
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -91,6 +52,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const [rawAvatarFile, setRawAvatarFile] = useState<File | null>(null);
   const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [rawCoverFile, setRawCoverFile] = useState<File | null>(null);
+  const [coverCropModalOpen, setCoverCropModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<'avatar' | 'cover' | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -127,12 +91,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
     setCropModalOpen(true);
   };
 
-  const handlePickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePickCover = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const processed = await prepareCoverFile(file);
-    await updateCover(processed);
+    setRawCoverFile(file);
+    setCoverCropModalOpen(true);
   };
 
   const handleCropConfirmed = async (croppedFile: File, previewUrl: string) => {
@@ -140,6 +104,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
     setCropModalOpen(false);
     setRawAvatarFile(null);
     await updateAvatar(croppedFile);
+  };
+
+  const handleCoverCropConfirmed = async (croppedFile: File, previewUrl: string) => {
+    URL.revokeObjectURL(previewUrl);
+    setCoverCropModalOpen(false);
+    setRawCoverFile(null);
+    await updateCover(croppedFile);
+  };
+
+  const confirmDeleteAvatar = () => {
+    setDeleteTarget('avatar');
+  };
+
+  const confirmDeleteCover = () => {
+    setDeleteTarget('cover');
   };
 
   const handleCopy = async (field: string, value: string, label: string) => {
@@ -217,66 +196,121 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
 
         {mode === 'view' ? (
           <div>
-            {/* Ảnh bìa thật tràn viền + nút đổi ảnh bìa gọn góc phải dưới */}
+            {/* Ảnh bìa tràn viền + nút đổi/xóa ảnh bìa gọn góc phải dưới */}
             <div className="h-152 relative bg-[#E5E7EB] overflow-hidden group/cover">
               <img
                 src={coverSrc}
                 alt="Ảnh bìa"
                 className="w-full h-full object-cover select-none"
               />
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => coverInputRef.current?.click()}
-                className="absolute right-10 bottom-10 h-28 px-10 rounded-md bg-black/45 hover:bg-black/65 text-white text-[12px] inline-flex items-center gap-5 cursor-pointer transition-all opacity-0 group-hover/cover:opacity-100 focus:opacity-100 backdrop-blur-[2px]"
-                title="Đổi ảnh bìa"
-              >
-                <Camera size={13} strokeWidth={1.9} />
-                <span>Đổi ảnh bìa</span>
-              </button>
+              <div className="absolute right-10 bottom-10 flex items-center gap-6 opacity-100 md:opacity-0 md:group-hover/cover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => coverInputRef.current?.click()}
+                  className="h-28 px-10 rounded-md bg-black/50 hover:bg-black/70 text-white text-[12px] font-medium inline-flex items-center gap-5 cursor-pointer transition-colors backdrop-blur-[2px]"
+                  title="Đổi ảnh bìa"
+                >
+                  <Camera size={13} strokeWidth={1.9} />
+                  <span>Đổi ảnh bìa</span>
+                </button>
+                {user?.coverUrl && (
+                  <Tooltip title="Xóa ảnh bìa">
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={confirmDeleteCover}
+                      aria-label="Xóa ảnh bìa"
+                      className="w-28 h-28 rounded-md bg-black/50 hover:bg-[#DC2626] text-white inline-flex items-center justify-center cursor-pointer transition-colors backdrop-blur-[2px]"
+                    >
+                      <Trash2 size={13.5} strokeWidth={1.9} />
+                    </button>
+                  </Tooltip>
+                )}
+              </div>
             </div>
 
             {/* Avatar + Tên hiển thị gọn chuẩn Zalo PC */}
             <div className="px-18 pb-16 bg-white">
               <div className="flex items-end gap-14">
-                <div className="relative -mt-36 shrink-0">
-                  <div
-                    onClick={() => !loading && avatarInputRef.current?.click()}
-                    className="w-76 h-76 rounded-full border-[2.5px] border-white bg-white shadow-[0_2px_8px_rgba(0,0,0,0.12)] overflow-hidden cursor-pointer group relative"
-                    title="Đổi ảnh đại diện"
-                  >
-                    {user?.avatarUrl ? (
-                      <img
-                        src={user.avatarUrl}
-                        alt={displayName}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Avatar
-                        name={displayName}
-                        size="72"
-                        round={true}
-                        maxInitials={2}
-                        color="var(--color-primary)"
-                      />
-                    )}
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                      <Camera
-                        size={18}
-                        className="text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                      />
+                {(() => {
+                  const avatarContent = (
+                    <div className="relative -mt-36 shrink-0">
+                      <div
+                        onClick={
+                          user?.avatarUrl
+                            ? undefined
+                            : () => !loading && avatarInputRef.current?.click()
+                        }
+                        className="w-76 h-76 rounded-full border-[2.5px] border-white bg-white overflow-hidden cursor-pointer group relative"
+                        title={user?.avatarUrl ? 'Tùy chọn ảnh đại diện' : 'Đổi ảnh đại diện'}
+                      >
+                        {user?.avatarUrl ? (
+                          <img
+                            src={user.avatarUrl}
+                            alt={displayName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Avatar
+                            name={displayName}
+                            size="72"
+                            round={true}
+                            maxInitials={2}
+                            color="var(--color-primary)"
+                          />
+                        )}
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                          <Camera
+                            size={18}
+                            className="text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={
+                          user?.avatarUrl
+                            ? undefined
+                            : () => avatarInputRef.current?.click()
+                        }
+                        className="absolute bottom-0 right-0 w-26 h-26 rounded-full bg-white border border-[#D8DEE6] text-[#374151] hover:bg-gray-50 flex items-center justify-center cursor-pointer transition-colors"
+                        title={user?.avatarUrl ? 'Tùy chọn ảnh đại diện' : 'Đổi ảnh đại diện'}
+                      >
+                        <Camera size={13} strokeWidth={1.9} />
+                      </button>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => avatarInputRef.current?.click()}
-                    className="absolute bottom-0 right-0 w-26 h-26 rounded-full bg-white border border-gray-200 shadow-xs text-gray-700 hover:bg-gray-50 flex items-center justify-center cursor-pointer transition-colors"
-                    title="Đổi ảnh đại diện"
-                  >
-                    <Camera size={13} strokeWidth={1.9} />
-                  </button>
-                </div>
+                  );
+
+                  if (!user?.avatarUrl) return avatarContent;
+
+                  return (
+                    <Dropdown
+                      trigger={['click']}
+                      disabled={loading}
+                      menu={{
+                        items: [
+                          {
+                            key: 'change',
+                            icon: <Camera size={14} strokeWidth={1.75} />,
+                            label: 'Đổi ảnh đại diện',
+                            onClick: () => avatarInputRef.current?.click(),
+                          },
+                          {
+                            key: 'delete',
+                            icon: <Trash2 size={14} strokeWidth={1.75} />,
+                            label: 'Xóa ảnh đại diện',
+                            danger: true,
+                            onClick: confirmDeleteAvatar,
+                          },
+                        ],
+                      }}
+                    >
+                      {avatarContent}
+                    </Dropdown>
+                  );
+                })()}
 
                 <div className="pb-6 min-w-0 flex-1 flex items-center gap-6">
                   <h3 className="m-0 text-[16.5px] font-[520] text-[#18202A] truncate leading-snug">
@@ -471,6 +505,36 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
           setRawAvatarFile(null);
         }}
         onConfirm={handleCropConfirmed}
+      />
+
+      <CoverCropModal
+        open={coverCropModalOpen}
+        imageFile={rawCoverFile}
+        onCancel={() => {
+          setCoverCropModalOpen(false);
+          setRawCoverFile(null);
+        }}
+        onConfirm={handleCoverCropConfirmed}
+      />
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        title={deleteTarget === 'avatar' ? 'Xóa ảnh đại diện' : 'Xóa ảnh bìa'}
+        description={
+          deleteTarget === 'avatar'
+            ? 'Ảnh đại diện hiện tại sẽ bị gỡ bỏ và quay về biểu tượng mặc định.'
+            : 'Ảnh bìa hiện tại sẽ bị gỡ bỏ và quay về ảnh bìa mặc định.'
+        }
+        confirmText={deleteTarget === 'avatar' ? 'Xóa ảnh' : 'Xóa ảnh bìa'}
+        danger
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (deleteTarget === 'avatar') {
+            await deleteAvatar();
+          } else if (deleteTarget === 'cover') {
+            await deleteCover();
+          }
+        }}
       />
     </>
   );

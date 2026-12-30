@@ -1,11 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Bell, Camera, ChevronRight, Cloud, KeyRound, LogOut, Search, UserRound } from 'lucide-react';
+import { Dropdown } from 'antd';
+import {
+  Bell,
+  Camera,
+  ChevronRight,
+  Cloud,
+  KeyRound,
+  LogOut,
+  Search,
+  Trash2,
+  UserRound,
+} from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
 import NotificationSettingsModal from '@/components/ui/notification-settings-modal.component';
 import AvatarCropModal from '@/components/ui/avatar-crop-modal.component';
+import ConfirmModal from '@/components/ui/confirm-modal.component';
 
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
@@ -13,6 +25,7 @@ const ProfilePage: React.FC = () => {
   const loading = useAuthenticationStore((store) => store.loading);
   const signout = useAuthenticationStore((store) => store.signout);
   const updateAvatar = useAuthenticationStore((store) => store.updateAvatar);
+  const deleteAvatar = useAuthenticationStore((store) => store.deleteAvatar);
   const e2eeStatus = useAuthenticationStore((store) => store.e2eeStatus);
   const hasE2eeBackup = useAuthenticationStore((store) => store.hasE2eeBackup);
 
@@ -22,6 +35,7 @@ const ProfilePage: React.FC = () => {
   const [notificationModalOpen, setNotificationModalOpen] = useState(false);
   const [rawAvatarFile, setRawAvatarFile] = useState<File | null>(null);
   const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [deleteAvatarConfirmOpen, setDeleteAvatarConfirmOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   // Trang /profile chỉ dành cho giao diện Mobile; trên PC dùng Dropdown + Modal từ Sidebar
@@ -49,6 +63,10 @@ const ProfilePage: React.FC = () => {
     setCropModalOpen(false);
     setRawAvatarFile(null);
     await updateAvatar(croppedFile);
+  };
+
+  const confirmDeleteAvatar = () => {
+    setDeleteAvatarConfirmOpen(true);
   };
 
   const displayName = user?.displayName || user?.username || 'Người dùng';
@@ -133,42 +151,74 @@ const ProfilePage: React.FC = () => {
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-[#E5E7EB]">
         {/* Thẻ hồ sơ người dùng */}
         <div className="px-16 py-16 flex items-center gap-14">
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => avatarInputRef.current?.click()}
-              className="w-56 h-56 rounded-full overflow-hidden bg-[#E2E8F0] border border-[#CBD5E1] text-[#475569] flex items-center justify-center cursor-pointer"
-              title="Đổi ảnh đại diện"
-            >
-              {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={displayName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
+          {(() => {
+            const avatarTrigger = (
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={user?.avatarUrl ? undefined : () => avatarInputRef.current?.click()}
+                  className="w-56 h-56 rounded-full overflow-hidden bg-[#E2E8F0] border border-[#CBD5E1] text-[#475569] flex items-center justify-center cursor-pointer"
+                  title={user?.avatarUrl ? 'Tùy chọn ảnh đại diện' : 'Đổi ảnh đại diện'}
                 >
-                  <path d="M12 12a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm0 2c-3.17 0-7.5 1.59-7.5 4.75 0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25C19.5 15.59 15.17 14 12 14Z" />
-                </svg>
-              )}
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => avatarInputRef.current?.click()}
-              className="absolute -bottom-2 -right-2 w-22 h-22 rounded-full bg-white border border-[#CBD5E1] text-[#334155] flex items-center justify-center cursor-pointer"
-              title="Đổi ảnh đại diện"
-            >
-              <Camera size={12} strokeWidth={1.65} />
-            </button>
-          </div>
+                  {user?.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <svg
+                      width="32"
+                      height="32"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 12a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm0 2c-3.17 0-7.5 1.59-7.5 4.75 0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25C19.5 15.59 15.17 14 12 14Z" />
+                    </svg>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={user?.avatarUrl ? undefined : () => avatarInputRef.current?.click()}
+                  className="absolute -bottom-2 -right-2 w-22 h-22 rounded-full bg-white border border-[#CBD5E1] text-[#334155] flex items-center justify-center cursor-pointer"
+                  title={user?.avatarUrl ? 'Tùy chọn ảnh đại diện' : 'Đổi ảnh đại diện'}
+                >
+                  <Camera size={12} strokeWidth={1.65} />
+                </button>
+              </div>
+            );
+
+            if (!user?.avatarUrl) return avatarTrigger;
+
+            return (
+              <Dropdown
+                trigger={['click']}
+                disabled={loading}
+                menu={{
+                  items: [
+                    {
+                      key: 'change',
+                      icon: <Camera size={14} strokeWidth={1.75} />,
+                      label: 'Đổi ảnh đại diện',
+                      onClick: () => avatarInputRef.current?.click(),
+                    },
+                    {
+                      key: 'delete',
+                      icon: <Trash2 size={14} strokeWidth={1.75} />,
+                      label: 'Xóa ảnh đại diện',
+                      danger: true,
+                      onClick: confirmDeleteAvatar,
+                    },
+                  ],
+                }}
+              >
+                {avatarTrigger}
+              </Dropdown>
+            );
+          })()}
 
           <div className="min-w-0 flex-1">
             <div className="text-[16px] font-[520] text-[#18202A] truncate leading-snug">
@@ -254,6 +304,17 @@ const ProfilePage: React.FC = () => {
           setRawAvatarFile(null);
         }}
         onConfirm={handleCropConfirmed}
+      />
+      <ConfirmModal
+        open={deleteAvatarConfirmOpen}
+        title="Xóa ảnh đại diện"
+        description="Ảnh đại diện hiện tại sẽ bị gỡ bỏ và quay về biểu tượng mặc định."
+        confirmText="Xóa ảnh"
+        danger
+        onCancel={() => setDeleteAvatarConfirmOpen(false)}
+        onConfirm={async () => {
+          await deleteAvatar();
+        }}
       />
     </div>
   );

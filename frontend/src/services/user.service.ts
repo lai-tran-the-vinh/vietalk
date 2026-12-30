@@ -50,6 +50,13 @@ class UserService {
     return response.data.data;
   };
 
+  static deleteAvatar = async (): Promise<UserInterface> => {
+    const response = await api.delete<{ success: boolean; data: UserInterface }>('/user/avatar', {
+      withCredentials: true,
+    });
+    return response.data.data;
+  };
+
   static uploadCover = async (file: File): Promise<{ url: string; publicId?: string }> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -67,6 +74,13 @@ class UserService {
       { coverUrl, coverId },
       { withCredentials: true },
     );
+    return response.data.data;
+  };
+
+  static deleteCover = async (): Promise<UserInterface> => {
+    const response = await api.delete<{ success: boolean; data: UserInterface }>('/user/cover', {
+      withCredentials: true,
+    });
     return response.data.data;
   };
 

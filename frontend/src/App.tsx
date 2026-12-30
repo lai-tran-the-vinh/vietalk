@@ -40,7 +40,7 @@ const App: React.FC = () => {
           token: {
             fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             colorPrimary: '#006994',
-            colorError: '#BA1B1B',
+            colorError: '#C83232',
             colorText: '#18202A',
             colorTextSecondary: '#4B5563',
             colorTextTertiary: '#5C6672',

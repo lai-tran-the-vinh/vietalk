@@ -187,6 +187,58 @@ class UserService {
         return serializePublicUser(updatedUser);
     }
 
+    static async deleteAvatar(userId: string) {
+        const existing = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { avatarId: true, avatarUrl: true },
+        });
+        if (!existing) return null;
+
+        const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: {
+                avatarUrl: null,
+                avatarId: null,
+            },
+            select: USER_PUBLIC_SELECT,
+        });
+
+        if (existing.avatarId) {
+            deleteStoredMedia(existing.avatarId, {
+                mediaUrl: existing.avatarUrl,
+                resourceType: 'image',
+            }).catch(() => {});
+        }
+
+        return serializePublicUser(updatedUser);
+    }
+
+    static async deleteCover(userId: string) {
+        const existing = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { coverId: true, coverUrl: true },
+        });
+        if (!existing) return null;
+
+        const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: {
+                coverUrl: null,
+                coverId: null,
+            },
+            select: USER_PUBLIC_SELECT,
+        });
+
+        if (existing.coverId) {
+            deleteStoredMedia(existing.coverId, {
+                mediaUrl: existing.coverUrl,
+                resourceType: 'image',
+            }).catch(() => {});
+        }
+
+        return serializePublicUser(updatedUser);
+    }
+
     static async updateProfile(
         userId: string,
         payload: { displayName: string; bio?: string; phone?: string }

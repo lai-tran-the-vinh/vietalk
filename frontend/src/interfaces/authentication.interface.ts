@@ -105,7 +105,9 @@ export interface AuthenticationStoreInterface {
   resendPasswordResetOtp: (email: string) => Promise<SignupOtpActionResult>;
   resetPasswordWithOtp: (payload: ResetPasswordWithOtpPayload) => Promise<VerifySignupOtpResult>;
   updateAvatar: (file: File) => Promise<boolean>;
+  deleteAvatar: () => Promise<boolean>;
   updateCover: (file: File) => Promise<boolean>;
+  deleteCover: () => Promise<boolean>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<boolean>;
   changePassword: (payload: ChangePasswordPayload) => Promise<boolean>;
 

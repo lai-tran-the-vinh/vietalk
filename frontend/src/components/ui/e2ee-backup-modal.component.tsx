@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Form, Input, Modal } from 'antd';
 import { X } from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
+import ConfirmModal from './confirm-modal.component';
 
 const modalStyles = {
   container: {
@@ -64,19 +65,10 @@ export const E2EEBackupModal: React.FC<E2EEBackupModalProps> = ({ open, onClose 
     }
   };
 
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
   const confirmDelete = () => {
-    Modal.confirm({
-      title: 'Xóa bản sao lưu khóa mã hóa?',
-      content:
-        'Nếu xóa bản sao lưu, khi đăng nhập trên thiết bị mới hoặc xóa dữ liệu trình duyệt, bạn sẽ không thể đọc lại các tin nhắn đã mã hóa trước đó.',
-      okText: 'Xóa sao lưu',
-      okButtonProps: { danger: true },
-      cancelText: 'Hủy',
-      centered: true,
-      onOk: async () => {
-        await deleteE2eeBackup();
-      },
-    });
+    setConfirmDeleteOpen(true);
   };
 
   return (
@@ -214,6 +206,17 @@ export const E2EEBackupModal: React.FC<E2EEBackupModalProps> = ({ open, onClose 
           </div>
         </div>
       </Form>
+      <ConfirmModal
+        open={confirmDeleteOpen}
+        title="Xóa bản sao lưu khóa mã hóa"
+        description="Nếu xóa bản sao lưu, khi đăng nhập trên thiết bị mới hoặc xóa dữ liệu trình duyệt, bạn sẽ không thể đọc lại các tin nhắn đã mã hóa trước đó."
+        confirmText="Xóa sao lưu"
+        danger
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={async () => {
+          await deleteE2eeBackup();
+        }}
+      />
     </Modal>
   );
 };

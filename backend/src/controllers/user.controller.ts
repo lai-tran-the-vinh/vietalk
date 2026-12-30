@@ -181,6 +181,72 @@ class UserController {
         }
     };
 
+    static deleteAvatar = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            const updatedUser = await UserService.deleteAvatar(
+                userId.toString()
+            );
+
+            if (!updatedUser) {
+                return response.status(404).json({
+                    success: false,
+                    message: 'Không tìm thấy người dùng.',
+                });
+            }
+
+            return response.status(200).json({
+                success: true,
+                message: 'Đã xóa ảnh đại diện.',
+                data: updatedUser,
+            });
+        } catch (error) {
+            console.error('Lỗi xóa ảnh đại diện:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
+
+    static deleteCover = async (request: Request, response: Response) => {
+        try {
+            const userId = request.user?._id;
+            if (!userId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            const updatedUser = await UserService.deleteCover(
+                userId.toString()
+            );
+
+            if (!updatedUser) {
+                return response.status(404).json({
+                    success: false,
+                    message: 'Không tìm thấy người dùng.',
+                });
+            }
+
+            return response.status(200).json({
+                success: true,
+                message: 'Đã xóa ảnh bìa.',
+                data: updatedUser,
+            });
+        } catch (error) {
+            console.error('Lỗi xóa ảnh bìa:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
+
     static updateProfile = async (request: Request, response: Response) => {
         try {
             const userId = request.user?._id;

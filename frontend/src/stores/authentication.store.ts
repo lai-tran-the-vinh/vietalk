@@ -221,6 +221,37 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
     }
   },
 
+  deleteAvatar: async () => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const updatedUser = await UserService.deleteAvatar();
+      set({ user: updatedUser });
+
+      if (updatedUser) {
+        await database.users.put({
+          _id: updatedUser._id,
+          username: updatedUser.username,
+          displayName: updatedUser.displayName,
+          email: updatedUser.email,
+          avatarUrl: updatedUser.avatarUrl,
+          coverUrl: updatedUser.coverUrl,
+          bio: updatedUser.bio,
+          phone: updatedUser.phone,
+        });
+      }
+
+      toast.success('Đã xóa ảnh đại diện.');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể xóa ảnh đại diện.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
   updateCover: async (file: File) => {
     const toast = useMessageStore.getState();
     try {
@@ -246,6 +277,37 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       return true;
     } catch (error) {
       const { message } = extractApiError(error, 'Không thể cập nhật ảnh bìa.');
+      toast.error(message);
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  deleteCover: async () => {
+    const toast = useMessageStore.getState();
+    try {
+      set({ loading: true });
+      const updatedUser = await UserService.deleteCover();
+      set({ user: updatedUser });
+
+      if (updatedUser) {
+        await database.users.put({
+          _id: updatedUser._id,
+          username: updatedUser.username,
+          displayName: updatedUser.displayName,
+          email: updatedUser.email,
+          avatarUrl: updatedUser.avatarUrl,
+          coverUrl: updatedUser.coverUrl,
+          bio: updatedUser.bio,
+          phone: updatedUser.phone,
+        });
+      }
+
+      toast.success('Đã xóa ảnh bìa.');
+      return true;
+    } catch (error) {
+      const { message } = extractApiError(error, 'Không thể xóa ảnh bìa.');
       toast.error(message);
       return false;
     } finally {

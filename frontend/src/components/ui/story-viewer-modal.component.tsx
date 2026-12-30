@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from 'react-avatar';
-import { Dropdown, Modal, Spin } from 'antd';
+import { Dropdown, Spin } from 'antd';
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,6 +23,7 @@ import useAuthenticationStore from '@/stores/authentication.store';
 import useChatStore from '@/stores/chat.store';
 import useMessageStore from '@/stores/message.store';
 import useStoryStore from '@/stores/story.store';
+import ConfirmModal from './confirm-modal.component';
 import {
   STORY_PRIVACY_OPTIONS,
   STORY_REACTIONS,
@@ -261,20 +262,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
   const handleConfirmDelete = () => {
     if (!currentStory) return;
-    const targetId = currentStory._id;
     setConfirmOpen(true);
-    Modal.confirm({
-      title: 'Xóa tin nhanh này?',
-      content: 'Tin nhanh sẽ bị xóa vĩnh viễn và không ai có thể xem lại nữa.',
-      okText: 'Xóa tin',
-      okButtonProps: { danger: true },
-      cancelText: 'Hủy',
-      centered: true,
-      afterClose: () => setConfirmOpen(false),
-      onOk: async () => {
-        await deleteStory(targetId);
-      },
-    });
   };
 
   const handleSendReply = async () => {
@@ -748,6 +736,21 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           <ChevronRight size={22} strokeWidth={1.7} />
         </button>
       )}
+
+      <ConfirmModal
+        open={confirmOpen}
+        title="Xóa tin nhanh"
+        description="Tin nhanh này sẽ bị xóa vĩnh viễn và không ai có thể xem lại nữa."
+        confirmText="Xóa tin"
+        danger
+        zIndex={1200}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={async () => {
+          if (currentStory) {
+            await deleteStory(currentStory._id);
+          }
+        }}
+      />
     </div>
   );
 };
