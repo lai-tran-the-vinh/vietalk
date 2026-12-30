@@ -14,6 +14,106 @@ export enum FriendRequestStatus {
 }
 
 class UserService {
+    static async getUserProfile(targetUserId: string, viewerId: string) {
+        if (!isValidUuid(targetUserId)) return null;
+
+        const target = await prisma.user.findUnique({
+            where: { id: targetUserId },
+            select: {
+                id: true,
+                username: true,
+                displayName: true,
+                email: true,
+                avatarUrl: true,
+                coverUrl: true,
+                bio: true,
+                phone: true,
+                createdAt: true,
+                lastOnlineAt: true,
+            },
+        });
+
+        if (!target) return null;
+
+        const isSelf = target.id === viewerId;
+        let friendStatus: 'self' | 'friend' | 'sent' | 'received' | 'none' =
+            isSelf ? 'self' : 'none';
+        let friendRequestId: string | undefined;
+
+        if (!isSelf && isValidUuid(viewerId)) {
+            const [userAId, userBId] =
+                target.id < viewerId
+                    ? [target.id, viewerId]
+                    : [viewerId, target.id];
+
+            const [friendship, request] = await Promise.all([
+                prisma.friend.findUnique({
+                    where: { userAId_userBId: { userAId, userBId } },
+                    select: { id: true },
+                }),
+                prisma.friendRequest.findFirst({
+                    where: {
+                        OR: [
+                            { fromId: viewerId, toId: target.id },
+                            { fromId: target.id, toId: viewerId },
+                        ],
+                    },
+                    select: { id: true, fromId: true },
+                }),
+            ]);
+
+            if (friendship) {
+                friendStatus = 'friend';
+            } else if (request) {
+                friendStatus =
+                    request.fromId === viewerId ? 'sent' : 'received';
+                friendRequestId = request.id;
+            }
+        }
+
+        const postVisibilityWhere = isSelf
+            ? { authorId: target.id }
+            : friendStatus === 'friend'
+              ? {
+                    authorId: target.id,
+                    privacy: { in: ['public' as const, 'friends' as const] },
+                }
+              : {
+                    authorId: target.id,
+                    privacy: 'public' as const,
+                };
+
+        const [friendCount, postCount] = await Promise.all([
+            prisma.friend.count({
+                where: {
+                    OR: [{ userAId: target.id }, { userBId: target.id }],
+                },
+            }),
+            prisma.post.count({ where: postVisibilityWhere }),
+        ]);
+
+        return {
+            _id: target.id,
+            username: target.username,
+            displayName: target.displayName,
+            avatarUrl: target.avatarUrl ?? undefined,
+            coverUrl: target.coverUrl ?? undefined,
+            bio: target.bio ?? '',
+            email: isSelf ? target.email : undefined,
+            phone:
+                isSelf || friendStatus === 'friend'
+                    ? (target.phone ?? undefined)
+                    : undefined,
+            createdAt: target.createdAt,
+            lastOnlineAt: target.lastOnlineAt,
+            isSelf,
+            friendStatus,
+            friendRequestId,
+            friendCount,
+            postCount,
+        };
+    }
+
     static async searchUsers(keyword: string, currentUserId: string) {
         const trimmed = keyword.trim();
         if (!trimmed) return [];

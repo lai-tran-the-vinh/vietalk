@@ -17,6 +17,40 @@ class UserController {
         }
     };
 
+    static getUserProfile = async (request: Request, response: Response) => {
+        try {
+            const viewerId = request.user?._id;
+            const { userId } = request.params;
+            if (!viewerId) {
+                return response
+                    .status(401)
+                    .json({ success: false, message: 'Chưa đăng nhập.' });
+            }
+
+            const profile = await UserService.getUserProfile(
+                userId,
+                viewerId.toString()
+            );
+
+            if (!profile) {
+                return response.status(404).json({
+                    success: false,
+                    message: 'Không tìm thấy người dùng.',
+                });
+            }
+
+            return response.status(200).json({
+                success: true,
+                data: profile,
+            });
+        } catch (error) {
+            console.error('Lỗi lấy trang cá nhân:', error);
+            return response
+                .status(500)
+                .json({ success: false, message: 'Lỗi hệ thống.' });
+        }
+    };
+
     static async searchUsers(request: Request, response: Response) {
         try {
             const { keyword } = request.query;

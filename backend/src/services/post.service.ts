@@ -163,6 +163,8 @@ class PostService {
         userId: string | undefined,
         options: {
             filter?: string;
+            authorId?: string;
+            mediaOnly?: boolean;
             cursor?: string;
             limit?: number;
         }
@@ -184,42 +186,70 @@ class PostService {
             }
         }
 
-        const friendIds =
-            filter === 'all' || filter === 'friends'
-                ? await PostService.getFriendIds(userId)
-                : [];
-
         let visibilityWhere: Record<string, unknown>;
-        if (filter === 'mine') {
-            visibilityWhere = { authorId: userId };
-        } else if (filter === 'public') {
-            visibilityWhere = { privacy: 'public' as const };
-        } else if (filter === 'friends') {
-            visibilityWhere = {
-                privacy: 'friends' as const,
-                authorId: { in: [userId, ...friendIds] },
-            };
+
+        if (options.authorId) {
+            if (!isValidUuid(options.authorId)) {
+                return { posts: [], nextCursor: null };
+            }
+            if (options.authorId === userId) {
+                visibilityWhere = { authorId: userId };
+            } else {
+                const [userAId, userBId] = orderPair(options.authorId, userId);
+                const friendship = await prisma.friend.findUnique({
+                    where: { userAId_userBId: { userAId, userBId } },
+                    select: { id: true },
+                });
+                visibilityWhere = friendship
+                    ? {
+                          authorId: options.authorId,
+                          privacy: {
+                              in: ['public' as const, 'friends' as const],
+                          },
+                      }
+                    : {
+                          authorId: options.authorId,
+                          privacy: 'public' as const,
+                      };
+            }
         } else {
-            visibilityWhere = {
-                OR: [
-                    { authorId: userId },
-                    { privacy: 'public' as const },
-                    ...(friendIds.length > 0
-                        ? [
-                              {
-                                  privacy: 'friends' as const,
-                                  authorId: { in: friendIds },
-                              },
-                          ]
-                        : []),
-                ],
-            };
+            const friendIds =
+                filter === 'all' || filter === 'friends'
+                    ? await PostService.getFriendIds(userId)
+                    : [];
+
+            if (filter === 'mine') {
+                visibilityWhere = { authorId: userId };
+            } else if (filter === 'public') {
+                visibilityWhere = { privacy: 'public' as const };
+            } else if (filter === 'friends') {
+                visibilityWhere = {
+                    privacy: 'friends' as const,
+                    authorId: { in: [userId, ...friendIds] },
+                };
+            } else {
+                visibilityWhere = {
+                    OR: [
+                        { authorId: userId },
+                        { privacy: 'public' as const },
+                        ...(friendIds.length > 0
+                            ? [
+                                  {
+                                      privacy: 'friends' as const,
+                                      authorId: { in: friendIds },
+                                  },
+                              ]
+                            : []),
+                    ],
+                };
+            }
         }
 
         const rows = await prisma.post.findMany({
             where: {
                 AND: [
                     visibilityWhere,
+                    ...(options.mediaOnly ? [{ media: { some: {} } }] : []),
                     ...(cursorDate ? [{ createdAt: { lt: cursorDate } }] : []),
                 ],
             },

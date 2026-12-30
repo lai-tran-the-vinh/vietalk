@@ -79,6 +79,7 @@ const App: React.FC = () => {
               <Route path="feed" element={<FeedPage />} />
               <Route path="search" element={<SearchPage />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="profile/:userId" element={<Profile />} />
             </Route>
           </Route>
         </Routes>

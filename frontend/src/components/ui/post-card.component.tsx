@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import Avatar from 'react-avatar';
 import { Dropdown, Image, Tooltip } from 'antd';
 import {
@@ -89,6 +90,7 @@ const PostCard: React.FC<PostCardProps> = ({
   onCommentClick,
   onDeleted,
 }) => {
+  const navigate = useNavigate();
   const user = useAuthenticationStore((s) => s.user);
   const updatePost = usePostStore((s) => s.updatePost);
   const deletePost = usePostStore((s) => s.deletePost);
@@ -326,6 +328,12 @@ const PostCard: React.FC<PostCardProps> = ({
     ];
   }, [onEdit, post, updatePost]);
 
+  const handleGoToAuthorProfile = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const targetPath = isMine ? '/profile' : `/profile/${post.author._id}`;
+    navigate(targetPath);
+  };
+
   return (
     <article
       onClick={handleOpenPost}
@@ -336,19 +344,29 @@ const PostCard: React.FC<PostCardProps> = ({
       {/* Header tác giả */}
       <div className="flex items-start justify-between gap-10">
         <div className="flex items-center gap-10 min-w-0 flex-1">
-          <Avatar
-            name={post.author.displayName}
-            src={post.author.avatarUrl}
-            size="40"
-            round={true}
-            maxInitials={2}
-            color="var(--color-primary)"
-            className="shrink-0"
-          />
+          <button
+            type="button"
+            onClick={handleGoToAuthorProfile}
+            className="shrink-0 rounded-full cursor-pointer"
+            title={`Xem trang cá nhân ${post.author.displayName}`}
+          >
+            <Avatar
+              name={post.author.displayName}
+              src={post.author.avatarUrl}
+              size="40"
+              round={true}
+              maxInitials={2}
+              color="var(--color-primary)"
+            />
+          </button>
           <div className="min-w-0 flex-1">
-            <div className="text-[14.5px] font-medium text-[#18202A] truncate leading-snug">
+            <button
+              type="button"
+              onClick={handleGoToAuthorProfile}
+              className="block max-w-full text-left text-[14.5px] font-medium text-[#18202A] hover:underline truncate leading-snug cursor-pointer"
+            >
               {post.author.displayName}
-            </div>
+            </button>
             <div className="flex items-center gap-5 text-[12px] font-[450] text-[#5C6672] mt-1">
               <span>{TimeHelper.timeAgo(post.createdAt)}</span>
               <span>·</span>

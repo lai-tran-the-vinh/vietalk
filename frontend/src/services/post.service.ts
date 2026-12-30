@@ -56,12 +56,15 @@ class PostService {
 
   static async getFeed(params: {
     filter?: PostFilter;
+    authorId?: string;
+    mediaOnly?: boolean;
     cursor?: string | null;
     limit?: number;
   }): Promise<{ posts: PostItem[]; nextCursor: string | null }> {
     const res = await api.get<{ posts: PostItem[]; nextCursor: string | null }>('/post', {
       params: {
-        filter: params.filter || 'all',
+        ...(params.authorId ? { authorId: params.authorId } : { filter: params.filter || 'all' }),
+        ...(params.mediaOnly ? { mediaOnly: 'true' } : {}),
         ...(params.cursor ? { cursor: params.cursor } : {}),
         ...(params.limit ? { limit: params.limit } : {}),
       },

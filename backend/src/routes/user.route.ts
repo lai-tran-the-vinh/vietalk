@@ -4,6 +4,7 @@ import UserController from '../controllers/user.controller';
 const router = express.Router();
 
 router.get('/me', UserController.getInformation);
+router.get('/profile/:userId', UserController.getUserProfile);
 router.patch('/profile', UserController.updateProfile);
 router.patch('/avatar', UserController.updateAvatar);
 router.delete('/avatar', UserController.deleteAvatar);

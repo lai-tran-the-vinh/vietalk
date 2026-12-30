@@ -8,6 +8,25 @@ import type {
 } from '@/interfaces/authentication.interface';
 
 export type FriendStatus = 'none' | 'friend' | 'sent' | 'received';
+export type ProfileFriendStatus = 'self' | FriendStatus;
+
+export interface UserProfileDetail {
+  _id: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string;
+  coverUrl?: string;
+  bio?: string;
+  email?: string;
+  phone?: string;
+  createdAt?: string;
+  lastOnlineAt?: string;
+  isSelf: boolean;
+  friendStatus: ProfileFriendStatus;
+  friendRequestId?: string;
+  friendCount: number;
+  postCount: number;
+}
 
 export interface UserSearchItem {
   _id: string;
@@ -27,6 +46,14 @@ export interface SearchUsersResponse {
 class UserService {
   static getUserInformation = async (): Promise<UserInterface> => {
     const response = await api.get('/user/me', { withCredentials: true });
+    return response.data.data;
+  };
+
+  static getUserProfile = async (userId: string): Promise<UserProfileDetail> => {
+    const response = await api.get<{ success: boolean; data: UserProfileDetail }>(
+      `/user/profile/${userId}`,
+      { withCredentials: true },
+    );
     return response.data.data;
   };
 

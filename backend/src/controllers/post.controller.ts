@@ -30,7 +30,7 @@ const emitByPrivacy = (
 };
 
 class PostController {
-    // [GET] /api/post?filter=all|friends|public|mine&cursor=...&limit=10
+    // [GET] /api/post?filter=all|friends|public|mine&authorId=...&mediaOnly=true&cursor=...&limit=10
     static getFeed = async (request: Request, response: Response) => {
         try {
             const userId = request.user?._id;
@@ -38,6 +38,12 @@ class PostController {
                 typeof request.query.filter === 'string'
                     ? request.query.filter
                     : 'all';
+            const authorId =
+                typeof request.query.authorId === 'string' &&
+                request.query.authorId.trim()
+                    ? request.query.authorId.trim()
+                    : undefined;
+            const mediaOnly = request.query.mediaOnly === 'true';
             const cursor =
                 typeof request.query.cursor === 'string'
                     ? request.query.cursor
@@ -49,6 +55,8 @@ class PostController {
 
             const result = await PostService.getFeed(userId, {
                 filter,
+                authorId,
+                mediaOnly,
                 cursor,
                 limit,
             });

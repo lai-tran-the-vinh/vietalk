@@ -20,6 +20,14 @@ interface PostStoreState {
   loading: boolean;
   loadingMore: boolean;
   creating: boolean;
+
+  profileAuthorId: string | null;
+  profilePosts: PostItem[];
+  profileNextCursor: string | null;
+  profileHasMore: boolean;
+  profileLoading: boolean;
+  profileLoadingMore: boolean;
+
   commentsByPost: Record<string, PostCommentItem[]>;
   commentsLoadingByPost: Record<string, boolean>;
   commentsLoadedByPost: Record<string, boolean>;
@@ -28,6 +36,10 @@ interface PostStoreState {
   fetchPostById: (postId: string) => Promise<PostItem | null>;
   clearDetailPost: () => void;
   loadMore: () => Promise<void>;
+
+  fetchProfilePosts: (authorId: string, options?: { silent?: boolean }) => Promise<void>;
+  loadMoreProfilePosts: () => Promise<void>;
+
   createPost: (payload: CreatePostPayload) => Promise<boolean>;
   updatePost: (postId: string, payload: UpdatePostPayload) => Promise<boolean>;
   deletePost: (postId: string) => Promise<boolean>;
@@ -108,6 +120,7 @@ const computeOptimisticReactions = (
 };
 
 let activeFeedRequestId = 0;
+let activeProfileRequestId = 0;
 
 const usePostStore = create<PostStoreState>((set, get) => ({
   posts: [],
@@ -119,6 +132,14 @@ const usePostStore = create<PostStoreState>((set, get) => ({
   loading: false,
   loadingMore: false,
   creating: false,
+
+  profileAuthorId: null,
+  profilePosts: [],
+  profileNextCursor: null,
+  profileHasMore: false,
+  profileLoading: false,
+  profileLoadingMore: false,
+
   commentsByPost: {},
   commentsLoadingByPost: {},
   commentsLoadedByPost: {},
@@ -161,8 +182,76 @@ const usePostStore = create<PostStoreState>((set, get) => ({
     }
   },
 
+  fetchProfilePosts: async (authorId, options) => {
+    const silent = Boolean(options?.silent);
+    const requestId = ++activeProfileRequestId;
+    const authorChanged = authorId !== get().profileAuthorId;
+
+    if (!silent || authorChanged) {
+      set({
+        profileAuthorId: authorId,
+        profileLoading: !silent || authorChanged,
+        ...(authorChanged
+          ? { profilePosts: [], profileNextCursor: null, profileHasMore: false }
+          : {}),
+      });
+    }
+
+    try {
+      const { posts, nextCursor } = await PostService.getFeed({
+        authorId,
+        limit: 10,
+      });
+
+      if (requestId !== activeProfileRequestId) return;
+
+      set({
+        profileAuthorId: authorId,
+        profilePosts: posts,
+        profileNextCursor: nextCursor,
+        profileHasMore: Boolean(nextCursor),
+        profileLoading: false,
+      });
+    } catch (err) {
+      if (requestId !== activeProfileRequestId) return;
+      console.error('Lỗi tải bài viết trang cá nhân:', err);
+      set({ profileLoading: false });
+    }
+  },
+
+  loadMoreProfilePosts: async () => {
+    const { profileLoadingMore, profileHasMore, profileNextCursor, profileAuthorId } = get();
+    if (profileLoadingMore || !profileHasMore || !profileNextCursor || !profileAuthorId) return;
+
+    set({ profileLoadingMore: true });
+    try {
+      const { posts: morePosts, nextCursor: updatedCursor } = await PostService.getFeed({
+        authorId: profileAuthorId,
+        cursor: profileNextCursor,
+        limit: 10,
+      });
+
+      set((state) => {
+        const existingIds = new Set(state.profilePosts.map((p) => p._id));
+        const unique = morePosts.filter((p) => !existingIds.has(p._id));
+        return {
+          profilePosts: [...state.profilePosts, ...unique],
+          profileNextCursor: updatedCursor,
+          profileHasMore: Boolean(updatedCursor),
+          profileLoadingMore: false,
+        };
+      });
+    } catch (err) {
+      console.error('Lỗi tải thêm bài viết trang cá nhân:', err);
+      set({ profileLoadingMore: false });
+    }
+  },
+
   fetchPostById: async (postId) => {
-    const existing = get().posts.find((p) => p._id === postId) || null;
+    const existing =
+      get().posts.find((p) => p._id === postId) ||
+      get().profilePosts.find((p) => p._id === postId) ||
+      null;
     if (existing) {
       set({ detailPost: existing, detailLoading: false });
       return existing;
@@ -217,9 +306,14 @@ const usePostStore = create<PostStoreState>((set, get) => ({
     try {
       const { post } = await PostService.createPost(payload);
       set((state) => {
-        if (!matchesFilter(post, state.filter)) return state;
-        const deduped = state.posts.filter((p) => p._id !== post._id);
-        return { posts: [post, ...deduped] };
+        const nextPosts = matchesFilter(post, state.filter)
+          ? [post, ...state.posts.filter((p) => p._id !== post._id)]
+          : state.posts;
+        const nextProfilePosts =
+          state.profileAuthorId && String(state.profileAuthorId) === String(post.author._id)
+            ? [post, ...state.profilePosts.filter((p) => p._id !== post._id)]
+            : state.profilePosts;
+        return { posts: nextPosts, profilePosts: nextProfilePosts };
       });
       toast.success('Đã đăng bài viết.');
       return true;
@@ -240,14 +334,17 @@ const usePostStore = create<PostStoreState>((set, get) => ({
       const { post } = await PostService.updatePost(postId, payload);
       set((state) => {
         const nextDetail = state.detailPost?._id === postId ? post : state.detailPost;
+        const nextProfilePosts = state.profilePosts.map((p) => (p._id === postId ? post : p));
         if (!matchesFilter(post, state.filter)) {
           return {
             posts: state.posts.filter((p) => p._id !== postId),
+            profilePosts: nextProfilePosts,
             detailPost: nextDetail,
           };
         }
         return {
           posts: state.posts.map((p) => (p._id === postId ? post : p)),
+          profilePosts: nextProfilePosts,
           detailPost: nextDetail,
         };
       });
@@ -273,6 +370,7 @@ const usePostStore = create<PostStoreState>((set, get) => ({
         delete nextLoaded[postId];
         return {
           posts: state.posts.filter((p) => p._id !== postId),
+          profilePosts: state.profilePosts.filter((p) => p._id !== postId),
           detailPost: state.detailPost?._id === postId ? null : state.detailPost,
           commentsByPost: nextComments,
           commentsLoadedByPost: nextLoaded,
@@ -292,6 +390,7 @@ const usePostStore = create<PostStoreState>((set, get) => ({
   reactToPost: async (postId, emoji) => {
     const target =
       get().posts.find((p) => p._id === postId) ||
+      get().profilePosts.find((p) => p._id === postId) ||
       (get().detailPost?._id === postId ? get().detailPost : null);
     if (!target) return;
 
@@ -310,6 +409,7 @@ const usePostStore = create<PostStoreState>((set, get) => ({
 
     set((state) => ({
       posts: state.posts.map((p) => (p._id === postId ? { ...p, ...optimistic } : p)),
+      profilePosts: state.profilePosts.map((p) => (p._id === postId ? { ...p, ...optimistic } : p)),
       detailPost:
         state.detailPost?._id === postId
           ? { ...state.detailPost, ...optimistic }
@@ -325,6 +425,7 @@ const usePostStore = create<PostStoreState>((set, get) => ({
       };
       set((state) => ({
         posts: state.posts.map((p) => (p._id === postId ? { ...p, ...synced } : p)),
+        profilePosts: state.profilePosts.map((p) => (p._id === postId ? { ...p, ...synced } : p)),
         detailPost:
           state.detailPost?._id === postId
             ? { ...state.detailPost, ...synced }
@@ -333,6 +434,9 @@ const usePostStore = create<PostStoreState>((set, get) => ({
     } catch {
       set((state) => ({
         posts: state.posts.map((p) => (p._id === postId ? { ...p, ...prevSnapshot } : p)),
+        profilePosts: state.profilePosts.map((p) =>
+          p._id === postId ? { ...p, ...prevSnapshot } : p,
+        ),
         detailPost:
           state.detailPost?._id === postId
             ? { ...state.detailPost, ...prevSnapshot }
@@ -376,6 +480,9 @@ const usePostStore = create<PostStoreState>((set, get) => ({
         const hasAlready = existing.some((c) => c._id === comment._id);
         return {
           posts: state.posts.map((p) => (p._id === postId ? { ...p, commentCount } : p)),
+          profilePosts: state.profilePosts.map((p) =>
+            p._id === postId ? { ...p, commentCount } : p,
+          ),
           detailPost:
             state.detailPost?._id === postId
               ? { ...state.detailPost, commentCount }
@@ -403,6 +510,9 @@ const usePostStore = create<PostStoreState>((set, get) => ({
       const { commentCount } = await PostService.deleteComment(postId, commentId);
       set((state) => ({
         posts: state.posts.map((p) => (p._id === postId ? { ...p, commentCount } : p)),
+        profilePosts: state.profilePosts.map((p) =>
+          p._id === postId ? { ...p, commentCount } : p,
+        ),
         detailPost:
           state.detailPost?._id === postId
             ? { ...state.detailPost, commentCount }
@@ -424,6 +534,10 @@ const usePostStore = create<PostStoreState>((set, get) => ({
 
   handleSocketPostChanged: () => {
     void get().fetchFeed(get().filter, { silent: true });
+    const profileAuthorId = get().profileAuthorId;
+    if (profileAuthorId) {
+      void get().fetchProfilePosts(profileAuthorId, { silent: true });
+    }
   },
 
   handleSocketPostDeleted: ({ postId }) => {
@@ -432,6 +546,7 @@ const usePostStore = create<PostStoreState>((set, get) => ({
       delete nextComments[postId];
       return {
         posts: state.posts.filter((p) => p._id !== postId),
+        profilePosts: state.profilePosts.filter((p) => p._id !== postId),
         detailPost: state.detailPost?._id === postId ? null : state.detailPost,
         commentsByPost: nextComments,
       };
@@ -441,6 +556,9 @@ const usePostStore = create<PostStoreState>((set, get) => ({
   handleSocketPostReacted: ({ postId, reactionCount, reactionSummary }) => {
     set((state) => ({
       posts: state.posts.map((p) =>
+        p._id === postId ? { ...p, reactionCount, reactionSummary } : p,
+      ),
+      profilePosts: state.profilePosts.map((p) =>
         p._id === postId ? { ...p, reactionCount, reactionSummary } : p,
       ),
       detailPost:
@@ -458,6 +576,9 @@ const usePostStore = create<PostStoreState>((set, get) => ({
 
       return {
         posts: state.posts.map((p) => (p._id === postId ? { ...p, commentCount } : p)),
+        profilePosts: state.profilePosts.map((p) =>
+          p._id === postId ? { ...p, commentCount } : p,
+        ),
         detailPost:
           state.detailPost?._id === postId
             ? { ...state.detailPost, commentCount }
@@ -477,6 +598,9 @@ const usePostStore = create<PostStoreState>((set, get) => ({
   handleSocketPostCommentDeleted: ({ postId, commentId, commentCount }) => {
     set((state) => ({
       posts: state.posts.map((p) => (p._id === postId ? { ...p, commentCount } : p)),
+      profilePosts: state.profilePosts.map((p) =>
+        p._id === postId ? { ...p, commentCount } : p,
+      ),
       detailPost:
         state.detailPost?._id === postId
           ? { ...state.detailPost, commentCount }
@@ -494,6 +618,7 @@ const usePostStore = create<PostStoreState>((set, get) => ({
 
   clearState: () => {
     activeFeedRequestId++;
+    activeProfileRequestId++;
     set({
       posts: [],
       detailPost: null,
@@ -504,6 +629,12 @@ const usePostStore = create<PostStoreState>((set, get) => ({
       loading: false,
       loadingMore: false,
       creating: false,
+      profileAuthorId: null,
+      profilePosts: [],
+      profileNextCursor: null,
+      profileHasMore: false,
+      profileLoading: false,
+      profileLoadingMore: false,
       commentsByPost: {},
       commentsLoadingByPost: {},
       commentsLoadedByPost: {},

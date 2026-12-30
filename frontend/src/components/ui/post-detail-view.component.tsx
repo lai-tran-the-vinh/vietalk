@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import Avatar from 'react-avatar';
 import { MessageCircle, SendHorizontal } from 'lucide-react';
 import TimeHelper from '@/helpers/time.helper';
@@ -17,8 +18,10 @@ interface PostDetailViewProps {
 const COMMENT_SKELETONS = ['w-[74%]', 'w-[56%]', 'w-[68%]', 'w-[48%]'];
 
 const PostDetailView: React.FC<PostDetailViewProps> = ({ postId, onBack, onEdit }) => {
+  const navigate = useNavigate();
   const user = useAuthenticationStore((s) => s.user);
   const posts = usePostStore((s) => s.posts);
+  const profilePosts = usePostStore((s) => s.profilePosts);
   const detailPost = usePostStore((s) => s.detailPost);
   const detailLoading = usePostStore((s) => s.detailLoading);
   const fetchPostById = usePostStore((s) => s.fetchPostById);
@@ -34,7 +37,10 @@ const PostDetailView: React.FC<PostDetailViewProps> = ({ postId, onBack, onEdit 
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const post = posts.find((p) => p._id === postId) || (detailPost?._id === postId ? detailPost : null);
+  const post =
+    posts.find((p) => p._id === postId) ||
+    profilePosts.find((p) => p._id === postId) ||
+    (detailPost?._id === postId ? detailPost : null);
 
   useEffect(() => {
     void fetchPostById(postId);
@@ -140,21 +146,42 @@ const PostDetailView: React.FC<PostDetailViewProps> = ({ postId, onBack, onEdit 
                     key={comment._id}
                     className="px-16 md:px-20 py-12 flex items-start gap-10"
                   >
-                    <Avatar
-                      name={comment.author.displayName}
-                      src={comment.author.avatarUrl}
-                      size="34"
-                      round={true}
-                      maxInitials={2}
-                      color="var(--color-primary)"
-                      className="shrink-0 mt-1"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          String(comment.author._id) === String(user?._id)
+                            ? '/profile'
+                            : `/profile/${comment.author._id}`,
+                        )
+                      }
+                      className="shrink-0 mt-1 rounded-full cursor-pointer"
+                    >
+                      <Avatar
+                        name={comment.author.displayName}
+                        src={comment.author.avatarUrl}
+                        size="34"
+                        round={true}
+                        maxInitials={2}
+                        color="var(--color-primary)"
+                      />
+                    </button>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-8">
                         <div className="flex items-center gap-6 min-w-0">
-                          <span className="text-[13.5px] font-medium text-[#18202A] truncate leading-snug">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(
+                                String(comment.author._id) === String(user?._id)
+                                  ? '/profile'
+                                  : `/profile/${comment.author._id}`,
+                              )
+                            }
+                            className="text-[13.5px] font-medium text-[#18202A] hover:underline truncate leading-snug cursor-pointer"
+                          >
                             {comment.author.displayName}
-                          </span>
+                          </button>
                           <span className="text-[12px] font-[450] text-[#5C6672] shrink-0">
                             · {TimeHelper.timeAgo(comment.createdAt)}
                           </span>

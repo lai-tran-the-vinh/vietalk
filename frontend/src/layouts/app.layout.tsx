@@ -21,7 +21,7 @@ import useStoryStore from '@/stores/story.store';
 import usePostStore from '@/stores/post.store';
 import { forceReconnectSocket, getSocket } from '@/socket';
 import CallOverlay from '@/components/ui/call-overlay.component';
-import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
+import { ChangePasswordModal } from '@/components/ui/profile-modal.component';
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
 import NotificationToastStack from '@/components/ui/notification-toast.component';
 import NotificationSettingsModal from '@/components/ui/notification-settings-modal.component';
@@ -41,9 +41,10 @@ const AppLayout: React.FC = () => {
   const isFriends = useMatch('/friends') !== null;
   const isFeed = useMatch('/feed') !== null;
   const isSearch = useMatch('/search') !== null;
-  const isProfile = useMatch('/profile') !== null;
+  const isOwnProfile = useMatch('/profile') !== null;
+  const isOtherProfile = useMatch('/profile/:userId') !== null;
+  const isProfile = isOwnProfile || isOtherProfile;
   const [settingOpen, setSettingOpen] = useState(false);
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [e2eeBackupModalOpen, setE2eeBackupModalOpen] = useState(false);
   const [e2eeRestoreModalOpen, setE2eeRestoreModalOpen] = useState(false);
@@ -443,20 +444,20 @@ const AppLayout: React.FC = () => {
 
   const popoverContainerStyle: React.CSSProperties = {
     padding: 0,
-    borderRadius: 12,
+    borderRadius: 10,
     overflow: 'hidden',
-    border: '1px solid rgba(15, 23, 42, 0.08)',
-    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06)',
+    border: '1px solid #D8DEE6',
+    boxShadow: 'none',
   };
 
   const settingPopoverContent = (
     <div className="w-268 bg-white select-none">
-      {/* Thẻ Avatar & Tên người dùng — bấm mở nhanh Hồ sơ */}
+      {/* Thẻ Avatar & Tên người dùng — bấm mở Trang cá nhân */}
       <button
         type="button"
         onClick={() => {
           setSettingOpen(false);
-          setProfileModalOpen(true);
+          navigate('/profile');
         }}
         className="w-full px-14 py-13 flex items-center gap-11 hover:bg-[#F7F8FA] transition-colors cursor-pointer text-left"
       >
@@ -492,12 +493,12 @@ const AppLayout: React.FC = () => {
           type="button"
           onClick={() => {
             setSettingOpen(false);
-            setProfileModalOpen(true);
+            navigate('/profile');
           }}
           className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-[450] text-[#18202A] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <UserRound size={16} strokeWidth={1.65} className="text-[#4B5563] shrink-0" />
-          <span>Hồ sơ của bạn</span>
+          <span>Trang cá nhân</span>
         </button>
 
         <button
@@ -687,7 +688,6 @@ const AppLayout: React.FC = () => {
         </div>
       </div>
       <CallOverlay />
-      <ProfileModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
       <ChangePasswordModal
         open={passwordModalOpen}
         onClose={() => setPasswordModalOpen(false)}
