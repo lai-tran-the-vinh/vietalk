@@ -18,6 +18,7 @@ import useFriendStore from '@/stores/friend.store';
 import useNetworkStore from '@/stores/network.store';
 import useNotificationStore from '@/stores/notification.store';
 import useStoryStore from '@/stores/story.store';
+import usePostStore from '@/stores/post.store';
 import { forceReconnectSocket, getSocket } from '@/socket';
 import CallOverlay from '@/components/ui/call-overlay.component';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
@@ -82,6 +83,14 @@ const AppLayout: React.FC = () => {
   const handleSocketStoryViewed = useStoryStore((store) => store.handleSocketStoryViewed);
   const handleSocketStoryReacted = useStoryStore((store) => store.handleSocketStoryReacted);
   const handleSocketStoryDeleted = useStoryStore((store) => store.handleSocketStoryDeleted);
+
+  const handleSocketPostChanged = usePostStore((store) => store.handleSocketPostChanged);
+  const handleSocketPostDeleted = usePostStore((store) => store.handleSocketPostDeleted);
+  const handleSocketPostReacted = usePostStore((store) => store.handleSocketPostReacted);
+  const handleSocketPostCommented = usePostStore((store) => store.handleSocketPostCommented);
+  const handleSocketPostCommentDeleted = usePostStore(
+    (store) => store.handleSocketPostCommentDeleted,
+  );
 
   const openConversationFromNotification = useCallback(
     (conversation: ConversationInterface) => {
@@ -288,6 +297,12 @@ const AppLayout: React.FC = () => {
     socket.on('story_viewed', handleSocketStoryViewed);
     socket.on('story_reacted', handleSocketStoryReacted);
     socket.on('story_deleted', handleSocketStoryDeleted);
+    socket.on('post_created', handleSocketPostChanged);
+    socket.on('post_updated', handleSocketPostChanged);
+    socket.on('post_deleted', handleSocketPostDeleted);
+    socket.on('post_reacted', handleSocketPostReacted);
+    socket.on('post_commented', handleSocketPostCommented);
+    socket.on('post_comment_deleted', handleSocketPostCommentDeleted);
 
     return () => {
       socket.off('new_message_notification', handleNewMessageNotification);
@@ -304,6 +319,12 @@ const AppLayout: React.FC = () => {
       socket.off('story_viewed', handleSocketStoryViewed);
       socket.off('story_reacted', handleSocketStoryReacted);
       socket.off('story_deleted', handleSocketStoryDeleted);
+      socket.off('post_created', handleSocketPostChanged);
+      socket.off('post_updated', handleSocketPostChanged);
+      socket.off('post_deleted', handleSocketPostDeleted);
+      socket.off('post_reacted', handleSocketPostReacted);
+      socket.off('post_commented', handleSocketPostCommented);
+      socket.off('post_comment_deleted', handleSocketPostCommentDeleted);
     };
   }, [
     updateConversationSidebar,
@@ -314,6 +335,11 @@ const AppLayout: React.FC = () => {
     handleSocketStoryViewed,
     handleSocketStoryReacted,
     handleSocketStoryDeleted,
+    handleSocketPostChanged,
+    handleSocketPostDeleted,
+    handleSocketPostReacted,
+    handleSocketPostCommented,
+    handleSocketPostCommentDeleted,
     syncAfterReconnect,
     retryPendingMessages,
     syncOnlineUsers,

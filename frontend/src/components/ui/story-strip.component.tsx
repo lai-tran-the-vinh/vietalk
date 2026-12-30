@@ -53,7 +53,7 @@ const StoryStrip: React.FC<StoryStripProps> = ({
 
       <div
         ref={scrollRef}
-        className="flex items-stretch gap-10 md:gap-12 overflow-x-auto scrollbar-hide px-14 md:px-24 py-14 md:py-16 select-none"
+        className="flex items-stretch gap-10 md:gap-12 overflow-x-auto scrollbar-hide px-16 md:px-20 py-14 select-none"
       >
         {/* Thẻ Tạo tin nhanh */}
         <button
