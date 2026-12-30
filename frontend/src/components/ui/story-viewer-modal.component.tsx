@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from 'react-avatar';
-import { Dropdown, Spin } from 'antd';
+import { Dropdown } from 'antd';
 import {
   ChevronLeft,
   ChevronRight,
@@ -68,6 +68,25 @@ const renderPrivacyBadge = (privacy: StoryPrivacy) => {
   );
 };
 
+interface FloatingEmojiParticle {
+  id: number;
+  emoji: string;
+  leftPx: number;
+  sizePx: number;
+  driftX: number;
+  rotDeg: number;
+  durationMs: number;
+  delayMs: number;
+}
+
+const VIEWER_SKELETON_ROWS = [
+  { nameW: 'w-124', timeW: 'w-68', hasEmoji: true },
+  { nameW: 'w-96', timeW: 'w-56', hasEmoji: false },
+  { nameW: 'w-138', timeW: 'w-72', hasEmoji: true },
+  { nameW: 'w-110', timeW: 'w-60', hasEmoji: false },
+  { nameW: 'w-88', timeW: 'w-52', hasEmoji: false },
+];
+
 const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   open,
   groups,
@@ -93,11 +112,15 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const [viewersLoading, setViewersLoading] = useState(false);
   const [viewers, setViewers] = useState<StoryViewerItem[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [floatingParticles, setFloatingParticles] = useState<FloatingEmojiParticle[]>([]);
+  const [poppingEmoji, setPoppingEmoji] = useState<{ emoji: string; tick: number } | null>(null);
 
+  const storyCardRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const holdTimerRef = useRef<number | null>(null);
   const heldLongRef = useRef(false);
   const progressRef = useRef(0);
+  const particleIdRef = useRef(0);
 
   // Khởi tạo vị trí khi mở modal (bắt đầu từ tin chưa xem đầu tiên của tác giả đó)
   useEffect(() => {
@@ -114,6 +137,8 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     setIsPaused(false);
     setViewersOpen(false);
     setReplyText('');
+    setFloatingParticles([]);
+    setPoppingEmoji(null);
   }, [open, initialGroupIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Đóng nếu danh sách nhóm rỗng sau khi xóa tin cuối cùng
@@ -128,6 +153,13 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const safeStoryIndex = currentGroup
     ? Math.min(storyIndex, Math.max(0, currentGroup.stories.length - 1))
     : 0;
+  const activeStoryId = currentGroup?.stories[safeStoryIndex]?._id;
+
+  // Dọn hiệu ứng cảm xúc đang bay khi chuyển sang tin khác
+  useEffect(() => {
+    setFloatingParticles([]);
+    setPoppingEmoji(null);
+  }, [activeStoryId]);
   const currentStory = currentGroup?.stories[safeStoryIndex];
   const isMine = Boolean(currentGroup && String(currentGroup.author._id) === String(user?._id));
 
@@ -260,6 +292,47 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     }
   };
 
+  const spawnReactionBurst = useCallback((emoji: string, triggerEl?: HTMLElement | null) => {
+    const cardRect = storyCardRef.current?.getBoundingClientRect();
+    let originX = cardRect ? cardRect.width / 2 : 195;
+
+    if (cardRect && triggerEl) {
+      const btnRect = triggerEl.getBoundingClientRect();
+      originX = btnRect.left - cardRect.left + btnRect.width / 2;
+    }
+
+    const burstCount = 7;
+    const nextParticles: FloatingEmojiParticle[] = Array.from({ length: burstCount }, (_, i) => {
+      const id = ++particleIdRef.current;
+      const spread = (i - (burstCount - 1) / 2) * 14 + (Math.random() - 0.5) * 16;
+      return {
+        id,
+        emoji,
+        leftPx: Math.max(24, Math.min((cardRect?.width || 390) - 24, originX + (Math.random() - 0.5) * 18)),
+        sizePx: 22 + Math.round(Math.random() * 12),
+        driftX: Math.round(spread),
+        rotDeg: Math.round((Math.random() - 0.5) * 34),
+        durationMs: 920 + Math.round(Math.random() * 320),
+        delayMs: i * 55,
+      };
+    });
+
+    setFloatingParticles((prev) => [...prev.slice(-24), ...nextParticles]);
+  }, []);
+
+  const handleReactClick = (
+    emoji: string,
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    if (!currentStory) return;
+    const isUnreacting = currentStory.myReaction === emoji;
+    setPoppingEmoji({ emoji, tick: Date.now() });
+    if (!isUnreacting) {
+      spawnReactionBurst(emoji, event.currentTarget);
+    }
+    void reactToStory(currentStory._id, emoji);
+  };
+
   const handleConfirmDelete = () => {
     if (!currentStory) return;
     setConfirmOpen(true);
@@ -384,9 +457,36 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
       {/* Khung xem Story 9:16 */}
       <div
+        ref={storyCardRef}
         onClick={(e) => e.stopPropagation()}
         className="relative w-full h-svh md:w-390 md:h-[min(88svh,700px)] md:rounded-2xl overflow-hidden bg-[#12171F] md:border md:border-white/12 flex flex-col"
       >
+        {/* Lớp hiệu ứng cảm xúc bay lên */}
+        {floatingParticles.length > 0 && (
+          <div className="pointer-events-none absolute inset-0 z-25 overflow-hidden">
+            {floatingParticles.map((p) => (
+              <span
+                key={p.id}
+                onAnimationEnd={() =>
+                  setFloatingParticles((prev) => prev.filter((item) => item.id !== p.id))
+                }
+                className="story-emoji-float absolute bottom-84 leading-none select-none"
+                style={
+                  {
+                    left: `${p.leftPx}px`,
+                    fontSize: `${p.sizePx}px`,
+                    animationDuration: `${p.durationMs}ms`,
+                    animationDelay: `${p.delayMs}ms`,
+                    '--drift-x': `${p.driftX}px`,
+                    '--rot': `${p.rotDeg}deg`,
+                  } as React.CSSProperties
+                }
+              >
+                {p.emoji}
+              </span>
+            ))}
+          </div>
+        )}
         {/* Thanh tiến trình & Header nổi trên cùng */}
         <div className="absolute inset-x-0 top-0 z-20 px-12 pt-10 pb-18 bg-gradient-to-b from-black/65 via-black/25 to-transparent">
           {/* Các đoạn tiến trình */}
@@ -615,15 +715,18 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               <div className="flex items-center justify-center gap-8">
                 {STORY_REACTIONS.map((emoji) => {
                   const selected = currentStory.myReaction === emoji;
+                  const isPopping = poppingEmoji?.emoji === emoji;
                   return (
                     <button
-                      key={emoji}
+                      key={isPopping ? `${emoji}-${poppingEmoji.tick}` : emoji}
                       type="button"
-                      onClick={() => void reactToStory(currentStory._id, emoji)}
-                      className={`w-34 h-34 rounded-full flex items-center justify-center text-[19px] leading-none cursor-pointer transition-all ${
+                      onClick={(e) => handleReactClick(emoji, e)}
+                      className={`w-36 h-36 rounded-full flex items-center justify-center text-[20px] leading-none cursor-pointer transition-all active:scale-95 ${
+                        isPopping ? 'story-emoji-pop' : ''
+                      } ${
                         selected
-                          ? 'bg-white/28 ring-1 ring-white/70 scale-110'
-                          : 'bg-white/10 hover:bg-white/20 hover:scale-110'
+                          ? 'bg-white/28 ring-1 ring-white/75 scale-110'
+                          : 'bg-white/12 hover:bg-white/22 hover:scale-115'
                       }`}
                       title="Thả cảm xúc"
                     >
@@ -681,10 +784,29 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar px-16 py-10">
+            <div className="flex-1 overflow-y-auto custom-scrollbar px-16 py-6">
               {viewersLoading ? (
-                <div className="h-full flex items-center justify-center">
-                  <Spin size="small" />
+                <div className="flex flex-col divide-y divide-[#F1F5F9]">
+                  {VIEWER_SKELETON_ROWS.slice(
+                    0,
+                    Math.min(Math.max(currentStory.viewCount || 4, 3), VIEWER_SKELETON_ROWS.length),
+                  ).map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="py-9 flex items-center justify-between gap-10 animate-pulse"
+                    >
+                      <div className="flex items-center gap-10 min-w-0 flex-1">
+                        <div className="w-36 h-36 rounded-full bg-[#E5E7EB] shrink-0" />
+                        <div className="flex flex-col gap-6 min-w-0 flex-1">
+                          <div className={`${row.nameW} h-12 rounded-full bg-[#E5E7EB]`} />
+                          <div className={`${row.timeW} h-10 rounded-full bg-[#EEF2F6]`} />
+                        </div>
+                      </div>
+                      {row.hasEmoji && (
+                        <div className="w-20 h-20 rounded-full bg-[#EEF2F6] shrink-0" />
+                      )}
+                    </div>
+                  ))}
                 </div>
               ) : viewers.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-[13.5px] font-[450] text-[#4B5563] text-center">
@@ -743,7 +865,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         description="Tin nhanh này sẽ bị xóa vĩnh viễn và không ai có thể xem lại nữa."
         confirmText="Xóa tin"
         danger
-        zIndex={1200}
+        zIndex={10050}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={async () => {
           if (currentStory) {

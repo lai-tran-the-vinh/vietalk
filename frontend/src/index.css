@@ -65,3 +65,52 @@
   background-color: transparent !important;
   color: transparent !important;
 }
+
+/* Hiệu ứng cảm xúc bay lên trong Tin nhanh 24h */
+@keyframes story-emoji-float {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(0.45) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + var(--drift-x, 0px) * 0.25), -54px, 0) scale(1.18)
+      rotate(calc(var(--rot, 0deg) * 0.4));
+  }
+  65% {
+    opacity: 0.94;
+    transform: translate3d(calc(-50% + var(--drift-x, 0px) * 0.8), -200px, 0) scale(1)
+      rotate(var(--rot, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--drift-x, 0px)), -310px, 0) scale(0.8)
+      rotate(calc(var(--rot, 0deg) * 1.25));
+  }
+}
+
+@keyframes story-emoji-pop {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.42);
+  }
+  72% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1.1);
+  }
+}
+
+.story-emoji-float {
+  animation-name: story-emoji-float;
+  animation-timing-function: cubic-bezier(0.22, 0.72, 0.28, 1);
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+
+.story-emoji-pop {
+  animation: story-emoji-pop 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
