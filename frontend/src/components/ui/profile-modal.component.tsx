@@ -194,13 +194,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 type="button"
                 onClick={() => setMode('view')}
                 disabled={loading}
-                className="w-28 h-28 -ml-6 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer transition-colors outline-none"
+                className="w-28 h-28 -ml-6 rounded-full flex items-center justify-center text-[#4B5563] hover:bg-gray-100 hover:text-[#18202A] cursor-pointer transition-colors outline-none"
                 title="Quay lại"
               >
-                <ArrowLeft size={17} strokeWidth={1.9} />
+                <ArrowLeft size={17} strokeWidth={1.65} />
               </button>
             )}
-            <span className="text-[15px] font-semibold text-[#111827] truncate">
+            <span className="text-[15.5px] font-[520] text-[#18202A] truncate">
               {mode === 'edit' ? 'Cập nhật thông tin cá nhân' : 'Thông tin tài khoản'}
             </span>
           </div>
@@ -208,10 +208,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
           <button
             type="button"
             onClick={onClose}
-            className="w-28 h-28 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer transition-colors outline-none"
+            className="w-28 h-28 -mr-4 rounded-full flex items-center justify-center text-[#4B5563] hover:bg-gray-100 hover:text-[#18202A] cursor-pointer transition-colors outline-none"
             title="Đóng"
           >
-            <X size={18} strokeWidth={1.9} />
+            <X size={18} strokeWidth={1.65} />
           </button>
         </div>
 
@@ -279,16 +279,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 </div>
 
                 <div className="pb-6 min-w-0 flex-1 flex items-center gap-6">
-                  <h3 className="m-0 text-[17px] font-semibold text-[#111827] truncate leading-snug">
+                  <h3 className="m-0 text-[16.5px] font-[520] text-[#18202A] truncate leading-snug">
                     {displayName}
                   </h3>
                   <button
                     type="button"
                     onClick={enterEditMode}
-                    className="w-26 h-26 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors shrink-0"
+                    className="w-26 h-26 rounded-full flex items-center justify-center text-[#4B5563] hover:text-[#18202A] hover:bg-gray-100 cursor-pointer transition-colors shrink-0"
                     title="Chỉnh sửa tên"
                   >
-                    <Pencil size={14} strokeWidth={1.8} />
+                    <Pencil size={14} strokeWidth={1.65} />
                   </button>
                 </div>
               </div>
@@ -298,58 +298,58 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
 
             {/* Khối Thông tin cá nhân thuần typography 2 cột sạch sẽ */}
             <div className="px-18 py-16 bg-white">
-              <div className="text-[14px] font-semibold text-[#111827] mb-12">
+              <div className="text-[14px] font-medium text-[#18202A] mb-12">
                 Thông tin cá nhân
               </div>
 
-              <div className="flex flex-col gap-10 text-[13.5px]">
+              <div className="flex flex-col gap-10 text-[13.5px] font-[450]">
                 <div className="flex items-center gap-12 group">
-                  <span className="w-108 shrink-0 text-[#6B7280]">Tên đăng nhập</span>
-                  <span className="flex-1 min-w-0 text-[#111827] truncate">
+                  <span className="w-108 shrink-0 text-[#4B5563]">Tên đăng nhập</span>
+                  <span className="flex-1 min-w-0 text-[#18202A] truncate">
                     {user?.username ? `@${user.username}` : '—'}
                   </span>
                   {user?.username && (
                     <button
                       type="button"
                       onClick={() => handleCopy('username', user.username, 'tên đăng nhập')}
-                      className="w-24 h-24 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
+                      className="w-24 h-24 rounded-md flex items-center justify-center text-[#5C6672] hover:text-[#18202A] hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
                       title="Sao chép"
                     >
                       {copiedField === 'username' ? (
                         <Check size={14} className="text-primary" />
                       ) : (
-                        <Copy size={13} />
+                        <Copy size={13} strokeWidth={1.65} />
                       )}
                     </button>
                   )}
                 </div>
 
                 <div className="flex items-center gap-12 group">
-                  <span className="w-108 shrink-0 text-[#6B7280]">Email</span>
-                  <span className="flex-1 min-w-0 text-[#111827] truncate">
+                  <span className="w-108 shrink-0 text-[#4B5563]">Email</span>
+                  <span className="flex-1 min-w-0 text-[#18202A] truncate">
                     {user?.email || '—'}
                   </span>
                   {user?.email && (
                     <button
                       type="button"
                       onClick={() => handleCopy('email', user.email, 'email')}
-                      className="w-24 h-24 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
+                      className="w-24 h-24 rounded-md flex items-center justify-center text-[#5C6672] hover:text-[#18202A] hover:bg-gray-100 opacity-0 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
                       title="Sao chép"
                     >
                       {copiedField === 'email' ? (
                         <Check size={14} className="text-primary" />
                       ) : (
-                        <Copy size={13} />
+                        <Copy size={13} strokeWidth={1.65} />
                       )}
                     </button>
                   )}
                 </div>
 
                 <div className="flex items-center gap-12">
-                  <span className="w-108 shrink-0 text-[#6B7280]">Số điện thoại</span>
+                  <span className="w-108 shrink-0 text-[#4B5563]">Số điện thoại</span>
                   <span
                     className={`flex-1 min-w-0 truncate ${
-                      user?.phone ? 'text-[#111827]' : 'text-[#9CA3AF]'
+                      user?.phone ? 'text-[#18202A]' : 'text-[#5C6672]'
                     }`}
                   >
                     {user?.phone || 'Chưa cập nhật'}
@@ -357,10 +357,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 </div>
 
                 <div className="flex items-start gap-12">
-                  <span className="w-108 shrink-0 text-[#6B7280]">Giới thiệu</span>
+                  <span className="w-108 shrink-0 text-[#4B5563]">Giới thiệu</span>
                   <span
-                    className={`flex-1 min-w-0 whitespace-pre-wrap break-words leading-relaxed ${
-                      user?.bio ? 'text-[#111827]' : 'text-[#9CA3AF]'
+                    className={`flex-1 min-w-0 whitespace-pre-wrap wrap-break-words leading-relaxed ${
+                      user?.bio ? 'text-[#18202A]' : 'text-[#5C6672]'
                     }`}
                   >
                     {user?.bio || 'Chưa có giới thiệu'}
@@ -375,9 +375,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 type="button"
                 onClick={enterEditMode}
                 disabled={loading}
-                className="w-full h-46 flex items-center justify-center gap-7 text-[14px] font-normal text-[#111827] hover:bg-[#F3F4F6] active:bg-[#E5E7EB] transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full h-46 flex items-center justify-center gap-7 text-[14px] font-medium text-[#18202A] hover:bg-[#F3F4F6] active:bg-[#E5E7EB] transition-colors cursor-pointer disabled:opacity-60"
               >
-                <Pencil size={14} strokeWidth={1.8} className="text-gray-600" />
+                <Pencil size={14} strokeWidth={1.65} className="text-[#4B5563]" />
                 <span>Cập nhật</span>
               </button>
             </div>
@@ -392,7 +392,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
             <div className="px-18 pt-16 pb-28">
               <Form.Item
                 name="displayName"
-                label={<span className="text-[13px] text-gray-700">Tên hiển thị</span>}
+                label={<span className="text-[13px] font-[450] text-[#374151]">Tên hiển thị</span>}
                 rules={[
                   {
                     required: true,
@@ -404,14 +404,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               >
                 <Input
                   placeholder="Nhập tên hiển thị"
-                  className="h-38! rounded-[8px]!"
+                  className="h-38! rounded-lg!"
                   disabled={loading}
                 />
               </Form.Item>
 
               <Form.Item
                 name="phone"
-                label={<span className="text-[13px] text-gray-700">Số điện thoại</span>}
+                label={<span className="text-[13px] font-[450] text-[#374151]">Số điện thoại</span>}
                 rules={[
                   {
                     pattern: /^$|^[0-9+\-\s]{8,20}$/,
@@ -421,14 +421,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               >
                 <Input
                   placeholder="Nhập số điện thoại (tùy chọn)"
-                  className="h-38! rounded-[8px]!"
+                  className="h-38! rounded-lg!"
                   disabled={loading}
                 />
               </Form.Item>
 
               <Form.Item
                 name="bio"
-                label={<span className="text-[13px] text-gray-700">Giới thiệu</span>}
+                label={<span className="text-[13px] font-[450] text-[#374151]">Giới thiệu</span>}
                 rules={[{ max: 500, message: 'Giới thiệu tối đa 500 ký tự.' }]}
               >
                 <Input.TextArea
@@ -436,7 +436,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                   maxLength={500}
                   showCount
                   placeholder="Viết vài dòng giới thiệu về bạn..."
-                  className="rounded-[8px]!"
+                  className="rounded-lg!"
                   disabled={loading}
                 />
               </Form.Item>
@@ -446,7 +446,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               <Button
                 onClick={() => setMode('view')}
                 disabled={loading}
-                className="h-36! px-16! rounded-[8px]! shadow-none!"
+                className="h-36! px-16! rounded-lg! shadow-none!"
               >
                 Hủy
               </Button>
@@ -454,7 +454,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 type="primary"
                 htmlType="submit"
                 loading={loading}
-                className="h-36! px-18! rounded-[8px]! shadow-none!"
+                className="h-36! px-18! rounded-lg! shadow-none!"
               >
                 Cập nhật
               </Button>
@@ -520,14 +520,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
       styles={modalStyles}
     >
       <div className="h-48 px-16 flex items-center justify-between border-b border-gray-200/80 bg-white">
-        <span className="text-[15px] font-semibold text-[#111827]">Đổi mật khẩu</span>
+        <span className="text-[15.5px] font-[520] text-[#18202A]">Đổi mật khẩu</span>
         <button
           type="button"
           onClick={onClose}
-          className="w-28 h-28 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer transition-colors outline-none"
+          className="w-28 h-28 -mr-4 rounded-full flex items-center justify-center text-[#4B5563] hover:bg-gray-100 hover:text-[#18202A] cursor-pointer transition-colors outline-none"
           title="Đóng"
         >
-          <X size={18} strokeWidth={1.9} />
+          <X size={18} strokeWidth={1.65} />
         </button>
       </div>
 
@@ -540,12 +540,12 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
         <div className="px-18 pt-16 pb-18">
           <Form.Item
             name="currentPassword"
-            label={<span className="text-[13px] text-gray-700">Mật khẩu hiện tại</span>}
+            label={<span className="text-[13px] font-[450] text-[#374151]">Mật khẩu hiện tại</span>}
             rules={[{ required: true, message: 'Vui lòng nhập mật khẩu hiện tại.' }]}
           >
             <Input.Password
               placeholder="Nhập mật khẩu hiện tại"
-              className="h-38! rounded-[8px]!"
+              className="h-38! rounded-lg!"
               autoComplete="current-password"
               disabled={loading}
             />
@@ -553,7 +553,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
 
           <Form.Item
             name="newPassword"
-            label={<span className="text-[13px] text-gray-700">Mật khẩu mới</span>}
+            label={<span className="text-[13px] font-[450] text-[#374151]">Mật khẩu mới</span>}
             rules={[
               { required: true, message: 'Vui lòng nhập mật khẩu mới.' },
               { min: 6, message: 'Mật khẩu mới phải có ít nhất 6 ký tự.' },
@@ -562,7 +562,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Tối thiểu 6 ký tự"
-              className="h-38! rounded-[8px]!"
+              className="h-38! rounded-lg!"
               autoComplete="new-password"
               disabled={loading}
             />
@@ -570,7 +570,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
 
           <Form.Item
             name="confirmPassword"
-            label={<span className="text-[13px] text-gray-700">Xác nhận mật khẩu mới</span>}
+            label={<span className="text-[13px] font-[450] text-[#374151]">Xác nhận mật khẩu mới</span>}
             dependencies={['newPassword']}
             rules={[
               { required: true, message: 'Vui lòng nhập lại mật khẩu mới.' },
@@ -586,7 +586,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           >
             <Input.Password
               placeholder="Nhập lại mật khẩu mới"
-              className="h-38! rounded-[8px]!"
+              className="h-38! rounded-lg!"
               autoComplete="new-password"
               disabled={loading}
             />
@@ -597,7 +597,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           <Button
             onClick={onClose}
             disabled={loading}
-            className="h-36! px-16! rounded-[8px]! shadow-none!"
+            className="h-36! px-16! rounded-lg! shadow-none!"
           >
             Hủy
           </Button>
@@ -605,7 +605,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             type="primary"
             htmlType="submit"
             loading={loading}
-            className="h-36! px-18! rounded-[8px]! shadow-none!"
+            className="h-36! px-18! rounded-lg! shadow-none!"
           >
             Đổi mật khẩu
           </Button>

@@ -39,8 +39,19 @@ const App: React.FC = () => {
             fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             colorPrimary: '#006994',
             colorError: '#BA1B1B',
+            colorText: '#18202A',
+            colorTextSecondary: '#4B5563',
+            colorTextTertiary: '#5C6672',
+            colorTextPlaceholder: '#5C6672',
+            fontWeightStrong: 500,
           },
           components: {
+            Button: {
+              fontWeight: 500,
+            },
+            Modal: {
+              titleColor: '#18202A',
+            },
             Select: {
               optionSelectedBg: 'rgba(0, 105, 148, 0.14)',
               optionSelectedColor: '#006994',

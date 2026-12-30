@@ -262,18 +262,18 @@ const ChatInfoPanel = () => {
     >
       <FileTypeIcon fileName={item.fileName} size={36} />
       <div className="flex-1 min-w-0">
-        <div className="text-[13.5px] font-medium text-[#0F172A] truncate">
+        <div className="text-[13.5px] font-medium text-[#18202A] truncate">
           {item.fileName || 'Tập tin đính kèm'}
         </div>
-        <div className="flex items-center justify-between gap-8 text-[11.5px] text-[#475569] mt-2">
+        <div className="flex items-center justify-between gap-8 text-[12px] font-[450] text-[#4B5563] mt-2">
           <span className="tabular-nums">{formatFileSize(item.fileSize)}</span>
           <span className="shrink-0">{formatShortDate(item.createdAt)}</span>
         </div>
       </div>
       <Download
         size={17}
-        strokeWidth={2}
-        className="text-[#475569] group-hover:text-primary shrink-0 transition-colors"
+        strokeWidth={1.65}
+        className="text-[#4B5563] group-hover:text-primary shrink-0 transition-colors"
       />
     </a>
   );
@@ -292,10 +292,10 @@ const ChatInfoPanel = () => {
           <button
             type="button"
             onClick={() => setArchiveTab(null)}
-            className="w-34 h-34 rounded-lg flex items-center justify-center text-white hover:bg-white/15 md:text-[#475569] md:hover:text-[#0F172A] md:hover:bg-[#F1F5F9] cursor-pointer transition-colors shrink-0"
+            className="w-34 h-34 rounded-lg flex items-center justify-center text-white hover:bg-white/15 md:text-[#4B5563] md:hover:text-[#18202A] md:hover:bg-[#F1F5F9] cursor-pointer transition-colors shrink-0"
             title="Quay lại"
           >
-            <ArrowLeft size={19} className="stroke-[1.6] md:stroke-[1.75]" />
+            <ArrowLeft size={19} strokeWidth={1.65} />
           </button>
         ) : (
           <>
@@ -305,23 +305,23 @@ const ChatInfoPanel = () => {
               className="flex md:hidden w-34 h-34 rounded-lg items-center justify-center text-white hover:bg-white/15 cursor-pointer transition-colors shrink-0"
               aria-label="Quay lại"
             >
-              <ArrowLeft size={20} strokeWidth={1.6} />
+              <ArrowLeft size={20} strokeWidth={1.65} />
             </button>
             <div className="hidden md:block w-34 shrink-0" />
           </>
         )}
 
-        <Typography.Text className="flex-1 md:flex-none ml-6! md:ml-0! font-medium! md:font-semibold! text-[15.5px]! md:text-[15px]! text-white! md:text-[#0F172A]! truncate!">
+        <Typography.Text className="flex-1 md:flex-none ml-6! md:ml-0! font-[520]! text-[15.5px]! md:text-[15px]! text-white! md:text-[#18202A]! truncate!">
           {archiveTab ? 'Kho lưu trữ' : isGroup ? 'Thông tin nhóm' : 'Thông tin hội thoại'}
         </Typography.Text>
 
         <button
           type="button"
           onClick={() => setInfoOpen(false)}
-          className="hidden md:flex w-34 h-34 rounded-lg items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer transition-colors shrink-0"
+          className="hidden md:flex w-34 h-34 rounded-lg items-center justify-center text-[#4B5563] hover:text-[#18202A] hover:bg-[#F1F5F9] cursor-pointer transition-colors shrink-0"
           title="Đóng"
         >
-          <X size={18} strokeWidth={1.75} />
+          <X size={18} strokeWidth={1.65} />
         </button>
       </Flex>
 
@@ -339,10 +339,10 @@ const ChatInfoPanel = () => {
                 key={t.key}
                 type="button"
                 onClick={() => setArchiveTab(t.key)}
-                className={`flex-1 py-10 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
+                className={`flex-1 py-10 text-[13px] border-b-2 transition-colors cursor-pointer ${
                   archiveTab === t.key
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+                    ? 'border-primary text-primary font-medium'
+                    : 'border-transparent text-[#4B5563] font-[450] hover:text-[#18202A]'
                 }`}
               >
                 {t.label}
@@ -366,7 +366,7 @@ const ChatInfoPanel = () => {
                     draggable={false}
                     className="w-150 h-150 max-w-[70%] object-contain select-none mb-12"
                   />
-                  <Typography.Text className="text-[#475569]! text-[13px]!">
+                  <Typography.Text className="text-[#4B5563]! text-[13px]! font-[450]!">
                     Chưa có ảnh/video nào được chia sẻ
                   </Typography.Text>
                 </Flex>
@@ -381,7 +381,7 @@ const ChatInfoPanel = () => {
                   draggable={false}
                   className="w-150 h-150 max-w-[70%] object-contain select-none mb-12"
                 />
-                <Typography.Text className="text-[#475569]! text-[13px]!">
+                <Typography.Text className="text-[#4B5563]! text-[13px]! font-[450]!">
                   Chưa có file nào được chia sẻ
                 </Typography.Text>
               </Flex>
@@ -407,11 +407,11 @@ const ChatInfoPanel = () => {
               )}
             </div>
 
-            <Typography.Text className="font-medium! md:font-semibold! text-[16px]! text-[#0F172A]! mt-12! text-center! max-w-full! truncate!">
+            <Typography.Text className="font-[520]! text-[16px]! text-[#18202A]! mt-12! text-center! max-w-full! truncate!">
               {displayName}
             </Typography.Text>
 
-            <Typography.Text className="text-[#64748B]! md:text-[#475569]! text-[12.5px]! font-normal! md:font-medium! mt-2!">
+            <Typography.Text className="text-[#4B5563]! text-[12.5px]! font-[450]! mt-2!">
               {isGroup
                 ? `${selectedConversation.participants?.length || 0} thành viên`
                 : friend?.username
@@ -432,18 +432,18 @@ const ChatInfoPanel = () => {
                   className={`w-38 h-38 rounded-full flex items-center justify-center transition-colors ${
                     isMuted
                       ? 'bg-primary/14 text-primary group-hover:bg-primary/20'
-                      : 'bg-[#F1F5F9] text-[#1E293B] group-hover:bg-primary/10 group-hover:text-primary'
+                      : 'bg-[#F1F5F9] text-[#18202A] group-hover:bg-primary/10 group-hover:text-primary'
                   }`}
                 >
                   {isMuted ? (
-                    <BellOff size={18} className="stroke-[1.5] md:stroke-[1.85]" />
+                    <BellOff size={18} strokeWidth={1.65} />
                   ) : (
-                    <Bell size={18} className="stroke-[1.5] md:stroke-[1.85]" />
+                    <Bell size={18} strokeWidth={1.65} />
                   )}
                 </div>
                 <span
-                  className={`text-[12px] font-normal md:font-medium text-center leading-[1.35] text-balance transition-colors ${
-                    isMuted ? 'text-primary font-medium' : 'text-[#475569] md:text-[#334155] group-hover:text-[#0F172A]'
+                  className={`text-[12px] text-center leading-[1.35] text-balance transition-colors ${
+                    isMuted ? 'text-primary font-medium' : 'font-[450] text-[#374151] group-hover:text-[#18202A]'
                   }`}
                 >
                   {isMuted ? 'Bật thông báo' : 'Tắt thông báo'}
@@ -455,10 +455,10 @@ const ChatInfoPanel = () => {
                 onClick={() => setSearchOpen(true)}
                 className="flex flex-col items-center gap-7 w-90 group cursor-pointer"
               >
-                <div className="w-38 h-38 rounded-full bg-[#F1F5F9] group-hover:bg-primary/10 text-[#1E293B] group-hover:text-primary flex items-center justify-center transition-colors">
-                  <Search size={18} className="stroke-[1.5] md:stroke-[1.85]" />
+                <div className="w-38 h-38 rounded-full bg-[#F1F5F9] group-hover:bg-primary/10 text-[#18202A] group-hover:text-primary flex items-center justify-center transition-colors">
+                  <Search size={18} strokeWidth={1.65} />
                 </div>
-                <span className="text-[12px] font-normal md:font-medium text-[#475569] md:text-[#334155] group-hover:text-[#0F172A] text-center leading-[1.35] text-balance transition-colors">
+                <span className="text-[12px] font-[450] text-[#374151] group-hover:text-[#18202A] text-center leading-[1.35] text-balance transition-colors">
                   Tìm tin nhắn
                 </span>
               </button>
@@ -469,10 +469,10 @@ const ChatInfoPanel = () => {
                   onClick={() => setGroupModalOpen(true)}
                   className="flex flex-col items-center gap-7 w-90 group cursor-pointer"
                 >
-                  <div className="w-38 h-38 rounded-full bg-[#F1F5F9] group-hover:bg-primary/10 text-[#1E293B] group-hover:text-primary flex items-center justify-center transition-colors">
-                    <UsersRoundPlusIcon size={18} className="stroke-[1.5] md:stroke-[1.85]" />
+                  <div className="w-38 h-38 rounded-full bg-[#F1F5F9] group-hover:bg-primary/10 text-[#18202A] group-hover:text-primary flex items-center justify-center transition-colors">
+                    <UsersRoundPlusIcon size={18} strokeWidth={1.65} />
                   </div>
-                  <span className="text-[12px] font-normal md:font-medium text-[#475569] md:text-[#334155] group-hover:text-[#0F172A] text-center leading-[1.35] text-balance transition-colors">
+                  <span className="text-[12px] font-[450] text-[#374151] group-hover:text-[#18202A] text-center leading-[1.35] text-balance transition-colors">
                     Tạo nhóm trò chuyện
                   </span>
                 </button>
@@ -489,15 +489,15 @@ const ChatInfoPanel = () => {
                 className="w-full flex items-center justify-between cursor-pointer group"
               >
                 <div className="flex items-center gap-10">
-                  <Users size={17} className="stroke-[1.5] md:stroke-[1.85] text-[#334155]" />
-                  <span className="text-[13.5px] font-medium md:font-semibold text-[#0F172A]">
+                  <Users size={17} strokeWidth={1.65} className="text-[#374151]" />
+                  <span className="text-[13.5px] font-medium text-[#18202A]">
                     Thành viên nhóm ({selectedConversation.participants?.length || 0})
                   </span>
                 </div>
                 {membersExpanded ? (
-                  <ChevronDown size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                  <ChevronDown size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
                 ) : (
-                  <ChevronRight size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                  <ChevronRight size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
                 )}
               </button>
 
@@ -518,13 +518,13 @@ const ChatInfoPanel = () => {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] font-medium text-[#0F172A] truncate">
+                        <div className="text-[13.5px] font-medium text-[#18202A] truncate">
                           {member.displayName || member.username}
                           {String(member._id) === String(user?._id) && (
-                            <span className="text-[#64748B] font-normal"> (Bạn)</span>
+                            <span className="text-[#4B5563] font-[450]"> (Bạn)</span>
                           )}
                         </div>
-                        <div className="text-[12px] text-[#475569] truncate">@{member.username}</div>
+                        <div className="text-[12px] font-[450] text-[#4B5563] truncate">@{member.username}</div>
                       </div>
                     </div>
                   ))}
@@ -541,16 +541,16 @@ const ChatInfoPanel = () => {
                 }`}
               >
                 <div className="flex items-center gap-10">
-                  <Users size={17} className="stroke-[1.5] md:stroke-[1.85] text-[#334155]" />
-                  <span className="text-[13.5px] font-medium md:font-semibold text-[#0F172A]">
+                  <Users size={17} strokeWidth={1.65} className="text-[#374151]" />
+                  <span className="text-[13.5px] font-medium text-[#18202A]">
                     {commonGroups.length} nhóm chung
                   </span>
                 </div>
                 {commonGroups.length > 0 &&
                   (commonGroupsExpanded ? (
-                    <ChevronDown size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                    <ChevronDown size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
                   ) : (
-                    <ChevronRight size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                    <ChevronRight size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
                   ))}
               </button>
 
@@ -573,10 +573,10 @@ const ChatInfoPanel = () => {
                         color="var(--color-primary)"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] font-medium text-[#0F172A] truncate">
+                        <div className="text-[13.5px] font-medium text-[#18202A] truncate">
                           {group.group?.name}
                         </div>
-                        <div className="text-[12px] text-[#475569]">
+                        <div className="text-[12px] font-[450] text-[#4B5563]">
                           {group.participants.length} thành viên
                         </div>
                       </div>
@@ -596,13 +596,13 @@ const ChatInfoPanel = () => {
                 mediaExpanded ? 'mb-10' : ''
               }`}
             >
-              <span className="text-[13.5px] font-medium md:font-semibold text-[#0F172A]">
+              <span className="text-[13.5px] font-medium text-[#18202A]">
                 Ảnh/Video {mediaItems.length > 0 ? `(${mediaItems.length})` : ''}
               </span>
               {mediaExpanded ? (
-                <ChevronDown size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                <ChevronDown size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
               ) : (
-                <ChevronRight size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                <ChevronRight size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
               )}
             </button>
 
@@ -617,7 +617,7 @@ const ChatInfoPanel = () => {
                   <button
                     type="button"
                     onClick={() => setArchiveTab('media')}
-                    className="w-full mt-12 py-9 rounded-lg bg-[#E7EDF3] hover:bg-[#DCE4EC] border border-[#CBD5E1]/70 text-[#0F172A] text-[13px] font-medium transition-colors cursor-pointer"
+                    className="w-full mt-12 py-9 rounded-lg bg-[#E7EDF3] hover:bg-[#DCE4EC] border border-[#CBD5E1]/70 text-[#18202A] text-[13px] font-medium transition-colors cursor-pointer"
                   >
                     Xem tất cả
                   </button>
@@ -630,7 +630,7 @@ const ChatInfoPanel = () => {
                     draggable={false}
                     className="w-110 h-110 object-contain select-none"
                   />
-                  <span className="mt-6 text-[#64748B] text-[12.5px] font-normal leading-snug max-w-230">
+                  <span className="mt-6 text-[#4B5563] text-[12.5px] font-[450] leading-snug max-w-230">
                     Chưa có Ảnh/Video được chia sẻ trong hội thoại này
                   </span>
                 </div>
@@ -646,13 +646,13 @@ const ChatInfoPanel = () => {
                 fileExpanded ? 'mb-10' : ''
               }`}
             >
-              <span className="text-[13.5px] font-medium md:font-semibold text-[#0F172A]">
+              <span className="text-[13.5px] font-medium text-[#18202A]">
                 File {fileItems.length > 0 ? `(${fileItems.length})` : ''}
               </span>
               {fileExpanded ? (
-                <ChevronDown size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                <ChevronDown size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
               ) : (
-                <ChevronRight size={16} strokeWidth={1.8} className="text-[#64748B] group-hover:text-[#1E293B]" />
+                <ChevronRight size={16} strokeWidth={1.65} className="text-[#5C6672] group-hover:text-[#18202A]" />
               )}
             </button>
 
@@ -665,7 +665,7 @@ const ChatInfoPanel = () => {
                   <button
                     type="button"
                     onClick={() => setArchiveTab('files')}
-                    className="w-full mt-10 py-9 rounded-lg bg-[#E7EDF3] hover:bg-[#DCE4EC] border border-[#CBD5E1]/70 text-[#0F172A] text-[13px] font-medium transition-colors cursor-pointer"
+                    className="w-full mt-10 py-9 rounded-lg bg-[#E7EDF3] hover:bg-[#DCE4EC] border border-[#CBD5E1]/70 text-[#18202A] text-[13px] font-medium transition-colors cursor-pointer"
                   >
                     Xem tất cả
                   </button>
@@ -678,7 +678,7 @@ const ChatInfoPanel = () => {
                     draggable={false}
                     className="w-110 h-110 object-contain select-none"
                   />
-                  <span className="mt-6 text-[#64748B] text-[12.5px] font-normal leading-snug max-w-230">
+                  <span className="mt-6 text-[#4B5563] text-[12.5px] font-[450] leading-snug max-w-230">
                     Chưa có File được chia sẻ trong hội thoại này
                   </span>
                 </div>
@@ -692,14 +692,14 @@ const ChatInfoPanel = () => {
                 <button
                   type="button"
                   onClick={confirmRemoveFriend}
-                  className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer text-[13.5px] font-normal md:font-medium"
+                  className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer text-[13.5px] font-medium"
                 >
-                  <UserRoundMinus size={17} className="stroke-[1.55] md:stroke-[1.75]" />
+                  <UserRoundMinus size={17} strokeWidth={1.65} />
                   <span>Xóa bạn</span>
                 </button>
               ) : hasSentRequest ? (
-                <div className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-[#475569] text-[13.5px] font-normal md:font-medium">
-                  <UserRoundPlus size={17} className="stroke-[1.55] md:stroke-[1.75]" />
+                <div className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-[#4B5563] text-[13.5px] font-[450]">
+                  <UserRoundPlus size={17} strokeWidth={1.65} />
                   <span>Đã gửi lời mời kết bạn</span>
                 </div>
               ) : !hasReceivedRequest ? (
@@ -707,9 +707,9 @@ const ChatInfoPanel = () => {
                   type="button"
                   disabled={actionLoadingId === friend._id}
                   onClick={() => sendRequest(friend._id)}
-                  className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-primary hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50 text-[13.5px] font-normal md:font-medium"
+                  className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-primary hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50 text-[13.5px] font-medium"
                 >
-                  <UserRoundPlus size={17} className="stroke-[1.55] md:stroke-[1.75]" />
+                  <UserRoundPlus size={17} strokeWidth={1.65} />
                   <span>{actionLoadingId === friend._id ? 'Đang gửi lời mời...' : 'Kết bạn'}</span>
                 </button>
               ) : null
@@ -718,9 +718,9 @@ const ChatInfoPanel = () => {
             <button
               type="button"
               onClick={confirmDeleteConversation}
-              className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer text-[13.5px] font-normal md:font-medium"
+              className="w-full flex items-center gap-10 px-10 py-10 rounded-lg text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer text-[13.5px] font-medium"
             >
-              <Trash2 size={17} className="stroke-[1.55] md:stroke-[1.75]" />
+              <Trash2 size={17} strokeWidth={1.65} />
               <span>Xóa lịch sử trò chuyện</span>
             </button>
           </div>

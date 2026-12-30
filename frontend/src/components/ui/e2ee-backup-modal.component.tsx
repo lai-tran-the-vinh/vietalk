@@ -92,16 +92,16 @@ export const E2EEBackupModal: React.FC<E2EEBackupModalProps> = ({ open, onClose 
       styles={modalStyles}
     >
       <div className="h-50 px-20 flex items-center justify-between border-b border-gray-100 bg-white">
-        <span className="text-[15px] font-semibold text-[#111827]">
+        <span className="text-[15.5px] font-[520] text-[#18202A]">
           Sao lưu tin nhắn mã hóa
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="w-30 h-30 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer transition-colors outline-none"
+          className="w-30 h-30 -mr-4 rounded-full flex items-center justify-center text-[#4B5563] hover:bg-gray-100 hover:text-[#18202A] cursor-pointer transition-colors outline-none"
           title="Đóng"
         >
-          <X size={18} strokeWidth={2} />
+          <X size={18} strokeWidth={1.65} />
         </button>
       </div>
 
@@ -113,21 +113,21 @@ export const E2EEBackupModal: React.FC<E2EEBackupModalProps> = ({ open, onClose 
       >
         <div className="px-20 pt-16 pb-18">
           {/* Dòng trạng thái tối giản, không khung màu hay icon rườm rà */}
-          <div className="pb-14 mb-14 border-b border-gray-100 flex items-baseline justify-between gap-12 text-[13px]">
-            <span className="text-[#6B7280]">Trạng thái</span>
+          <div className="pb-14 mb-14 border-b border-gray-100 flex items-baseline justify-between gap-12 text-[13px] font-[450]">
+            <span className="text-[#4B5563]">Trạng thái</span>
             <div className="text-right">
-              <span className={hasE2eeBackup ? 'text-[#007E6E]' : 'text-[#6B7280]'}>
+              <span className={hasE2eeBackup ? 'font-medium text-[#007E6E]' : 'text-[#4B5563]'}>
                 {hasE2eeBackup ? 'Đang bật' : 'Chưa bật'}
               </span>
               {hasE2eeBackup && e2eeBackupUpdatedAt && (
-                <div className="text-[12px] text-[#9CA3AF] mt-1">
+                <div className="text-[12px] text-[#5C6672] mt-1">
                   Cập nhật lúc {formatBackupDate(e2eeBackupUpdatedAt)}
                 </div>
               )}
             </div>
           </div>
 
-          <p className="text-[13px] text-[#6B7280] leading-relaxed mb-16">
+          <p className="text-[13px] font-[450] text-[#4B5563] leading-relaxed mb-16">
             Dùng mã PIN 6 chữ số để khôi phục lịch sử tin nhắn khi đăng nhập trên thiết bị khác. Mã
             PIN chỉ được xử lý trên máy của bạn và không lưu trên máy chủ.
           </p>
@@ -135,7 +135,7 @@ export const E2EEBackupModal: React.FC<E2EEBackupModalProps> = ({ open, onClose 
           <Form.Item
             name="pin"
             label={
-              <span className="text-[13px] text-gray-700">
+              <span className="text-[13px] font-[450] text-[#374151]">
                 {hasE2eeBackup ? 'Mã PIN mới (6 chữ số)' : 'Mã PIN khôi phục (6 chữ số)'}
               </span>
             }
@@ -156,7 +156,7 @@ export const E2EEBackupModal: React.FC<E2EEBackupModalProps> = ({ open, onClose 
 
           <Form.Item
             name="confirmPin"
-            label={<span className="text-[13px] text-gray-700">Nhập lại mã PIN</span>}
+            label={<span className="text-[13px] font-[450] text-[#374151]">Nhập lại mã PIN</span>}
             dependencies={['pin']}
             rules={[
               { required: true, message: 'Vui lòng nhập lại mã PIN.' },
@@ -276,27 +276,27 @@ export const E2EERestoreModal: React.FC<E2EERestoreModalProps> = ({ open, onClos
       styles={modalStyles}
     >
       <div className="h-50 px-20 flex items-center justify-between border-b border-gray-100 bg-white">
-        <span className="text-[15px] font-semibold text-[#111827]">
+        <span className="text-[15.5px] font-[520] text-[#18202A]">
           Khôi phục tin nhắn mã hóa
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="w-30 h-30 -mr-4 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer transition-colors outline-none"
+          className="w-30 h-30 -mr-4 rounded-full flex items-center justify-center text-[#4B5563] hover:bg-gray-100 hover:text-[#18202A] cursor-pointer transition-colors outline-none"
           title="Để sau"
         >
-          <X size={18} strokeWidth={2} />
+          <X size={18} strokeWidth={1.65} />
         </button>
       </div>
 
       <div className="px-20 pt-16 pb-18">
-        <p className="text-[13px] text-[#4B5563] leading-relaxed mb-16">
+        <p className="text-[13px] font-[450] text-[#4B5563] leading-relaxed mb-16">
           Thiết bị này chưa có khóa giải mã tin nhắn cũ. Nhập mã PIN 6 chữ số bạn đã sao lưu để đọc
           lại toàn bộ lịch sử trò chuyện.
         </p>
 
         <div className="mb-10">
-          <div className="text-[13px] text-gray-700 mb-6">Mã PIN khôi phục</div>
+          <div className="text-[13px] font-[450] text-[#374151] mb-6">Mã PIN khôi phục</div>
           <Input.OTP
             length={6}
             mask="•"
@@ -330,7 +330,7 @@ export const E2EERestoreModal: React.FC<E2EERestoreModalProps> = ({ open, onClos
               <button
                 type="button"
                 onClick={() => setShowResetWarning(true)}
-                className="text-[13px] text-gray-500 hover:text-gray-800 hover:underline underline-offset-4 cursor-pointer"
+                className="text-[13px] font-[450] text-[#4B5563] hover:text-[#18202A] hover:underline underline-offset-4 cursor-pointer"
               >
                 Quên mã PIN?
               </button>

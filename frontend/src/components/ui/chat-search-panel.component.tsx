@@ -108,18 +108,18 @@ const ChatSearchPanel = () => {
           className="flex md:hidden w-34 h-34 mr-6 rounded-lg items-center justify-center text-white hover:bg-white/15 cursor-pointer transition-colors shrink-0"
           aria-label="Quay lại"
         >
-          <ArrowLeft size={20} strokeWidth={1.6} />
+          <ArrowLeft size={20} strokeWidth={1.65} />
         </button>
-        <Typography.Text className="flex-1 md:flex-none font-medium! md:font-semibold! text-[15.5px]! md:text-[15px]! text-white! md:text-[#0F172A]! truncate!">
+        <Typography.Text className="flex-1 md:flex-none font-[520]! text-[15.5px]! md:text-[15px]! text-white! md:text-[#18202A]! truncate!">
           Tìm trong cuộc trò chuyện
         </Typography.Text>
         <button
           type="button"
           onClick={() => setSearchOpen(false)}
-          className="hidden md:flex w-34 h-34 rounded-lg items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer transition-colors shrink-0"
+          className="hidden md:flex w-34 h-34 rounded-lg items-center justify-center text-[#4B5563] hover:text-[#18202A] hover:bg-[#F1F5F9] cursor-pointer transition-colors shrink-0"
           title="Đóng"
         >
-          <X size={18} strokeWidth={1.75} />
+          <X size={18} strokeWidth={1.65} />
         </button>
       </Flex>
 
@@ -130,19 +130,19 @@ const ChatSearchPanel = () => {
           prefix={
             <Search
               size={15.5}
-              strokeWidth={1.9}
-              className="text-[#64748B] group-focus-within:text-primary transition-colors"
+              strokeWidth={1.65}
+              className="text-[#4B5563] group-focus-within:text-primary transition-colors"
             />
           }
           placeholder="Nhập từ khóa tìm kiếm..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           allowClear
-          className="group h-38! px-14! rounded-full! bg-[#F4F6F9]! border! border-[#E2E8F0]! hover:bg-[#EEF2F6]! hover:border-[#CBD5E1]! focus-within:bg-white! focus-within:border-primary/60! focus-within:ring-2! focus-within:ring-primary/12! shadow-none! focus-within:shadow-none! transition-all! [&_.ant-input-prefix]:mr-8! [&_.ant-input]:bg-transparent! [&_.ant-input]:text-[13.5px]! [&_.ant-input]:font-medium! [&_.ant-input]:text-[#0F172A]! [&_.ant-input::placeholder]:text-[#94A3B8]! [&_.ant-input::placeholder]:font-normal!"
+          className="group h-38! px-14! rounded-full! bg-[#F4F6F9]! border! border-[#E2E8F0]! hover:bg-[#EEF2F6]! hover:border-[#CBD5E1]! focus-within:bg-white! focus-within:border-primary/60! focus-within:ring-2! focus-within:ring-primary/12! shadow-none! focus-within:shadow-none! transition-all! [&_.ant-input-prefix]:mr-8! [&_.ant-input]:bg-transparent! [&_.ant-input]:text-[13.5px]! [&_.ant-input]:font-[450]! [&_.ant-input]:text-[#18202A]! [&_.ant-input::placeholder]:text-[#5C6672]! [&_.ant-input::placeholder]:font-[450]!"
         />
         {searchQuery.trim() && (
           <Flex align="center" justify="space-between" className="mt-8!">
-            <Typography.Text className="text-gray-500! text-xs!">
+            <Typography.Text className="text-[#4B5563]! text-[12px]! font-[450]!">
               {searchLoading
                 ? 'Đang tìm...'
                 : searchResults.length > 0
@@ -156,20 +156,20 @@ const ChatSearchPanel = () => {
                   className={`p-4! rounded! transition-colors! ${
                     searchIndex === 0
                       ? 'text-gray-300! cursor-not-allowed!'
-                      : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
+                      : 'text-[#4B5563]! hover:text-[#18202A]! hover:bg-gray-100! cursor-pointer!'
                   }`}
                 >
-                  <ChevronUp size={16} />
+                  <ChevronUp size={16} strokeWidth={1.65} />
                 </div>
                 <div
                   onClick={goNext}
                   className={`p-4! rounded! transition-colors! ${
                     searchIndex === searchResults.length - 1
                       ? 'text-gray-300! cursor-not-allowed!'
-                      : 'text-gray-500! hover:bg-gray-100! cursor-pointer!'
+                      : 'text-[#4B5563]! hover:text-[#18202A]! hover:bg-gray-100! cursor-pointer!'
                   }`}
                 >
-                  <ChevronDown size={16} />
+                  <ChevronDown size={16} strokeWidth={1.65} />
                 </div>
               </Flex>
             )}
@@ -194,7 +194,7 @@ const ChatSearchPanel = () => {
                 wrapperStyle={{ width: '100%' }}
               />
             </div>
-            <Typography.Text className="text-gray-500! text-[14px]!">
+            <Typography.Text className="text-[#4B5563]! text-[13.5px]! font-[450]!">
               Nhập từ khóa để tìm kiếm tin nhắn trong trò chuyện
             </Typography.Text>
           </Flex>
@@ -210,7 +210,7 @@ const ChatSearchPanel = () => {
                 wrapperStyle={{ width: '100%' }}
               />
             </div>
-            <Typography.Text className="text-gray-400! text-sm!">
+            <Typography.Text className="text-[#4B5563]! text-[13.5px]! font-[450]!">
               Không tìm thấy tin nhắn nào khớp với "{searchQuery}"
             </Typography.Text>
           </Flex>
@@ -249,14 +249,14 @@ const ChatSearchPanel = () => {
                   />
                   <div className="flex-1 min-w-0">
                     <Flex align="center" justify="space-between" className="mb-2!">
-                      <Typography.Text className="font-medium! text-[15px]! xl:text-[14px]! text-gray-800!">
+                      <Typography.Text className="font-medium! text-[14px]! text-[#18202A]!">
                         {senderName}
                       </Typography.Text>
-                      <Typography.Text className="text-[12px]! xl:text-[11px]! text-gray-400! shrink-0! ml-8!">
+                      <Typography.Text className="text-[11.5px]! font-[450]! text-[#4B5563]! shrink-0! ml-8!">
                         {TimeHelper.formatMongoDateToVNTime(msg.createdAt)}
                       </Typography.Text>
                     </Flex>
-                    <Typography.Text className="text-[14px]! xl:text-[13px]! text-gray-600! line-clamp-2! block!">
+                    <Typography.Text className="text-[13px]! font-[450]! text-[#4B5563]! line-clamp-2! block!">
                       <HighlightText text={msg.content || ''} highlight={searchQuery} />
                     </Typography.Text>
                   </div>

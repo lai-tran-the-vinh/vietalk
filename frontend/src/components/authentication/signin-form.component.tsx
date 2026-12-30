@@ -21,10 +21,10 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
 
   return (
     <Card {...props} className={`border-none! ${className || ''}`}>
-      <Typography.Title level={3} className="mb-4! font-medium!">
+      <Typography.Title level={3} className="mb-4! font-[520]! text-[#18202A]!">
         Đăng nhập
       </Typography.Title>
-      <Typography.Text className="block! mb-10!">
+      <Typography.Text className="block! mb-10! text-[#4B5563]! font-[450]! text-[13.5px]!">
         Vui lòng đăng nhập vào tài khoản của bạn.
       </Typography.Text>
       <Form
@@ -63,7 +63,7 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
         <div className="flex justify-end mb-12">
           <Link
             to="/forgot-password"
-            className="text-[13px] text-primary! hover:underline underline-offset-4"
+            className="text-[13px] font-medium text-primary! hover:underline underline-offset-4"
           >
             Quên mật khẩu?
           </Link>
@@ -81,9 +81,9 @@ const SigninForm = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
         </Form.Item>
       </Form>
 
-      <div className="text-center text-sm">
-        Chưa có tài khoản{' '}
-        <Link to="/signup" className="underline text-primary! underline-offset-4">
+      <div className="text-center text-[13.5px] font-[450] text-[#4B5563]">
+        Chưa có tài khoản?{' '}
+        <Link to="/signup" className="font-medium underline text-primary! underline-offset-4">
           Đăng ký
         </Link>
       </div>

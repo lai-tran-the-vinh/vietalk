@@ -34,7 +34,7 @@ const ConversationDeleteModal = ({
   return (
     <Modal
       centered
-      title={<Typography.Text className="text-lg! font-medium!">Xóa hội thoại</Typography.Text>}
+      title={<Typography.Text className="text-[15.5px]! font-[520]! text-[#18202A]!">Xóa hội thoại</Typography.Text>}
       open={open}
       onCancel={onClose}
       footer={[
@@ -53,8 +53,8 @@ const ConversationDeleteModal = ({
         </Button>,
       ]}
     >
-      <div className="my-20">
-        <Typography.Text className="text-gray-600! text-[16px]!">
+      <div className="my-16">
+        <Typography.Text className="text-[#4B5563]! font-[450]! text-[14px]! leading-relaxed!">
           Bạn có chắc chắn muốn xóa đoạn hội thoại này? Tất cả tin nhắn sẽ bị xóa vĩnh viễn và không
           thể khôi phục.
         </Typography.Text>

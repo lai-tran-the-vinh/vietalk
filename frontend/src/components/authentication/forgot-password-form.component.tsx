@@ -86,10 +86,10 @@ export const ForgotPasswordForm: React.FC = () => {
 
       {step === 'email' ? (
         <div>
-          <Typography.Title level={3} className="mb-4! font-semibold! text-[#111827]!">
+          <Typography.Title level={3} className="mb-4! font-[520]! text-[#18202A]!">
             Quên mật khẩu
           </Typography.Title>
-          <Typography.Text className="block! mb-20! text-[#6B7280]! text-[13.5px]!">
+          <Typography.Text className="block! mb-20! text-[#4B5563]! font-[450]! text-[13.5px]!">
             Nhập email đã đăng ký tài khoản Vietalk. Chúng tôi sẽ gửi mã xác thực 6 chữ số để bạn
             đặt lại mật khẩu mới.
           </Typography.Text>
@@ -110,7 +110,7 @@ export const ForgotPasswordForm: React.FC = () => {
             >
               <Input
                 placeholder="ban@example.com"
-                className="h-44! rounded-[8px]!"
+                className="h-44! rounded-lg!"
                 autoComplete="email"
                 disabled={loading}
               />
@@ -120,15 +120,15 @@ export const ForgotPasswordForm: React.FC = () => {
               type="primary"
               htmlType="submit"
               loading={loading}
-              className="h-44! mt-6! w-full! rounded-[8px]! shadow-none!"
+              className="h-44! mt-6! w-full! rounded-lg! shadow-none!"
             >
               Gửi mã xác thực
             </Button>
           </Form>
 
-          <div className="text-center text-[13.5px] text-gray-600 mt-18">
+          <div className="text-center text-[13.5px] font-[450] text-[#4B5563] mt-18">
             Đã nhớ mật khẩu?{' '}
-            <Link to="/signin" className="text-primary! hover:underline underline-offset-4">
+            <Link to="/signin" className="font-medium text-primary! hover:underline underline-offset-4">
               Quay lại đăng nhập
             </Link>
           </div>
@@ -139,18 +139,18 @@ export const ForgotPasswordForm: React.FC = () => {
             type="button"
             onClick={() => setStep('email')}
             disabled={loading}
-            className="inline-flex items-center gap-6 text-[13px] text-gray-500 hover:text-gray-900 mb-14 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-6 text-[13px] font-[450] text-[#4B5563] hover:text-[#18202A] mb-14 cursor-pointer transition-colors"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={14} strokeWidth={1.65} />
             <span>Đổi email khác</span>
           </button>
 
-          <Typography.Title level={3} className="mb-4! font-semibold! text-[#111827]!">
+          <Typography.Title level={3} className="mb-4! font-[520]! text-[#18202A]!">
             Đặt lại mật khẩu
           </Typography.Title>
-          <Typography.Text className="block! mb-18! text-[#6B7280]! text-[13.5px]! leading-relaxed!">
+          <Typography.Text className="block! mb-18! text-[#4B5563]! font-[450]! text-[13.5px]! leading-relaxed!">
             Mã 6 chữ số đã được gửi tới{' '}
-            <span className="text-[#111827] whitespace-nowrap">{targetEmail}</span>.
+            <span className="font-medium text-[#18202A] whitespace-nowrap">{targetEmail}</span>.
           </Typography.Text>
 
           <Form
@@ -181,7 +181,7 @@ export const ForgotPasswordForm: React.FC = () => {
             >
               <Input.Password
                 placeholder="Tối thiểu 6 ký tự"
-                className="h-42! rounded-[8px]!"
+                className="h-42! rounded-lg!"
                 autoComplete="new-password"
                 disabled={loading}
               />
@@ -205,7 +205,7 @@ export const ForgotPasswordForm: React.FC = () => {
             >
               <Input.Password
                 placeholder="Nhập lại mật khẩu mới"
-                className="h-42! rounded-[8px]!"
+                className="h-42! rounded-lg!"
                 autoComplete="new-password"
                 disabled={loading}
               />
@@ -215,22 +215,22 @@ export const ForgotPasswordForm: React.FC = () => {
               type="primary"
               htmlType="submit"
               loading={loading}
-              className="h-44! mt-6! w-full! rounded-[8px]! shadow-none!"
+              className="h-44! mt-6! w-full! rounded-lg! shadow-none!"
             >
               Xác nhận đặt lại mật khẩu
             </Button>
           </Form>
 
-          <div className="text-center text-[13px] text-gray-500 mt-16">
+          <div className="text-center text-[13px] font-[450] text-[#4B5563] mt-16">
             Không nhận được mã?{' '}
             {cooldown > 0 ? (
-              <span className="text-gray-400">Gửi lại sau {cooldown}s</span>
+              <span className="text-[#5C6672] tabular-nums">Gửi lại sau {cooldown}s</span>
             ) : (
               <button
                 type="button"
                 onClick={handleResend}
                 disabled={loading}
-                className="text-primary hover:underline underline-offset-4 cursor-pointer"
+                className="font-medium text-primary hover:underline underline-offset-4 cursor-pointer"
               >
                 Gửi lại mã
               </button>

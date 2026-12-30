@@ -286,7 +286,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
 
   const renderStatusSuffix = (state: FieldCheckState) => {
     if (state.status === 'checking') {
-      return <Loader2 size={15} className="text-gray-400 animate-spin" />;
+      return <Loader2 size={15} className="text-[#5C6672] animate-spin" />;
     }
     if (state.status === 'available') {
       return <Check size={15} strokeWidth={2.2} className="text-primary" />;
@@ -332,10 +332,10 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
 
       {step === 'form' && (
         <>
-          <Typography.Title level={3} className="mb-4! font-medium!">
+          <Typography.Title level={3} className="mb-4! font-[520]! text-[#18202A]!">
             Đăng ký
           </Typography.Title>
-          <Typography.Text className="block! mb-18! text-gray-500!">
+          <Typography.Text className="block! mb-18! text-[#4B5563]! font-[450]! text-[13.5px]!">
             Chào mừng bạn đến với Vietalk, vui lòng điền thông tin để tạo tài khoản!
           </Typography.Text>
 
@@ -382,7 +382,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
               }
               help={
                 usernameCheck.status === 'checking' ? (
-                  <span className="text-[12px] text-gray-400">Đang kiểm tra tên đăng nhập...</span>
+                  <span className="text-[12px] font-[450] text-[#5C6672]">Đang kiểm tra tên đăng nhập...</span>
                 ) : usernameCheck.status === 'available' ? (
                   <span className="text-[12px] text-primary">{usernameCheck.message}</span>
                 ) : usernameCheck.status === 'taken' || usernameCheck.status === 'invalid' ? (
@@ -423,7 +423,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
               }
               help={
                 emailCheck.status === 'checking' ? (
-                  <span className="text-[12px] text-gray-400">Đang kiểm tra email...</span>
+                  <span className="text-[12px] font-[450] text-[#5C6672]">Đang kiểm tra email...</span>
                 ) : emailCheck.status === 'available' ? (
                   <span className="text-[12px] text-primary">{emailCheck.message}</span>
                 ) : emailCheck.status === 'taken' || emailCheck.status === 'invalid' ? (
@@ -482,9 +482,9 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             </Form.Item>
           </Form>
 
-          <div className="text-center text-sm text-gray-600">
+          <div className="text-center text-[13.5px] font-[450] text-[#4B5563]">
             Bạn đã có tài khoản?{' '}
-            <Link to="/signin" className="underline text-primary! underline-offset-4">
+            <Link to="/signin" className="font-medium underline text-primary! underline-offset-4">
               Đăng nhập
             </Link>
           </div>
@@ -497,19 +497,19 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             type="button"
             onClick={handleBackToForm}
             disabled={loading}
-            className="inline-flex items-center gap-6 text-[13px] text-gray-500 hover:text-gray-800 cursor-pointer transition-colors mb-16 disabled:opacity-50"
+            className="inline-flex items-center gap-6 text-[13px] font-[450] text-[#4B5563] hover:text-[#18202A] cursor-pointer transition-colors mb-16 disabled:opacity-50"
           >
-            <ArrowLeft size={14} strokeWidth={2} />
+            <ArrowLeft size={14} strokeWidth={1.65} />
             <span>Quay lại chỉnh sửa</span>
           </button>
 
-          <Typography.Title level={3} className="mb-6! font-medium!">
+          <Typography.Title level={3} className="mb-6! font-[520]! text-[#18202A]!">
             Xác thực địa chỉ email
           </Typography.Title>
 
-          <Typography.Text className="block! text-gray-500! text-[14px]! leading-relaxed!">
+          <Typography.Text className="block! text-[#4B5563]! font-[450]! text-[13.5px]! leading-relaxed!">
             Nhập mã 6 chữ số đã được gửi tới
-            <span className="block font-medium text-gray-900 mt-2 wrap-break-words">
+            <span className="block font-medium text-[#18202A] mt-2 wrap-break-words">
               {pendingEmail}
             </span>
           </Typography.Text>
@@ -530,7 +530,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             }}
             className="w-full flex flex-col items-center"
           >
-            <div className="mt-24 mb-8 w-full flex justify-center [&_.ant-otp]:gap-6! sm:[&_.ant-otp]:gap-8! [&_.ant-otp-input]:w-40! [&_.ant-otp-input]:h-46! sm:[&_.ant-otp-input]:w-48! sm:[&_.ant-otp-input]:h-50! [&_.ant-otp-input]:text-[18px]! [&_.ant-otp-input]:font-semibold!">
+            <div className="mt-24 mb-8 w-full flex justify-center [&_.ant-otp]:gap-6! sm:[&_.ant-otp]:gap-8! [&_.ant-otp-input]:w-40! [&_.ant-otp-input]:h-46! sm:[&_.ant-otp-input]:w-48! sm:[&_.ant-otp-input]:h-50! [&_.ant-otp-input]:text-[18px]! [&_.ant-otp-input]:font-medium!">
               <Input.OTP
                 length={6}
                 size="large"
@@ -560,10 +560,10 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             </Button>
           </form>
 
-          <div className="mt-16 text-center text-[13px] text-gray-500">
+          <div className="mt-16 text-center text-[13px] font-[450] text-[#4B5563]">
             Không nhận được mã?{' '}
             {cooldown > 0 ? (
-              <span className="font-medium text-gray-400 tabular-nums">
+              <span className="font-[450] text-[#5C6672] tabular-nums">
                 Gửi lại sau {cooldown}s
               </span>
             ) : (
@@ -590,10 +590,10 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             onChange={handleAvatarFilePicked}
           />
 
-          <Typography.Title level={3} className="mb-6! font-medium! w-full text-left!">
+          <Typography.Title level={3} className="mb-6! font-[520]! text-[#18202A]! w-full text-left!">
             Chọn ảnh đại diện
           </Typography.Title>
-          <Typography.Text className="block! w-full text-left! text-gray-500! text-[14px]!">
+          <Typography.Text className="block! w-full text-left! text-[#4B5563]! font-[450]! text-[13.5px]!">
             Tài khoản đã được kích hoạt. Thêm ảnh đại diện để bạn bè dễ dàng nhận ra bạn.
           </Typography.Text>
 
@@ -642,7 +642,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             </button>
           </div>
 
-          <div className="text-[15px] font-semibold text-gray-900">{displayName}</div>
+          <div className="text-[15px] font-medium text-[#18202A]">{displayName}</div>
           {croppedPreviewUrl && (
             <button
               type="button"
@@ -668,7 +668,7 @@ export function SignupForm({ className, ...props }: React.HTMLAttributes<HTMLDiv
             type="text"
             disabled={loading}
             onClick={() => navigate('/chat', { replace: true })}
-            className="w-full! h-40! mt-8! text-gray-500! hover:text-gray-800!"
+            className="w-full! h-40! mt-8! text-[#4B5563]! hover:text-[#18202A]!"
           >
             Bỏ qua, vào trò chuyện ngay
           </Button>

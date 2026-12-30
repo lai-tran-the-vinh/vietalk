@@ -49,7 +49,7 @@ const NotificationSettingsModal: React.FC<NotificationSettingsModalProps> = ({ o
       footer={null}
       centered
       width={420}
-      title={<span className="text-[16px] font-semibold text-[#111827]">Cài đặt thông báo</span>}
+      title={<span className="text-[15.5px] font-[520] text-[#18202A]">Cài đặt thông báo</span>}
       styles={{
         body: { paddingTop: 8, paddingBottom: 4 },
       }}
@@ -58,14 +58,14 @@ const NotificationSettingsModal: React.FC<NotificationSettingsModalProps> = ({ o
         {/* Thông báo đẩy / Desktop */}
         <div className="py-12 flex items-start justify-between gap-14">
           <div className="flex items-start gap-10 min-w-0">
-            <Bell size={17} strokeWidth={1.8} className="text-gray-500 mt-2 shrink-0" />
+            <Bell size={17} strokeWidth={1.65} className="text-[#4B5563] mt-2 shrink-0" />
             <div className="min-w-0">
-              <div className="text-[14px] font-normal text-[#111827]">Thông báo trên thiết bị</div>
-              <div className="text-[12.5px] text-[#6B7280] mt-2 leading-snug">
+              <div className="text-[14px] font-medium text-[#18202A]">Thông báo trên thiết bị</div>
+              <div className="text-[12.5px] font-[450] text-[#4B5563] mt-2 leading-snug">
                 {desktopStatusText}
               </div>
               {swWarning && desktopEnabled && (
-                <div className="text-[12px] text-[#B45309] mt-4 leading-snug">{swWarning}</div>
+                <div className="text-[12px] font-[450] text-[#B45309] mt-4 leading-snug">{swWarning}</div>
               )}
             </div>
           </div>
@@ -80,10 +80,10 @@ const NotificationSettingsModal: React.FC<NotificationSettingsModalProps> = ({ o
         {/* Âm thanh thông báo */}
         <div className="py-12 flex items-center justify-between gap-14">
           <div className="flex items-start gap-10 min-w-0">
-            <Volume2 size={17} strokeWidth={1.8} className="text-gray-500 mt-2 shrink-0" />
+            <Volume2 size={17} strokeWidth={1.65} className="text-[#4B5563] mt-2 shrink-0" />
             <div className="min-w-0">
-              <div className="text-[14px] font-normal text-[#111827]">Âm thanh thông báo</div>
-              <div className="text-[12.5px] text-[#6B7280] mt-2 leading-snug">
+              <div className="text-[14px] font-medium text-[#18202A]">Âm thanh thông báo</div>
+              <div className="text-[12.5px] font-[450] text-[#4B5563] mt-2 leading-snug">
                 Phát tiếng chuông nhẹ khi có tin nhắn hoặc lời mời mới
               </div>
             </div>
@@ -94,10 +94,10 @@ const NotificationSettingsModal: React.FC<NotificationSettingsModalProps> = ({ o
         {/* Xem trước nội dung */}
         <div className="py-12 flex items-center justify-between gap-14">
           <div className="flex items-start gap-10 min-w-0">
-            <Eye size={17} strokeWidth={1.8} className="text-gray-500 mt-2 shrink-0" />
+            <Eye size={17} strokeWidth={1.65} className="text-[#4B5563] mt-2 shrink-0" />
             <div className="min-w-0">
-              <div className="text-[14px] font-normal text-[#111827]">Hiển thị nội dung xem trước</div>
-              <div className="text-[12.5px] text-[#6B7280] mt-2 leading-snug">
+              <div className="text-[14px] font-medium text-[#18202A]">Hiển thị nội dung xem trước</div>
+              <div className="text-[12.5px] font-[450] text-[#4B5563] mt-2 leading-snug">
                 Tắt để ẩn nội dung tin nhắn trên popup thông báo
               </div>
             </div>

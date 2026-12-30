@@ -266,7 +266,7 @@ const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
   return (
     <Modal
       open={open}
-      title="Chỉnh sửa ảnh đại diện"
+      title={<span className="text-[15.5px] font-[520] text-[#18202A]">Chỉnh sửa ảnh đại diện</span>}
       onCancel={onCancel}
       centered
       destroyOnHidden
@@ -305,7 +305,7 @@ const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
           />
         </div>
 
-        <p className="text-[12.5px] text-gray-500 mt-12 mb-6">
+        <p className="text-[12.5px] font-[450] text-[#4B5563] mt-12 mb-6">
           Kéo để canh giữa khuôn mặt, cuộn chuột hoặc kéo thanh trượt để phóng to
         </p>
 

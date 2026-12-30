@@ -10,7 +10,7 @@ import {
   Input,
   Select,
 } from 'antd';
-import { Ellipsis, Search, Users } from 'lucide-react';
+import { Ellipsis, MailOpen, Search, Send, UserRound, Users, UsersRound } from 'lucide-react';
 import Avatar from 'react-avatar';
 import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
@@ -30,8 +30,8 @@ const EmptyState = ({ title, description }: { title: string; description: string
       draggable={false}
       className="w-190 sm:w-220 h-auto object-contain mb-12"
     />
-    <div className="text-[16.5px] font-medium text-[#334155] leading-snug">{title}</div>
-    <div className="text-[14px] font-[450] text-[#64748B] mt-6 max-w-360 leading-relaxed">
+    <div className="text-[16px] font-medium text-[#18202A] leading-snug">{title}</div>
+    <div className="text-[14px] font-[450] text-[#4B5563] mt-6 max-w-360 leading-relaxed">
       {description}
     </div>
   </div>
@@ -117,12 +117,28 @@ const Friend: React.FC = () => {
 
   const activeHeader =
     activeTab === 'friends-list'
-      ? { title: 'Danh sách bạn bè', count: friendsList.length }
+      ? {
+          title: 'Danh sách bạn bè',
+          count: friendsList.length,
+          icon: <UserRound size={18} strokeWidth={1.65} className="text-[#374151] shrink-0" />,
+        }
       : activeTab === 'groups-list'
-        ? { title: 'Danh sách nhóm', count: groupConversations.length }
+        ? {
+            title: 'Danh sách nhóm',
+            count: groupConversations.length,
+            icon: <UsersRound size={18} strokeWidth={1.65} className="text-[#374151] shrink-0" />,
+          }
         : activeTab === 'sent-requests'
-          ? { title: 'Lời mời đã gửi', count: sentRequests.length }
-          : { title: 'Lời mời đã nhận', count: receivedRequests.length };
+          ? {
+              title: 'Lời mời đã gửi',
+              count: sentRequests.length,
+              icon: <Send size={17} strokeWidth={1.65} className="text-[#374151] shrink-0" />,
+            }
+          : {
+              title: 'Lời mời đã nhận',
+              count: receivedRequests.length,
+              icon: <MailOpen size={18} strokeWidth={1.65} className="text-[#374151] shrink-0" />,
+            };
 
   return (
     <div className="w-full h-full flex flex-col bg-white">
@@ -134,52 +150,74 @@ const Friend: React.FC = () => {
           }`}
         >
           <SidebarSearch onSearchChange={setIsGlobalSearching}>
-            <div className="flex flex-row md:flex-col gap-6 md:gap-6 py-8 md:py-12 px-10 overflow-x-auto scrollbar-hide md:flex-1">
+            <div className="flex flex-row md:flex-col gap-6 md:gap-4 py-8 md:py-10 px-10 overflow-x-auto scrollbar-hide md:flex-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('friends-list')}
-                className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 transition-colors ${
+                className={`cursor-pointer py-10 px-12 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 flex items-center gap-10 transition-colors ${
                   activeTab === 'friends-list'
-                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
-                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium'
+                    : 'text-[#18202A] font-[450] hover:bg-gray-100/75'
                 }`}
               >
-                Danh sách bạn bè
+                <UserRound
+                  size={18}
+                  strokeWidth={1.65}
+                  className={activeTab === 'friends-list' ? 'text-primary shrink-0' : 'text-[#4B5563] shrink-0'}
+                />
+                <span>Danh sách bạn bè</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('groups-list')}
-                className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 transition-colors ${
+                className={`cursor-pointer py-10 px-12 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 flex items-center gap-10 transition-colors ${
                   activeTab === 'groups-list'
-                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
-                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium'
+                    : 'text-[#18202A] font-[450] hover:bg-gray-100/75'
                 }`}
               >
-                Danh sách nhóm
+                <UsersRound
+                  size={18}
+                  strokeWidth={1.65}
+                  className={activeTab === 'groups-list' ? 'text-primary shrink-0' : 'text-[#4B5563] shrink-0'}
+                />
+                <span>Danh sách nhóm</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('sent-requests')}
-                className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 transition-colors ${
+                className={`cursor-pointer py-10 px-12 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 flex items-center gap-10 transition-colors ${
                   activeTab === 'sent-requests'
-                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
-                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium'
+                    : 'text-[#18202A] font-[450] hover:bg-gray-100/75'
                 }`}
               >
-                Lời mời đã gửi
+                <Send
+                  size={17}
+                  strokeWidth={1.65}
+                  className={activeTab === 'sent-requests' ? 'text-primary shrink-0' : 'text-[#4B5563] shrink-0'}
+                />
+                <span>Lời mời đã gửi</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('received-requests')}
-                className={`cursor-pointer py-10 px-14 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 flex items-center justify-between gap-8 transition-colors ${
+                className={`cursor-pointer py-10 px-12 rounded-lg whitespace-nowrap text-[14px] text-left shrink-0 flex items-center justify-between gap-10 transition-colors ${
                   activeTab === 'received-requests'
-                    ? 'bg-primary/12 text-primary font-medium md:font-semibold'
-                    : 'text-[#334155] md:text-[#1E293B] font-normal md:font-medium hover:bg-gray-100/75'
+                    ? 'bg-primary/12 text-primary font-medium'
+                    : 'text-[#18202A] font-[450] hover:bg-gray-100/75'
                 }`}
               >
-                <span>Lời mời đã nhận</span>
+                <span className="flex items-center gap-10">
+                  <MailOpen
+                    size={18}
+                    strokeWidth={1.65}
+                    className={activeTab === 'received-requests' ? 'text-primary shrink-0' : 'text-[#4B5563] shrink-0'}
+                  />
+                  <span>Lời mời đã nhận</span>
+                </span>
                 {receivedRequests.length > 0 && (
-                  <span className="min-w-20 h-20 px-6 bg-red-500 text-white text-[10.5px] font-medium md:font-semibold rounded-full flex items-center justify-center leading-none">
+                  <span className="min-w-20 h-20 px-6 bg-red-500 text-white text-[10.5px] font-medium rounded-full flex items-center justify-center leading-none">
                     {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
                   </span>
                 )}
@@ -195,13 +233,16 @@ const Friend: React.FC = () => {
           }`}
         >
           {/* Thanh tiêu đề khớp chiều cao 64px với SidebarSearch */}
-          <div className="h-54 md:h-64 px-16 md:px-20 border-b border-[#E5E7EB] flex items-center gap-6 shrink-0 bg-white">
-            <h1 className="text-[15.5px] md:text-[16px] font-medium md:font-semibold text-[#0F172A] leading-snug m-0">
-              {activeHeader.title}
-            </h1>
-            <span className="text-[14px] font-normal text-[#64748B] leading-snug">
-              ({activeHeader.count})
-            </span>
+          <div className="h-54 md:h-64 px-16 md:px-20 border-b border-[#E5E7EB] flex items-center gap-10 shrink-0 bg-white">
+            {activeHeader.icon}
+            <div className="flex items-baseline gap-6 min-w-0">
+              <h1 className="text-[15.5px] md:text-[16px] font-[520] text-[#18202A] leading-snug m-0 truncate">
+                {activeHeader.title}
+              </h1>
+              <span className="text-[14px] font-[450] text-[#4B5563] leading-snug shrink-0">
+                ({activeHeader.count})
+              </span>
+            </div>
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-16 py-16 md:px-20 md:py-20 flex flex-col">
@@ -211,8 +252,8 @@ const Friend: React.FC = () => {
                 <Flex gap={8} className="mb-16! w-full max-w-xl shrink-0" align="center">
                   <Input
                     placeholder="Tìm bạn"
-                    prefix={<Search size={15} strokeWidth={1.85} className="text-[#64748B]" />}
-                    className="h-36! flex-1 min-w-0 rounded-lg!"
+                    prefix={<Search size={15} strokeWidth={1.65} className="text-[#4B5563]" />}
+                    className="h-36! flex-1 min-w-0 rounded-lg! [&_.ant-input]:text-[13.5px]! [&_.ant-input]:font-[450]! [&_.ant-input]:text-[#18202A]! [&_.ant-input::placeholder]:text-[#5C6672]! [&_.ant-input::placeholder]:font-[450]!"
                     allowClear
                     value={searchFriend}
                     onChange={(e) => setSearchFriend(e.target.value)}
@@ -247,10 +288,10 @@ const Friend: React.FC = () => {
                           }
                           title={
                             <Flex vertical>
-                              <Typography.Text className="font-medium! text-[14.5px]! text-[#0F172A]!">
+                              <Typography.Text className="font-medium! text-[14.5px]! text-[#18202A]!">
                                 {friend.displayName}
                               </Typography.Text>
-                              <Typography.Text className="font-normal! text-[12.5px]! text-[#64748B]!">
+                              <Typography.Text className="font-[450]! text-[12.5px]! text-[#4B5563]!">
                                 {'@' + friend.username}
                               </Typography.Text>
                             </Flex>
@@ -309,7 +350,7 @@ const Friend: React.FC = () => {
                           >
                             <Button
                               type="text"
-                              icon={<Ellipsis size={17} className="text-gray-600" />}
+                              icon={<Ellipsis size={17} strokeWidth={1.65} className="text-[#4B5563]" />}
                             />
                           </Dropdown>
                         </div>
@@ -350,12 +391,12 @@ const Friend: React.FC = () => {
                           }
                           title={
                             <Flex vertical gap={2}>
-                              <Typography.Text className="font-medium! text-[14.5px]! text-[#0F172A]!">
+                              <Typography.Text className="font-medium! text-[14.5px]! text-[#18202A]!">
                                 {group.group?.name}
                               </Typography.Text>
                               <Flex gap={6} align="center">
-                                <Users size={13} className="text-[#64748B]" />
-                                <Typography.Text className="text-[#64748B]! font-normal! text-[12.5px]!">
+                                <Users size={13} strokeWidth={1.65} className="text-[#4B5563]" />
+                                <Typography.Text className="text-[#4B5563]! font-[450]! text-[12.5px]!">
                                   {group.participants.length} thành viên
                                 </Typography.Text>
                                 {group.group?.ownerId && (
@@ -397,7 +438,7 @@ const Friend: React.FC = () => {
                           >
                             <Button
                               type="text"
-                              icon={<Ellipsis size={17} className="text-gray-600" />}
+                              icon={<Ellipsis size={17} strokeWidth={1.65} className="text-[#4B5563]" />}
                             />
                           </Dropdown>
                         </div>
@@ -433,13 +474,13 @@ const Friend: React.FC = () => {
                             />
                           }
                           title={
-                            <Typography.Text className="font-medium! text-[14.5px]! text-[#0F172A]!">
+                            <Typography.Text className="font-medium! text-[14.5px]! text-[#18202A]!">
                               {(request.to as Partial<UserInterface>)?.displayName}
                             </Typography.Text>
                           }
                           description={
                             request.message ? (
-                              <Typography.Text className="text-[#64748B]! font-normal! text-[13px]! mt-4! block!">
+                              <Typography.Text className="text-[#4B5563]! font-[450]! text-[13px]! mt-4! block!">
                                 "{request.message}"
                               </Typography.Text>
                             ) : null
@@ -472,7 +513,7 @@ const Friend: React.FC = () => {
                           >
                             <Button
                               type="text"
-                              icon={<Ellipsis size={17} className="text-gray-600" />}
+                              icon={<Ellipsis size={17} strokeWidth={1.65} className="text-[#4B5563]" />}
                             />
                           </Dropdown>
                         </div>
@@ -508,13 +549,13 @@ const Friend: React.FC = () => {
                             />
                           }
                           title={
-                            <Typography.Text className="font-medium! text-[14.5px]! text-[#0F172A]!">
+                            <Typography.Text className="font-medium! text-[14.5px]! text-[#18202A]!">
                               {(request.from as Partial<UserInterface>)?.displayName}
                             </Typography.Text>
                           }
                           description={
                             request.message ? (
-                              <Typography.Text className="text-[#64748B]! font-normal! text-[13px]! mt-4! block!">
+                              <Typography.Text className="text-[#4B5563]! font-[450]! text-[13px]! mt-4! block!">
                                 "{request.message}"
                               </Typography.Text>
                             ) : null
@@ -560,7 +601,7 @@ const Friend: React.FC = () => {
                           >
                             <Button
                               type="text"
-                              icon={<Ellipsis size={17} className="text-gray-600" />}
+                              icon={<Ellipsis size={17} strokeWidth={1.65} className="text-[#4B5563]" />}
                             />
                           </Dropdown>
                         </div>

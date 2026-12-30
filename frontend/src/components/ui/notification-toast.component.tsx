@@ -42,10 +42,10 @@ const NotificationToastStack = () => {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] font-semibold text-[#111827] truncate leading-snug">
+            <div className="text-[13.5px] font-medium text-[#18202A] truncate leading-snug">
               {item.title}
             </div>
-            <div className="text-[12.5px] text-[#4B5563] truncate leading-snug mt-2">
+            <div className="text-[12.5px] font-[450] text-[#4B5563] truncate leading-snug mt-2">
               {item.body}
             </div>
           </div>
@@ -57,9 +57,9 @@ const NotificationToastStack = () => {
               dismissToast(item.id);
             }}
             aria-label="Đóng thông báo"
-            className="shrink-0 w-24 h-24 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 flex items-center justify-center cursor-pointer transition-colors"
+            className="shrink-0 w-24 h-24 rounded-full text-[#5C6672] hover:text-[#18202A] hover:bg-gray-100 flex items-center justify-center cursor-pointer transition-colors"
           >
-            <X size={14} strokeWidth={1.9} />
+            <X size={14} strokeWidth={1.65} />
           </button>
         </div>
       ))}

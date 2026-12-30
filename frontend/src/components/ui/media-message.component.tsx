@@ -483,7 +483,7 @@ export const CustomVideoPlayer = ({
               <button
                 type="button"
                 onClick={cyclePlaybackRate}
-                className="h-32! px-10! rounded-lg! hover:bg-white/15! text-white/90! text-xs! font-semibold! tabular-nums! transition-colors! cursor-pointer! outline-none!"
+                className="h-32! px-10! rounded-lg! hover:bg-white/15! text-white/90! text-xs! font-medium! tabular-nums! transition-colors! cursor-pointer! outline-none!"
                 title="Tốc độ phát"
               >
                 {playbackRate}x
@@ -847,8 +847,8 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
         {/* Thời lượng & nút tốc độ phát */}
         <div className="flex items-center justify-between gap-8">
           <span
-            className={`text-[11px] font-medium tabular-nums leading-none ${
-              isMe ? 'text-white/85' : 'text-[#6B7280]'
+            className={`text-[11px] font-normal tabular-nums leading-none ${
+              isMe ? 'text-white/90' : 'text-[#4B5563]'
             }`}
           >
             {isCompressing
@@ -864,10 +864,10 @@ const VoiceMessage = ({ message, isMe }: MediaMessageProps) => {
             <button
               type="button"
               onClick={cycleSpeed}
-              className={`px-7 py-2 rounded-full text-[10px] font-semibold tabular-nums leading-none transition-colors cursor-pointer ${
+              className={`px-7 py-2 rounded-full text-[10px] font-medium tabular-nums leading-none transition-colors cursor-pointer ${
                 isMe
                   ? 'bg-white/18 hover:bg-white/28 text-white border border-white/25'
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                  : 'bg-gray-100 hover:bg-gray-200 text-[#374151]'
               }`}
               title="Đổi tốc độ phát"
             >
@@ -907,8 +907,8 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
         {/* Tên file phía trên, dung lượng + nút tải nhỏ gọn căn đáy bên dưới kiểu Zalo */}
         <div className="flex-1 min-w-0 flex flex-col justify-between self-stretch py-1">
           <div
-            className={`text-[13.5px] sm:text-[14px] font-semibold truncate leading-snug ${
-              isMe ? 'text-white' : 'text-[#111827]'
+            className={`text-[13.5px] sm:text-[14px] font-[470] truncate leading-snug ${
+              isMe ? 'text-white' : 'text-[#18202A]'
             }`}
             title={message.fileName}
           >
@@ -917,8 +917,8 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
 
           <div className="flex items-end justify-between gap-12 mt-4">
             <span
-              className={`text-[12px] tabular-nums leading-none pb-2 ${
-                isMe ? 'text-white/80' : 'text-[#6B7280]'
+              className={`text-[12px] font-normal tabular-nums leading-none pb-2 ${
+                isMe ? 'text-white/90' : 'text-[#4B5563]'
               }`}
             >
               {isUploading
@@ -934,13 +934,13 @@ const FileMessage = ({ message, isMe }: MediaMessageProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className={`w-26 h-26 sm:w-24 sm:h-24 rounded-[4px] flex items-center justify-center shrink-0 transition-colors border! ${
+                  className={`w-26 h-26 sm:w-24 sm:h-24 rounded-sm flex items-center justify-center shrink-0 transition-colors border! ${
                     isMe
                       ? 'bg-white/15! hover:bg-white/25! text-white! border-white/25!'
-                      : 'bg-white! hover:bg-[#F3F4F6]! text-[#4B5563]! hover:text-[#111827]! border-[#D1D5DB]!'
+                      : 'bg-white! hover:bg-[#F3F4F6]! text-[#4B5563]! hover:text-[#18202A]! border-[#D1D5DB]!'
                   }`}
                 >
-                  <Download size={14} strokeWidth={1.85} />
+                  <Download size={14} strokeWidth={1.65} />
                 </a>
               </Tooltip>
             )}

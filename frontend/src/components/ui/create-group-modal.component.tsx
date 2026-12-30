@@ -95,7 +95,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
   return (
     <Modal
       centered
-      title={<Typography.Text className="text-lg! font-medium!">Tạo nhóm mới</Typography.Text>}
+      title={<Typography.Text className="text-[15.5px]! font-[520]! text-[#18202A]!">Tạo nhóm mới</Typography.Text>}
       open={open}
       onCancel={onClose}
       footer={[
@@ -124,14 +124,14 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
 
         <Input
           placeholder="Tìm kiếm bạn bè..."
-          prefix={<Search size={15} className="text-gray-400" />}
+          prefix={<Search size={15} strokeWidth={1.65} className="text-[#4B5563]" />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="h-40! rounded-lg!"
           allowClear
         />
 
-        <Typography.Text className="text-gray-500! text-sm!">
+        <Typography.Text className="text-[#4B5563]! font-[450]! text-[13px]!">
           Đã chọn {selectedFriends.length} thành viên (tối thiểu 2)
         </Typography.Text>
       </div>
@@ -154,7 +154,7 @@ const CreateGroupModal = ({ open, onClose }: CreateGroupModalProps) => {
               <Flex align="center" justify="space-between" className="w-full!">
                 <Flex align="center" gap={12}>
                   <Avatar size="40" src={friend.avatarUrl} name={friend.displayName} round={true} />
-                  <Typography.Text className="font-medium! text-[16px]! leading-tight!">
+                  <Typography.Text className="font-medium! text-[14.5px]! text-[#18202A]! leading-snug!">
                     {friend.displayName}
                   </Typography.Text>
                 </Flex>

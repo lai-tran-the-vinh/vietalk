@@ -56,7 +56,7 @@ const ProfilePage: React.FC = () => {
   const menuItems = [
     {
       key: 'info',
-      icon: <UserRound size={18} strokeWidth={1.5} />,
+      icon: <UserRound size={18} strokeWidth={1.65} />,
       label: 'Thông tin cá nhân',
       desc: 'Tên hiển thị, số điện thoại, giới thiệu',
       badge: null as string | null,
@@ -64,7 +64,7 @@ const ProfilePage: React.FC = () => {
     },
     {
       key: 'password',
-      icon: <KeyRound size={18} strokeWidth={1.5} />,
+      icon: <KeyRound size={18} strokeWidth={1.65} />,
       label: 'Đổi mật khẩu',
       desc: 'Cập nhật mật khẩu bảo vệ tài khoản',
       badge: null as string | null,
@@ -72,7 +72,7 @@ const ProfilePage: React.FC = () => {
     },
     {
       key: 'e2ee',
-      icon: <Cloud size={18} strokeWidth={1.5} />,
+      icon: <Cloud size={18} strokeWidth={1.65} />,
       label: 'Sao lưu tin nhắn',
       desc:
         e2eeStatus === 'needs_restore'
@@ -85,7 +85,7 @@ const ProfilePage: React.FC = () => {
     },
     {
       key: 'notifications',
-      icon: <Bell size={18} strokeWidth={1.5} />,
+      icon: <Bell size={18} strokeWidth={1.65} />,
       label: 'Thông báo',
       desc: 'Thông báo đẩy, âm thanh và xem trước tin nhắn',
       badge: null as string | null,
@@ -105,7 +105,7 @@ const ProfilePage: React.FC = () => {
 
       {/* Thanh header màu primary đồng bộ trên Mobile */}
       <div className="h-56 px-16 bg-primary text-white flex items-center justify-between shrink-0 select-none">
-        <h1 className="text-[16px] font-medium leading-snug m-0">Cá nhân</h1>
+        <h1 className="text-[16px] font-[520] leading-snug m-0">Cá nhân</h1>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-white divide-y divide-[#E5E7EB]">
@@ -149,16 +149,16 @@ const ProfilePage: React.FC = () => {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="text-[16px] font-medium text-[#0F172A] truncate leading-snug">
+            <div className="text-[16px] font-[520] text-[#18202A] truncate leading-snug">
               {displayName}
             </div>
             {user?.username && (
-              <div className="text-[12.5px] font-normal text-[#64748B] truncate leading-snug mt-2">
+              <div className="text-[12.5px] font-[450] text-[#4B5563] truncate leading-snug mt-2">
                 @{user.username}
               </div>
             )}
             {user?.bio && (
-              <div className="text-[12.5px] text-[#475569] truncate leading-snug mt-3">
+              <div className="text-[12.5px] font-[450] text-[#4B5563] truncate leading-snug mt-3">
                 {user.bio}
               </div>
             )}
@@ -174,14 +174,14 @@ const ProfilePage: React.FC = () => {
               onClick={item.onClick}
               className="w-full px-16 py-13 flex items-center gap-12 hover:bg-[#F8FAFC] active:bg-[#F1F5F9] transition-colors cursor-pointer text-left"
             >
-              <div className="w-36 h-36 rounded-full bg-[#F1F5F9] text-[#334155] flex items-center justify-center shrink-0">
+              <div className="w-36 h-36 rounded-full bg-[#F1F5F9] text-[#18202A] flex items-center justify-center shrink-0">
                 {item.icon}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-[14.5px] font-normal text-[#0F172A] leading-snug">
+                <div className="text-[14.5px] font-medium text-[#18202A] leading-snug">
                   {item.label}
                 </div>
-                <div className="text-[12px] font-normal text-[#64748B] truncate mt-2">
+                <div className="text-[12.5px] font-[450] text-[#4B5563] truncate mt-2">
                   {item.desc}
                 </div>
               </div>
@@ -190,7 +190,7 @@ const ProfilePage: React.FC = () => {
                   {item.badge}
                 </span>
               )}
-              <ChevronRight size={16} strokeWidth={1.55} className="text-[#94A3B8] shrink-0" />
+              <ChevronRight size={16} strokeWidth={1.65} className="text-[#5C6672] shrink-0" />
             </button>
           ))}
         </div>
@@ -203,9 +203,9 @@ const ProfilePage: React.FC = () => {
             className="w-full px-16 py-13 flex items-center gap-12 text-[#DC2626] hover:bg-[#FEF2F2] active:bg-[#FEE2E2]/70 transition-colors cursor-pointer text-left"
           >
             <div className="w-36 h-36 rounded-full bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
-              <LogOut size={17.5} strokeWidth={1.55} />
+              <LogOut size={17.5} strokeWidth={1.65} />
             </div>
-            <span className="text-[14.5px] font-normal">Đăng xuất</span>
+            <span className="text-[14.5px] font-medium">Đăng xuất</span>
           </button>
         </div>
       </div>

@@ -72,7 +72,7 @@ const Sidebar = ({ className }: SidebarProps) => {
           ) : (
             <>
               {conversations.length === 0 && (
-                <Typography.Text className="text-gray-500! mx-auto! mt-20!">
+                <Typography.Text className="text-[#4B5563]! text-[13.5px]! font-[450]! mx-auto! mt-20!">
                   Chưa có cuộc trò chuyện nào
                 </Typography.Text>
               )}
@@ -117,10 +117,10 @@ const Sidebar = ({ className }: SidebarProps) => {
                       <Flex justify="space-between" className="w-full! items-center! gap-6!">
                         <div className="flex items-center gap-5 flex-1 min-w-0">
                           <Typography.Text
-                            className={`block! text-[14.5px]! text-[#0F172A]! leading-snug! truncate! ${
+                            className={`block! text-[14.5px]! text-[#18202A]! leading-snug! truncate! ${
                               user && conversation?._id !== selectedConversation?._id && unread > 0
-                                ? 'font-semibold!'
-                                : 'font-medium! md:font-semibold!'
+                                ? 'font-[550]!'
+                                : 'font-medium!'
                             }`}
                           >
                             {displayName}
@@ -128,12 +128,12 @@ const Sidebar = ({ className }: SidebarProps) => {
                           {isMuted && (
                             <BellOff
                               size={13}
-                              strokeWidth={1.9}
-                              className="text-gray-400 shrink-0"
+                              strokeWidth={1.65}
+                              className="text-[#5C6672] shrink-0"
                             />
                           )}
                         </div>
-                        <Typography.Text className="block! text-[11.5px]! font-normal! md:font-medium! text-[#64748B]! shrink-0! group-hover:hidden!">
+                        <Typography.Text className="block! text-[11.5px]! font-[450]! text-[#4B5563]! shrink-0! group-hover:hidden!">
                           {TimeHelper.timeAgo(conversation.lastMessageAt)}
                         </Typography.Text>
                         <div
@@ -164,7 +164,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                             trigger={['click']}
                           >
                             <div className="flex items-center justify-center p-1 rounded-full hover:bg-gray-200 transition-colors">
-                              <Ellipsis size={18} className="text-gray-500" />
+                              <Ellipsis size={18} strokeWidth={1.65} className="text-[#4B5563]" />
                             </div>
                           </Dropdown>
                         </div>
@@ -173,8 +173,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                         <Typography.Text
                           className={`text-[12.5px]! leading-snug! truncate! block! flex-1! min-w-0! ${
                             user && conversation?._id !== selectedConversation?._id && unread > 0
-                              ? 'text-[#0F172A]! font-medium! md:font-semibold!'
-                              : 'text-[#64748B]! md:text-[#475569]! font-normal! md:font-medium!'
+                              ? 'text-[#18202A]! font-medium!'
+                              : 'text-[#4B5563]! font-[450]!'
                           }`}
                         >
                           {(() => {
@@ -205,7 +205,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                         {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
                           <div className="shrink-0 ml-8 flex items-center justify-center">
                             <span
-                              className={`min-w-20 h-20 px-6 text-white text-[10.5px] font-semibold rounded-full flex items-center justify-center leading-none ${
+                              className={`min-w-20 h-20 px-6 text-white text-[10.5px] font-medium rounded-full flex items-center justify-center leading-none ${
                                 isMuted ? 'bg-gray-400' : 'bg-red-500'
                               }`}
                             >

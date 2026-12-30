@@ -114,9 +114,9 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
           <button
             type="button"
             onClick={() => onReply(message)}
-            className="w-26 h-26 rounded-full bg-white border border-[#CBD5E1] hover:border-primary/50 text-[#526071] hover:text-primary flex items-center justify-center cursor-pointer transition-colors"
+            className="w-26 h-26 rounded-full bg-white border border-[#CBD5E1] hover:border-primary/50 text-[#4B5563] hover:text-primary flex items-center justify-center cursor-pointer transition-colors"
           >
-            <Reply size={14} strokeWidth={1.9} />
+            <Reply size={14} strokeWidth={1.65} />
           </button>
         </Tooltip>
       )}
@@ -143,10 +143,10 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
               className={`w-26 h-26 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
                 menuOpen
                   ? 'bg-white border-primary/50 text-primary'
-                  : 'bg-white border-[#CBD5E1] hover:border-primary/50 text-[#526071] hover:text-primary'
+                  : 'bg-white border-[#CBD5E1] hover:border-primary/50 text-[#4B5563] hover:text-primary'
               }`}
             >
-              <Ellipsis size={15} strokeWidth={2} />
+              <Ellipsis size={15} strokeWidth={1.65} />
             </button>
           </Tooltip>
         </Dropdown>
@@ -232,7 +232,7 @@ export const MessageReactionTrigger: React.FC<MessageReactionTriggerProps> = ({
           onReact(message._id, myEmoji || '❤️');
           setOpen(false);
         }}
-        className={`w-22 h-22 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] hover:border-[#94A3B8] text-[#64748B] hover:text-[#111827] flex items-center justify-center cursor-pointer transition-colors duration-150 ${
+        className={`w-22 h-22 rounded-full bg-white hover:bg-[#F8FAFC] border border-[#CBD5E1] hover:border-[#94A3B8] text-[#5C6672] hover:text-[#18202A] flex items-center justify-center cursor-pointer transition-colors duration-150 ${
           visible
             ? 'opacity-100 pointer-events-auto'
             : 'opacity-0 pointer-events-none group-hover/msg:opacity-100 group-hover/msg:pointer-events-auto'
@@ -312,7 +312,7 @@ export const MessageReactionPills: React.FC<MessageReactionPillsProps> = ({
           ))}
         </span>
         {summary.total > 1 && (
-          <span className="text-[11px] font-medium text-gray-600 tabular-nums leading-none">
+          <span className="text-[11px] font-medium text-[#374151] tabular-nums leading-none">
             {summary.total}
           </span>
         )}
@@ -366,15 +366,15 @@ export const QuotedReplyBlock: React.FC<QuotedReplyBlockProps> = ({
       )}
       <div className="min-w-0 flex-1">
         <div
-          className={`text-[12px] font-semibold truncate leading-snug ${
-            isMeBubble ? 'text-white' : 'text-[#111827]'
+          className={`text-[12px] font-medium truncate leading-snug ${
+            isMeBubble ? 'text-white' : 'text-[#18202A]'
           }`}
         >
           {senderName}
         </div>
         <div
-          className={`text-[12px] truncate leading-snug mt-1 ${
-            isMeBubble ? 'text-white/80' : 'text-[#6B7280]'
+          className={`text-[12px] font-normal truncate leading-snug mt-1 ${
+            isMeBubble ? 'text-white/90' : 'text-[#4B5563]'
           }`}
         >
           {previewText}

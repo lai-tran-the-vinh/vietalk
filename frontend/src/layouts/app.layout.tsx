@@ -331,9 +331,9 @@ const AppLayout: React.FC = () => {
       key: 'chat',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          <ChatNavIcon filled={isChat} size={22} strokeWidth={1.45} />
+          <ChatNavIcon filled={isChat} size={22} strokeWidth={1.6} />
           {totalUnreadMessages > 0 && (
-            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-medium rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
             </span>
           )}
@@ -347,9 +347,9 @@ const AppLayout: React.FC = () => {
       key: 'friends',
       icon: (
         <div className="relative inline-flex items-center justify-center">
-          <ContactsNavIcon filled={isFriends} size={22} strokeWidth={1.45} />
+          <ContactsNavIcon filled={isFriends} size={22} strokeWidth={1.6} />
           {totalFriendRequests > 0 && (
-            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-medium rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
               {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
             </span>
           )}
@@ -361,7 +361,7 @@ const AppLayout: React.FC = () => {
     },
     {
       key: 'profile',
-      icon: <ProfileNavIcon filled={isProfile} size={22} strokeWidth={1.45} />,
+      icon: <ProfileNavIcon filled={isProfile} size={22} strokeWidth={1.6} />,
       label: 'Cá nhân',
       active: isProfile,
       path: '/profile',
@@ -403,15 +403,15 @@ const AppLayout: React.FC = () => {
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold text-[#111827] truncate leading-snug">
+          <div className="text-[14px] font-[520] text-[#18202A] truncate leading-snug">
             {displayName}
           </div>
-          <div className="text-[12px] font-medium text-[#64748B] truncate leading-snug mt-1">
+          <div className="text-[12px] font-[450] text-[#4B5563] truncate leading-snug mt-1">
             {user?.username ? `@${user.username}` : user?.email || ''}
           </div>
         </div>
 
-        <ChevronRight size={16} className="text-gray-400 shrink-0" />
+        <ChevronRight size={16} strokeWidth={1.65} className="text-[#5C6672] shrink-0" />
       </button>
 
       <div className="h-1 bg-gray-100 mx-10" />
@@ -423,9 +423,9 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setProfileModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-[450] text-[#18202A] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
-          <UserRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <UserRound size={16} strokeWidth={1.65} className="text-[#4B5563] shrink-0" />
           <span>Hồ sơ của bạn</span>
         </button>
 
@@ -435,9 +435,9 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setPasswordModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-[450] text-[#18202A] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
-          <KeyRound size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <KeyRound size={16} strokeWidth={1.65} className="text-[#4B5563] shrink-0" />
           <span>Đổi mật khẩu</span>
         </button>
 
@@ -447,14 +447,14 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             openE2eeModal();
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center justify-between gap-10 text-[13.5px] font-[450] text-[#18202A] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
           <span className="flex items-center gap-10 min-w-0">
-            <Cloud size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+            <Cloud size={16} strokeWidth={1.65} className="text-[#4B5563] shrink-0" />
             <span className="truncate">Sao lưu tin nhắn</span>
           </span>
           {e2eeStatus === 'needs_restore' && (
-            <span className="text-[11.5px] text-amber-600 shrink-0">Khôi phục</span>
+            <span className="text-[11.5px] font-medium text-amber-600 shrink-0">Khôi phục</span>
           )}
         </button>
 
@@ -464,9 +464,9 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             setNotificationModalOpen(true);
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-[#1E293B] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-[450] text-[#18202A] hover:bg-[#F3F4F6] transition-colors cursor-pointer text-left"
         >
-          <Bell size={16} strokeWidth={1.8} className="text-gray-500 shrink-0" />
+          <Bell size={16} strokeWidth={1.65} className="text-[#4B5563] shrink-0" />
           <span>Cài đặt thông báo</span>
         </button>
       </div>
@@ -480,9 +480,9 @@ const AppLayout: React.FC = () => {
             setSettingOpen(false);
             signout();
           }}
-          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13px] font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
+          className="w-full h-38 px-10 rounded-8 flex items-center gap-10 text-[13.5px] font-[450] text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer text-left"
         >
-          <LogOut size={16} strokeWidth={1.8} className="text-red-500 shrink-0" />
+          <LogOut size={16} strokeWidth={1.65} className="text-[#DC2626] shrink-0" />
           <span>Đăng xuất</span>
         </button>
       </div>
@@ -520,7 +520,7 @@ const AppLayout: React.FC = () => {
               <ChatNavIcon filled={isChat} size={25} className="text-white" />
             </div>
             {totalUnreadMessages > 0 && (
-              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-semibold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-medium rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
               </span>
             )}
@@ -538,7 +538,7 @@ const AppLayout: React.FC = () => {
               <ContactsNavIcon filled={isFriends} size={25} className="text-white" />
             </div>
             {totalFriendRequests > 0 && (
-              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-semibold rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-medium rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
                 {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
               </span>
             )}
@@ -572,25 +572,25 @@ const AppLayout: React.FC = () => {
       {/* Nội dung chính */}
       <div className="flex-1 min-w-0 h-full overflow-hidden relative flex flex-col">
         {!isBrowserOnline ? (
-          <div className="shrink-0 px-12 py-6 bg-[#FEF2F2] text-[#B91C1C] border-b border-[#FECACA] text-[12.5px] flex items-center justify-center gap-8 select-none z-30">
-            <WifiOff size={14} className="shrink-0" />
+          <div className="shrink-0 px-12 py-6 bg-[#FEF2F2] text-[#B91C1C] border-b border-[#FECACA] text-[12.5px] font-[450] flex items-center justify-center gap-8 select-none z-30">
+            <WifiOff size={14} strokeWidth={1.65} className="shrink-0" />
             <span>Không có kết nối mạng. Tin nhắn sẽ tự động gửi lại khi có mạng.</span>
           </div>
         ) : socketState === 'reconnecting' || socketState === 'disconnected' ? (
-          <div className="shrink-0 px-12 py-6 bg-[#FFFBEB] text-[#B45309] border-b border-[#FDE68A] text-[12.5px] flex items-center justify-center gap-8 select-none z-30">
-            <Loader2 size={14} className="shrink-0 animate-spin" />
+          <div className="shrink-0 px-12 py-6 bg-[#FFFBEB] text-[#B45309] border-b border-[#FDE68A] text-[12.5px] font-[450] flex items-center justify-center gap-8 select-none z-30">
+            <Loader2 size={14} strokeWidth={1.65} className="shrink-0 animate-spin" />
             <span>Kết nối không ổn định, đang kết nối lại...</span>
             <button
               type="button"
               onClick={forceReconnectSocket}
-              className="underline hover:opacity-80 cursor-pointer ml-4"
+              className="font-medium underline hover:opacity-80 cursor-pointer ml-4"
             >
               Thử ngay
             </button>
           </div>
         ) : showReconnectedBanner ? (
-          <div className="shrink-0 px-12 py-6 bg-[#ECFDF5] text-[#047857] border-b border-[#A7F3D0] text-[12.5px] flex items-center justify-center gap-6 select-none z-30">
-            <Wifi size={14} className="shrink-0" />
+          <div className="shrink-0 px-12 py-6 bg-[#ECFDF5] text-[#047857] border-b border-[#A7F3D0] text-[12.5px] font-[450] flex items-center justify-center gap-6 select-none z-30">
+            <Wifi size={14} strokeWidth={1.65} className="shrink-0" />
             <span>Đã kết nối lại</span>
           </div>
         ) : null}
@@ -629,7 +629,7 @@ const AppLayout: React.FC = () => {
                 type="button"
                 aria-label={item.label}
                 className={`flex flex-col items-center justify-center gap-3 w-full h-full cursor-pointer transition-colors ${
-                  item.active ? 'text-primary' : 'text-[#64748B]'
+                  item.active ? 'text-primary' : 'text-[#4B5563]'
                 }`}
                 onClick={() => navigate(item.path)}
               >

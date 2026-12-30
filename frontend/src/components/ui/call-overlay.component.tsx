@@ -241,14 +241,14 @@ const CallOverlay = () => {
           </div>
 
           {/* Tên người nhận / người gọi */}
-          <h2 className="text-[22px]! md:text-[26px]! font-semibold! text-white! text-center! leading-snug!">
+          <h2 className="text-[22px]! md:text-[26px]! font-[520]! text-white! text-center! leading-snug!">
             {caller?.displayName || 'Người dùng'}
           </h2>
 
           {/* Trạng thái cuộc gọi / Thời lượng / Thông báo giọng đọc */}
           <div className="mt-8! flex! items-center! justify-center! min-h-28!">
             {mediaError ? (
-              <p className="text-white! text-[14.5px]! md:text-[15.5px]! font-normal! text-center! max-w-md! px-16! leading-relaxed!">
+              <p className="text-white! text-[14.5px]! md:text-[15.5px]! font-[450]! text-center! max-w-md! px-16! leading-relaxed!">
                 {mediaError}
               </p>
             ) : status === 'connected' ? (
@@ -257,14 +257,14 @@ const CallOverlay = () => {
                   {Math.floor(callDuration / 60)}:{(callDuration % 60).toString().padStart(2, '0')}
                 </p>
                 {isReconnectingCall && (
-                  <div className="flex! items-center! gap-6! bg-black/25! text-amber-200! text-xs! px-12! py-5! rounded-full!">
+                  <div className="flex! items-center! gap-6! bg-black/25! text-amber-200! text-xs! font-[450]! px-12! py-5! rounded-full!">
                     <Loader2 size={13} className="animate-spin! shrink-0!" />
                     <span>Mạng yếu, đang kết nối lại...</span>
                   </div>
                 )}
               </div>
             ) : (
-              <p className="text-white/85! text-[14.5px]! font-normal!">
+              <p className="text-white/90! text-[14.5px]! font-[450]!">
                 {status === 'incoming' &&
                   !isConnecting &&
                   (callType === 'video' ? 'Cuộc gọi video đến...' : 'Cuộc gọi thoại đến...')}
@@ -358,7 +358,7 @@ const CallOverlay = () => {
               >
                 {isMicMuted ? <MicOff size={24} /> : <Mic size={24} />}
               </button>
-              <span className="text-white/80! text-xs!">
+              <span className="text-white/90! text-xs! font-[450]!">
                 {isMicMuted ? 'Bật mic' : 'Tắt mic'}
               </span>
             </div>
@@ -375,7 +375,7 @@ const CallOverlay = () => {
               >
                 {isSpeakerOn ? <Volume2 size={24} /> : <Volume1 size={24} />}
               </button>
-              <span className="text-white/80! text-xs!">
+              <span className="text-white/90! text-xs! font-[450]!">
                 {isSpeakerOn ? 'Loa ngoài' : 'Loa trong'}
               </span>
             </div>
@@ -394,7 +394,7 @@ const CallOverlay = () => {
                   >
                     {isCamOff ? <VideoOff size={24} /> : <Video size={24} />}
                   </button>
-                  <span className="text-white/80! text-xs! font-medium!">
+                  <span className="text-white/90! text-xs! font-[450]!">
                     {isCamOff ? 'Bật camera' : 'Tắt camera'}
                   </span>
                 </div>
@@ -412,7 +412,7 @@ const CallOverlay = () => {
                     >
                       <SwitchCamera size={23} />
                     </button>
-                    <span className="text-white/80! text-xs! font-medium!">Đổi cam</span>
+                    <span className="text-white/90! text-xs! font-[450]!">Đổi cam</span>
                   </div>
                 )}
 
@@ -426,7 +426,7 @@ const CallOverlay = () => {
                     >
                       <RefreshCw size={22} />
                     </button>
-                    <span className="text-white/80! text-xs! font-medium!">Đổi góc nhìn</span>
+                    <span className="text-white/90! text-xs! font-[450]!">Đổi góc nhìn</span>
                   </div>
                 )}
               </>
@@ -441,7 +441,7 @@ const CallOverlay = () => {
               >
                 <Phone size={26} className="rotate-135!" fill="currentColor" />
               </button>
-              <span className="text-white/80! text-xs! font-medium!">Kết thúc</span>
+              <span className="text-white/90! text-xs! font-[450]!">Kết thúc</span>
             </div>
           </div>
         )}

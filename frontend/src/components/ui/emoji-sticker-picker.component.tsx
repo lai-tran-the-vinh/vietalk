@@ -98,10 +98,10 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setPickerTab(tab.key)}
-              className={`h-full px-4 text-[12px] font-semibold border-b-2 transition-colors cursor-pointer ${
+              className={`h-full px-4 text-[12px] border-b-2 transition-colors cursor-pointer ${
                 pickerTab === tab.key
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-gray-500 hover:text-gray-800'
+                  ? 'border-primary text-primary font-medium'
+                  : 'border-transparent text-[#4B5563] font-[450] hover:text-[#18202A]'
               }`}
             >
               {tab.label}
@@ -112,10 +112,10 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
         <button
           type="button"
           onClick={closePicker}
-          className="w-28 h-28 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors"
+          className="w-28 h-28 rounded-md flex items-center justify-center text-[#5C6672] hover:text-[#18202A] hover:bg-gray-100 cursor-pointer transition-colors"
           title="Đóng"
         >
-          <X size={15} strokeWidth={2} />
+          <X size={15} strokeWidth={1.65} />
         </button>
       </div>
 
@@ -128,7 +128,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm sticker (cười, yêu, mèo, ok...)"
-              prefix={<Search size={14} className="text-gray-400" />}
+              prefix={<Search size={14} strokeWidth={1.65} className="text-[#5C6672]" />}
               allowClear
               className="h-32! text-[13px]!"
             />
@@ -141,7 +141,7 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
                 <Spin size="small" />
               </div>
             ) : displayedStickers.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center px-16 text-gray-400 text-[13px]">
+              <div className="h-full flex flex-col items-center justify-center text-center px-16 text-[#4B5563] text-[13px] font-[450]">
                 {selectedPackId === 'recent' && !searchQuery.trim()
                   ? 'Chưa có sticker nào được dùng gần đây'
                   : 'Không tìm thấy sticker phù hợp'}
@@ -183,10 +183,10 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
                 className={`w-34 h-34 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                   !searchQuery.trim() && selectedPackId === 'recent'
                     ? 'bg-primary/15 text-primary'
-                    : 'text-gray-500 hover:bg-gray-200/70'
+                    : 'text-[#4B5563] hover:bg-gray-200/70'
                 }`}
               >
-                <Clock size={17} strokeWidth={1.8} />
+                <Clock size={17} strokeWidth={1.65} />
               </button>
             </Tooltip>
 
@@ -225,10 +225,10 @@ const EmojiStickerPicker: React.FC<EmojiStickerPickerProps> = ({
                   className={`w-34 h-34 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                     !searchQuery.trim() && selectedPackId === 'giphy'
                       ? 'bg-primary/15 text-primary'
-                      : 'text-gray-500 hover:bg-gray-200/70'
+                      : 'text-[#4B5563] hover:bg-gray-200/70'
                   }`}
                 >
-                  <Flame size={17} strokeWidth={1.8} />
+                  <Flame size={17} strokeWidth={1.65} />
                 </button>
               </Tooltip>
             )}

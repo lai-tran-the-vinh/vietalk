@@ -143,12 +143,12 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
           {!!requestUser && (
             <Button
               type="text"
-              icon={<ArrowLeft size={17} strokeWidth={2} />}
+              icon={<ArrowLeft size={17} strokeWidth={1.65} />}
               onClick={() => setRequestUser(null)}
               className="p-0! min-w-0! h-auto! flex items-center justify-center mr-4!"
             />
           )}
-          <Typography.Text className="text-lg! font-medium!">
+          <Typography.Text className="text-[15.5px]! font-[520]! text-[#18202A]!">
             {requestUser ? 'Lời nhắn kết bạn' : 'Thêm bạn'}
           </Typography.Text>
         </Flex>
@@ -234,20 +234,20 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
                     width={150}
                     className="my-16!"
                   />
-                  <Typography.Text className="text-[16px]! text-primary!">
+                  <Typography.Text className="text-[15.5px]! font-medium! text-primary!">
                     Kết nối thêm nhiều bạn mới
                   </Typography.Text>
-                  <Typography.Text className="text-gray-700! text-sm!">
+                  <Typography.Text className="text-[#4B5563]! font-[450]! text-[13.5px]! mt-4!">
                     Hãy tìm bạn bè bằng cách nhập tên người dùng
                   </Typography.Text>
                 </div>
               ) : (
                 <div className="flex flex-col w-full min-h-250 justify-center items-center">
                   <Image src="/empty.svg" preview={false} alt="No conversation" width={150} />
-                  <Typography.Text className="text-[16px]! text-primary!">
+                  <Typography.Text className="text-[15.5px]! font-medium! text-primary!">
                     Không tìm thấy người dùng
                   </Typography.Text>
-                  <Typography.Text className="text-gray-700! text-sm!">
+                  <Typography.Text className="text-[#4B5563]! font-[450]! text-[13.5px]! mt-4!">
                     Rất tiếc, không có người dùng nào phù hợp với từ khóa của bạn
                   </Typography.Text>
                 </div>
@@ -313,10 +313,10 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
                       className="shrink-0!"
                     />
                     <Flex vertical gap={0} className="flex-1 min-w-0">
-                      <Typography.Text className="font-medium! text-[16px]! leading-tight! truncate!">
+                      <Typography.Text className="font-medium! text-[14.5px]! text-[#18202A]! leading-snug! truncate!">
                         {user.displayName || user.username}
                       </Typography.Text>
-                      <Typography.Text className="text-gray-500! text-sm! truncate!">
+                      <Typography.Text className="text-[#4B5563]! font-[450]! text-[12.5px]! truncate!">
                         @{user.username}
                       </Typography.Text>
                     </Flex>
@@ -338,17 +338,20 @@ const FriendRequestModal: React.FC<FriendRequestModalProps> = ({ open, onClose }
               className="shrink-0!"
             />
             <Flex vertical gap={0} className="flex-1 min-w-0">
-              <Typography.Text className="font-medium! text-[16px]! leading-tight! truncate!">
+              <Typography.Text className="font-medium! text-[14.5px]! text-[#18202A]! leading-snug! truncate!">
                 {requestUser.displayName || requestUser.username}
               </Typography.Text>
-              <Typography.Text className="text-gray-500! text-sm! truncate!">
+              <Typography.Text className="text-[#4B5563]! font-[450]! text-[12.5px]! truncate!">
                 @{requestUser.username}
               </Typography.Text>
             </Flex>
           </Flex>
-          <Typography.Text className="block mb-8 text-gray-600!">
+          <Typography.Text className="block! mb-8! text-[#4B5563]! font-[450]! text-[13.5px]!">
             Bạn muốn gửi lời nhắn gì đến{' '}
-            <strong>{requestUser?.displayName || requestUser?.username}</strong>?
+            <span className="font-medium text-[#18202A]">
+              {requestUser?.displayName || requestUser?.username}
+            </span>
+            ?
           </Typography.Text>
           <Input.TextArea
             value={requestMessage}
