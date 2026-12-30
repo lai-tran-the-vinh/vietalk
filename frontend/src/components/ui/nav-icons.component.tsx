@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { BookUser, MessageCircleMore, Search, Settings, UserRound } from 'lucide-react';
+import { BookUser, MessageCircleMore, Newspaper, Search, Settings, UserRound } from 'lucide-react';
 
 interface NavIconProps {
   filled?: boolean;
@@ -145,6 +145,53 @@ export const SettingsNavIcon: React.FC<NavIconProps> = ({
         strokeWidth="1.2"
         strokeLinejoin="round"
         mask={`url(#${maskId})`}
+      />
+    </svg>
+  );
+};
+
+export const FeedNavIcon: React.FC<NavIconProps> = ({
+  filled = false,
+  size = 24,
+  strokeWidth = 1.65,
+  className,
+}) => {
+  const maskId = useId();
+
+  if (!filled) {
+    return <Newspaper size={size} strokeWidth={strokeWidth} className={className} />;
+  }
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect width="24" height="24" fill="white" />
+          <rect x="6.5" y="7" width="5.5" height="5" rx="1" fill="black" />
+          <path
+            d="M14.5 8H17.5M14.5 11.5H17.5M6.5 15.5H17.5"
+            stroke="black"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </mask>
+      </defs>
+      <path
+        d="M4 20h15a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v13a2 2 0 0 1-1 1.73Z"
+        fill="currentColor"
+        mask={`url(#${maskId})`}
+      />
+      <path
+        d="M4 20a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1h2v10a2 2 0 0 1-1 2Z"
+        fill="currentColor"
       />
     </svg>
   );

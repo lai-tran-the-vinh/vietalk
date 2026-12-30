@@ -8,6 +8,7 @@ import connectToDatabase from './helpers/database.helper';
 import UserInterface from './interfaces/user.interface';
 import runSocket from './sockets/index.socket';
 import IdentityBloomRegistry from './helpers/bloom-filter.helper';
+import StoryService from './services/story.service';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -32,6 +33,7 @@ route(app);
 connectToDatabase()
     .then(async () => {
         await IdentityBloomRegistry.initAndSchedule();
+        StoryService.scheduleExpiredCleanup();
         server.listen(PORT, () => {
             console.log(`Ứng dụng đang được chạy ở cổng ${PORT}`);
         });

@@ -31,6 +31,12 @@ class UploadController {
             } else if (type === 'cover') {
                 resourceType = 'image';
                 folderName = 'vietalk/cover';
+            } else if (type === 'story_image') {
+                resourceType = 'image';
+                folderName = 'vietalk/stories/image';
+            } else if (type === 'story_video') {
+                resourceType = 'video';
+                folderName = 'vietalk/stories/video';
             } else if (type === 'file') {
                 resourceType = 'raw';
                 folderName = 'vietalk/files';

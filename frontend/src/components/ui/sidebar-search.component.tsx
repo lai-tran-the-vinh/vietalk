@@ -334,6 +334,7 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
 };
 
 const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange }) => {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -402,6 +403,15 @@ const SidebarSearch: React.FC<SidebarSearchProps> = ({ children, onSearchChange 
           ) : null}
 
           <Flex gap={4} className={`shrink-0 ${isSearching ? 'md:hidden!' : ''}`}>
+            <button
+              type="button"
+              className="flex md:hidden w-36 h-36 items-center justify-center hover:bg-white/15 cursor-pointer rounded-lg text-white transition-colors"
+              onClick={() => navigate('/search')}
+              title="Tìm kiếm"
+              aria-label="Tìm kiếm"
+            >
+              <Search size={19.5} strokeWidth={1.65} />
+            </button>
             <button
               type="button"
               className="w-36 h-36 md:w-34 md:h-34 flex items-center justify-center hover:bg-white/15 md:hover:bg-[#F1F5F9] cursor-pointer rounded-lg text-white md:text-[#374151] md:hover:text-[#18202A] transition-colors"

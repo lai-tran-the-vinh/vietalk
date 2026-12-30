@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Flex, Input, type InputRef } from 'antd';
-import { Search } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import {
   GlobalSearchResults,
   SearchEmptyState,
@@ -47,7 +47,15 @@ const SearchPage: React.FC = () => {
     <div className="flex flex-col h-full w-full bg-white overflow-hidden">
       {/* Thanh header màu primary chứa ô tìm kiếm riêng trên Mobile */}
       <Flex vertical className="shrink-0">
-        <Flex align="center" gap={8} className="h-56 px-12! bg-primary">
+        <Flex align="center" gap={6} className="h-56 px-10! bg-primary">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Quay lại"
+            className="w-34 h-34 rounded-lg flex items-center justify-center text-white hover:bg-white/15 cursor-pointer transition-colors shrink-0"
+          >
+            <ArrowLeft size={20} strokeWidth={1.65} />
+          </button>
           <Input
             ref={inputRef}
             placeholder="Tìm kiếm bạn bè, nhóm, tin nhắn..."

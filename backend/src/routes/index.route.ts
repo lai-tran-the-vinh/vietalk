@@ -6,6 +6,7 @@ import conversationRouter from './conversation.route';
 import authenticationRoute from './authentication.route';
 import uploadRouter from './upload.route';
 import notificationRouter from './notification.route';
+import storyRouter from './story.route';
 import protectedRoute from '../middlewares/authorization.middleware';
 
 const route = (app: Application) => {
@@ -20,6 +21,7 @@ const route = (app: Application) => {
     app.use('/api/message', messageRouter);
     app.use('/api/conversation', conversationRouter);
     app.use('/api/notification', notificationRouter);
+    app.use('/api/story', storyRouter);
 };
 
 export default route;

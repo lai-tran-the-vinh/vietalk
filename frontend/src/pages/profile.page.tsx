@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Bell, Camera, ChevronRight, Cloud, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { Bell, Camera, ChevronRight, Cloud, KeyRound, LogOut, Search, UserRound } from 'lucide-react';
 import useAuthenticationStore from '@/stores/authentication.store';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
 import { E2EEBackupModal, E2EERestoreModal } from '@/components/ui/e2ee-backup-modal.component';
@@ -103,12 +103,33 @@ const ProfilePage: React.FC = () => {
         onChange={handlePickAvatar}
       />
 
-      {/* Thanh header màu primary đồng bộ trên Mobile */}
-      <div className="h-56 px-16 bg-primary text-white flex items-center justify-between shrink-0 select-none">
-        <h1 className="text-[16px] font-[520] leading-snug m-0">Cá nhân</h1>
+      {/* Thanh header màu primary có logo Vietalk đồng bộ mọi tab Mobile */}
+      <div className="h-56 px-14 bg-primary text-white flex items-center justify-between shrink-0 select-none">
+        <div className="flex items-center min-w-0 overflow-hidden">
+          <img
+            src="/logo-text-white.svg"
+            alt="Vietalk"
+            draggable={false}
+            className="h-54 w-auto -ml-10 object-contain select-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/search')}
+          aria-label="Tìm kiếm"
+          title="Tìm kiếm"
+          className="w-36 h-36 rounded-lg flex items-center justify-center text-white hover:bg-white/15 cursor-pointer transition-colors shrink-0"
+        >
+          <Search size={19.5} strokeWidth={1.65} />
+        </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-white divide-y divide-[#E5E7EB]">
+      {/* Tiêu đề Cá nhân nằm trong nội dung trang */}
+      <div className="px-16 py-12 border-b border-[#E5E7EB] bg-white shrink-0 select-none">
+        <h1 className="text-[16px] font-[520] text-[#18202A] leading-snug m-0">Cá nhân</h1>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-[#E5E7EB]">
         {/* Thẻ hồ sơ người dùng */}
         <div className="px-16 py-16 flex items-center gap-14">
           <div className="relative shrink-0">

@@ -17,6 +17,7 @@ import useChatStore from '@/stores/chat.store';
 import useFriendStore from '@/stores/friend.store';
 import useNetworkStore from '@/stores/network.store';
 import useNotificationStore from '@/stores/notification.store';
+import useStoryStore from '@/stores/story.store';
 import { forceReconnectSocket, getSocket } from '@/socket';
 import CallOverlay from '@/components/ui/call-overlay.component';
 import { ChangePasswordModal, ProfileModal } from '@/components/ui/profile-modal.component';
@@ -26,8 +27,8 @@ import NotificationSettingsModal from '@/components/ui/notification-settings-mod
 import {
   ChatNavIcon,
   ContactsNavIcon,
+  FeedNavIcon,
   ProfileNavIcon,
-  SearchNavIcon,
   SettingsNavIcon,
 } from '@/components/ui/nav-icons.component';
 import type { ConversationInterface } from '@/interfaces/conversation.interface';
@@ -37,6 +38,7 @@ const AppLayout: React.FC = () => {
   const location = useLocation();
   const isChat = useMatch('/chat') !== null;
   const isFriends = useMatch('/friends') !== null;
+  const isFeed = useMatch('/feed') !== null;
   const isSearch = useMatch('/search') !== null;
   const isProfile = useMatch('/profile') !== null;
   const [settingOpen, setSettingOpen] = useState(false);
@@ -74,6 +76,12 @@ const AppLayout: React.FC = () => {
 
   const receivedRequests = useFriendStore((store) => store.receivedRequests);
   const fetchFriendData = useFriendStore((store) => store.fetchData);
+
+  const storyGroups = useStoryStore((store) => store.groups);
+  const fetchStories = useStoryStore((store) => store.fetchStories);
+  const handleSocketStoryViewed = useStoryStore((store) => store.handleSocketStoryViewed);
+  const handleSocketStoryReacted = useStoryStore((store) => store.handleSocketStoryReacted);
+  const handleSocketStoryDeleted = useStoryStore((store) => store.handleSocketStoryDeleted);
 
   const openConversationFromNotification = useCallback(
     (conversation: ConversationInterface) => {
@@ -156,11 +164,12 @@ const AppLayout: React.FC = () => {
     }
   };
 
-  // Load initial conversations & friend requests globally
+  // Load initial conversations, friend requests & stories globally
   useEffect(() => {
     getAllConversations();
     fetchFriendData({ silent: true });
-  }, [getAllConversations, fetchFriendData]);
+    void fetchStories({ silent: true });
+  }, [getAllConversations, fetchFriendData, fetchStories]);
 
   // Global socket listener for notifications & reconnect catch-up
   useEffect(() => {
@@ -266,11 +275,19 @@ const AppLayout: React.FC = () => {
       }
     };
 
+    const handleStoryUpdated = () => {
+      void fetchStories({ silent: true });
+    };
+
     socket.on('friend_request_received', handleFriendRequestReceived);
     socket.on('friend_request_accepted', handleFriendRequestAccepted);
     socket.on('friend_request_updated', handleFriendUpdate);
     socket.on('online_users_sync', handleOnlineUsersSync);
     socket.on('connect', handleSocketConnect);
+    socket.on('story_updated', handleStoryUpdated);
+    socket.on('story_viewed', handleSocketStoryViewed);
+    socket.on('story_reacted', handleSocketStoryReacted);
+    socket.on('story_deleted', handleSocketStoryDeleted);
 
     return () => {
       socket.off('new_message_notification', handleNewMessageNotification);
@@ -283,12 +300,20 @@ const AppLayout: React.FC = () => {
       socket.off('friend_request_updated', handleFriendUpdate);
       socket.off('online_users_sync', handleOnlineUsersSync);
       socket.off('connect', handleSocketConnect);
+      socket.off('story_updated', handleStoryUpdated);
+      socket.off('story_viewed', handleSocketStoryViewed);
+      socket.off('story_reacted', handleSocketStoryReacted);
+      socket.off('story_deleted', handleSocketStoryDeleted);
     };
   }, [
     updateConversationSidebar,
     handleMessageSeen,
     addNewConversation,
     fetchFriendData,
+    fetchStories,
+    handleSocketStoryViewed,
+    handleSocketStoryReacted,
+    handleSocketStoryDeleted,
     syncAfterReconnect,
     retryPendingMessages,
     syncOnlineUsers,
@@ -328,6 +353,10 @@ const AppLayout: React.FC = () => {
     return receivedRequests?.length ?? 0;
   }, [receivedRequests]);
 
+  const hasUnviewedStories = useMemo(() => {
+    return storyGroups.some((g) => g.hasUnviewed);
+  }, [storyGroups]);
+
   const navItems = [
     {
       key: 'chat',
@@ -362,11 +391,18 @@ const AppLayout: React.FC = () => {
       path: '/friends',
     },
     {
-      key: 'search',
-      icon: <SearchNavIcon filled={isSearch} size={22} strokeWidth={1.6} />,
-      label: 'Tìm kiếm',
-      active: isSearch,
-      path: '/search',
+      key: 'feed',
+      icon: (
+        <div className="relative inline-flex items-center justify-center">
+          <FeedNavIcon filled={isFeed} size={22} strokeWidth={1.6} />
+          {hasUnviewedStories && (
+            <span className="absolute -top-2 -right-3 w-8 h-8 rounded-full bg-red-500 border-[1.5px] border-white pointer-events-none" />
+          )}
+        </div>
+      ),
+      label: 'Bảng tin',
+      active: isFeed,
+      path: '/feed',
     },
     {
       key: 'profile',
@@ -552,6 +588,22 @@ const AppLayout: React.FC = () => {
               </span>
             )}
           </div>
+
+          {/* Icon Bảng tin */}
+          <div className="relative">
+            <div
+              className={`w-50 h-50 cursor-pointer rounded-lg transition-all flex items-center justify-center text-white ${
+                isFeed ? 'bg-black/25' : 'hover:bg-black/12'
+              }`}
+              onClick={() => navigate('/feed')}
+              title="Bảng tin"
+            >
+              <FeedNavIcon filled={isFeed} size={25} className="text-white" />
+            </div>
+            {hasUnviewedStories && (
+              <span className="absolute top-6 right-7 w-9 h-9 bg-red-500 rounded-full border-[1.5px] border-white pointer-events-none" />
+            )}
+          </div>
         </div>
 
         {/* Nút Cài đặt ở dưới cùng */}
@@ -579,7 +631,7 @@ const AppLayout: React.FC = () => {
       </div>
 
       {/* Nội dung chính */}
-      <div className="flex-1 min-w-0 h-full overflow-hidden relative flex flex-col">
+      <div className="flex-1 min-w-0 min-h-0 md:h-full overflow-hidden relative flex flex-col">
         {!isBrowserOnline ? (
           <div className="shrink-0 px-12 py-6 bg-[#FEF2F2] text-[#B91C1C] border-b border-[#FECACA] text-[12.5px] font-[450] flex items-center justify-center gap-8 select-none z-30">
             <WifiOff size={14} strokeWidth={1.65} className="shrink-0" />
@@ -628,9 +680,10 @@ const AppLayout: React.FC = () => {
       />
       <NotificationToastStack />
 
-      {/* Bottom Navigation cho Mobile kiểu Zalo: chỉ hiện tên tab khi đang chọn */}
-      {!selectedConversation && (
-        <div className="flex md:hidden bg-white border-t border-[#E5E7EB] pb-safe">
+      {/* Bottom Navigation cho Mobile (4 tab: Đoạn chat, Bạn bè, Bảng tin, Cá nhân) */}
+      {!selectedConversation && !isSearch && (
+        <div className="shrink-0 relative z-20 flex flex-col md:hidden bg-white pb-safe">
+          <div aria-hidden="true" className="w-full h-1 bg-[#E5E7EB] shrink-0" />
           <Flex className="w-full h-56" justify="space-around" align="center">
             {navItems.map((item) => (
               <button

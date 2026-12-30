@@ -4,6 +4,7 @@ import useMessageStore from './message.store';
 import useChatStore from './chat.store';
 import useFriendStore from './friend.store';
 import useNotificationStore from './notification.store';
+import useStoryStore from './story.store';
 import UserService from '@/services/user.service';
 import AuthenticationService from '@/services/authentication.service';
 import database, { clearLocalCache } from '@/database/index.database';
@@ -466,6 +467,7 @@ const useAuthenticationStore = create<AuthenticationStoreInterface>((set, get) =
       await clearLocalCache();
       useChatStore.getState().clearState();
       useFriendStore.getState().clearState();
+      useStoryStore.getState().clearState();
       get().clearState();
     }
 
