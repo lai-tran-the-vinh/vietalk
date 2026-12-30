@@ -44,14 +44,20 @@ const REACTION_LABEL: Record<string, string> = {
   '👍': 'Thích',
 };
 
+const renderPrivacyIcon = (privacy: PostPrivacy, size = 13, strokeWidth = 1.85) => {
+  if (privacy === 'public') return <Globe size={size} strokeWidth={strokeWidth} />;
+  if (privacy === 'only_me') return <Lock size={size} strokeWidth={strokeWidth} />;
+  return <Users size={size} strokeWidth={strokeWidth} />;
+};
+
 const renderPrivacyMeta = (privacy: PostPrivacy) => {
   if (privacy === 'public') {
-    return { icon: <Globe size={12.5} strokeWidth={1.65} />, label: 'Công khai' };
+    return { icon: renderPrivacyIcon('public', 13, 1.85), label: 'Công khai' };
   }
   if (privacy === 'only_me') {
-    return { icon: <Lock size={12.5} strokeWidth={1.65} />, label: 'Chỉ mình tôi' };
+    return { icon: renderPrivacyIcon('only_me', 13, 1.85), label: 'Chỉ mình tôi' };
   }
-  return { icon: <Users size={12.5} strokeWidth={1.65} />, label: 'Bạn bè' };
+  return { icon: renderPrivacyIcon('friends', 13, 1.85), label: 'Bạn bè' };
 };
 
 export const PostCardSkeleton: React.FC = () => (
@@ -270,44 +276,55 @@ const PostCard: React.FC<PostCardProps> = ({
   };
 
   const authorMenuItems = useMemo(() => {
-    const privacyChildren = POST_PRIVACY_OPTIONS.map((opt) => ({
-      key: `privacy-${opt.value}`,
-      icon: renderPrivacyMeta(opt.value).icon,
-      label: (
-        <span className={post.privacy === opt.value ? 'text-primary font-medium' : ''}>
-          {opt.label}
-        </span>
-      ),
-      onClick: () => {
-        if (post.privacy !== opt.value) {
-          void updatePost(post._id, { privacy: opt.value });
-        }
-      },
-    }));
+    const privacyChildren = POST_PRIVACY_OPTIONS.map((opt) => {
+      const isActive = post.privacy === opt.value;
+      return {
+        key: `privacy-${opt.value}`,
+        icon: (
+          <span className={isActive ? 'text-primary inline-flex' : 'text-[#374151] inline-flex'}>
+            {renderPrivacyIcon(opt.value, 16, 1.9)}
+          </span>
+        ),
+        label: (
+          <span className={isActive ? 'text-primary font-medium' : 'text-[#18202A]'}>
+            {opt.label}
+          </span>
+        ),
+        onClick: () => {
+          if (post.privacy !== opt.value) {
+            void updatePost(post._id, { privacy: opt.value });
+          }
+        },
+      };
+    });
 
     return [
       {
         key: 'edit',
-        icon: <Pencil size={14} strokeWidth={1.7} />,
+        icon: <Pencil size={16} strokeWidth={1.9} className="text-[#374151]" />,
         label: 'Chỉnh sửa bài viết',
         onClick: () => onEdit(post),
       },
       {
         key: 'privacy',
-        icon: privacyMeta.icon,
+        icon: (
+          <span className="text-[#374151] inline-flex">
+            {renderPrivacyIcon(post.privacy, 16, 1.9)}
+          </span>
+        ),
         label: 'Quyền riêng tư',
         children: privacyChildren,
       },
       { type: 'divider' as const },
       {
         key: 'delete',
-        icon: <Trash2 size={14} strokeWidth={1.7} />,
+        icon: <Trash2 size={16} strokeWidth={1.9} />,
         label: 'Xóa bài viết',
         danger: true,
         onClick: () => setDeletePostOpen(true),
       },
     ];
-  }, [onEdit, post, privacyMeta.icon, updatePost]);
+  }, [onEdit, post, updatePost]);
 
   return (
     <article
@@ -357,7 +374,7 @@ const PostCard: React.FC<PostCardProps> = ({
               <button
                 type="button"
                 aria-label="Tùy chọn bài viết"
-                className="w-32 h-32 -mr-6 rounded-full flex items-center justify-center text-[#4B5563] hover:bg-[#EEF2F6] hover:text-[#18202A] cursor-pointer transition-colors shrink-0"
+                className="w-32 h-32 -mr-6 rounded-lg flex items-center justify-center text-[#4B5563] hover:bg-[#EEF2F6] hover:text-[#18202A] cursor-pointer transition-colors shrink-0"
               >
                 <MoreHorizontal size={18} strokeWidth={1.7} />
               </button>

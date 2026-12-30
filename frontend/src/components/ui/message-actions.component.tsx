@@ -57,7 +57,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
     if (!isRecalled && message.content?.trim()) {
       items.push({
         key: 'copy',
-        icon: <Copy size={14} strokeWidth={1.8} />,
+        icon: <Copy size={16} strokeWidth={1.9} className="text-[#374151]" />,
         label: 'Sao chép',
         onClick: async () => {
           try {
@@ -73,7 +73,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
     if (isMe && !isRecalled && !isSending) {
       items.push({
         key: 'recall',
-        icon: <Undo2 size={14} strokeWidth={1.8} />,
+        icon: <Undo2 size={16} strokeWidth={1.9} className="text-[#374151]" />,
         label: 'Thu hồi',
         danger: true,
         onClick: () => {
@@ -86,7 +86,7 @@ export const MessageActionBar: React.FC<MessageActionBarProps> = ({
     if (!isSending) {
       items.push({
         key: 'delete-me',
-        icon: <Trash2 size={14} strokeWidth={1.8} />,
+        icon: <Trash2 size={16} strokeWidth={1.9} />,
         label: 'Xóa ở phía tôi',
         onClick: () => {
           onDeleteForMe(message._id);

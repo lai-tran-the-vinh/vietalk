@@ -293,13 +293,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                         items: [
                           {
                             key: 'change',
-                            icon: <Camera size={14} strokeWidth={1.75} />,
+                            icon: <Camera size={16} strokeWidth={1.9} className="text-[#374151]" />,
                             label: 'Đổi ảnh đại diện',
                             onClick: () => avatarInputRef.current?.click(),
                           },
                           {
                             key: 'delete',
-                            icon: <Trash2 size={14} strokeWidth={1.75} />,
+                            icon: <Trash2 size={16} strokeWidth={1.9} />,
                             label: 'Xóa ảnh đại diện',
                             danger: true,
                             onClick: confirmDeleteAvatar,

@@ -1,5 +1,5 @@
 import { Layout, Typography, Flex, Dropdown } from 'antd';
-import { BellOff, Ellipsis } from 'lucide-react';
+import { Bell, BellOff, Ellipsis, Trash2 } from 'lucide-react';
 import Avatar from 'react-avatar';
 import TimeHelper from '@/helpers/time.helper';
 import useChatStore from '@/stores/chat.store';
@@ -145,6 +145,11 @@ const Sidebar = ({ className }: SidebarProps) => {
                               items: [
                                 {
                                   key: 'mute',
+                                  icon: isMuted ? (
+                                    <Bell size={16} strokeWidth={1.9} className="text-[#374151]" />
+                                  ) : (
+                                    <BellOff size={16} strokeWidth={1.9} className="text-[#374151]" />
+                                  ),
                                   label: isMuted ? 'Bật thông báo' : 'Tắt thông báo',
                                   onClick: () => {
                                     void toggleConversationMute(conversation._id, !isMuted);
@@ -152,6 +157,7 @@ const Sidebar = ({ className }: SidebarProps) => {
                                 },
                                 {
                                   key: 'delete',
+                                  icon: <Trash2 size={16} strokeWidth={1.9} />,
                                   danger: true,
                                   label: 'Xóa hội thoại',
                                   onClick: () => {
@@ -163,8 +169,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                             }}
                             trigger={['click']}
                           >
-                            <div className="flex items-center justify-center p-1 rounded-full hover:bg-gray-200 transition-colors">
-                              <Ellipsis size={18} strokeWidth={1.65} className="text-[#4B5563]" />
+                            <div className="w-26 h-26 rounded-md flex items-center justify-center text-[#4B5563] hover:text-[#18202A] hover:bg-gray-200/85 transition-colors">
+                              <Ellipsis size={17} strokeWidth={1.7} />
                             </div>
                           </Dropdown>
                         </div>

@@ -377,11 +377,23 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         label: (
           <div className="flex items-center gap-8 py-2">
             {opt.value === 'public' ? (
-              <Globe size={14} strokeWidth={1.65} />
+              <Globe
+                size={16}
+                strokeWidth={1.9}
+                className={currentStory?.privacy === opt.value ? 'text-primary' : 'text-[#374151]'}
+              />
             ) : opt.value === 'only_me' ? (
-              <Lock size={14} strokeWidth={1.65} />
+              <Lock
+                size={16}
+                strokeWidth={1.9}
+                className={currentStory?.privacy === opt.value ? 'text-primary' : 'text-[#374151]'}
+              />
             ) : (
-              <Users size={14} strokeWidth={1.65} />
+              <Users
+                size={16}
+                strokeWidth={1.9}
+                className={currentStory?.privacy === opt.value ? 'text-primary' : 'text-[#374151]'}
+              />
             )}
             <span className={currentStory?.privacy === opt.value ? 'font-medium text-primary' : ''}>
               {opt.label}

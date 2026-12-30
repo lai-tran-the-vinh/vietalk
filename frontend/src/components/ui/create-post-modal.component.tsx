@@ -55,10 +55,10 @@ const modalStyles = {
   },
 };
 
-const renderPrivacyIcon = (privacy: PostPrivacy, size = 13) => {
-  if (privacy === 'public') return <Globe size={size} strokeWidth={1.7} />;
-  if (privacy === 'only_me') return <Lock size={size} strokeWidth={1.7} />;
-  return <Users size={size} strokeWidth={1.7} />;
+const renderPrivacyIcon = (privacy: PostPrivacy, size = 14, strokeWidth = 1.9) => {
+  if (privacy === 'public') return <Globe size={size} strokeWidth={strokeWidth} />;
+  if (privacy === 'only_me') return <Lock size={size} strokeWidth={strokeWidth} />;
+  return <Users size={size} strokeWidth={strokeWidth} />;
 };
 
 const CreatePostModal: React.FC<CreatePostModalProps> = ({
@@ -305,10 +305,10 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
                       <div className="flex items-start gap-9 py-3 max-w-240">
                         <span
                           className={`mt-2 shrink-0 ${
-                            privacy === opt.value ? 'text-primary' : 'text-[#4B5563]'
+                            privacy === opt.value ? 'text-primary' : 'text-[#374151]'
                           }`}
                         >
-                          {renderPrivacyIcon(opt.value, 15)}
+                          {renderPrivacyIcon(opt.value, 16, 1.9)}
                         </span>
                         <div className="min-w-0">
                           <div

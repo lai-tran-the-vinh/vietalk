@@ -114,3 +114,43 @@
 .story-emoji-pop {
   animation: story-emoji-pop 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* Menu thả xuống (AntD Dropdown) phẳng, viền sắc nét, không bóng mờ nặng */
+.ant-dropdown .ant-dropdown-menu,
+.ant-dropdown-menu-submenu .ant-dropdown-menu {
+  box-shadow: none !important;
+  border: 1px solid #d8dee6 !important;
+  border-radius: 10px !important;
+  padding: 5px !important;
+}
+
+.ant-dropdown .ant-dropdown-menu-item,
+.ant-dropdown .ant-dropdown-menu-submenu-title,
+.ant-dropdown-menu-submenu .ant-dropdown-menu-item {
+  border-radius: 7px !important;
+  padding: 7px 10px !important;
+  font-size: 13.5px !important;
+  font-weight: 450 !important;
+  color: #18202a !important;
+}
+
+.ant-dropdown .ant-dropdown-menu-item-icon,
+.ant-dropdown .ant-dropdown-menu-submenu-title .ant-dropdown-menu-item-icon,
+.ant-dropdown-menu-submenu .ant-dropdown-menu-item-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  margin-inline-end: 9px !important;
+}
+
+.ant-dropdown .ant-dropdown-menu-item-danger,
+.ant-dropdown-menu-submenu .ant-dropdown-menu-item-danger {
+  color: #c83232 !important;
+}
+
+.ant-dropdown .ant-dropdown-menu-item-danger:hover,
+.ant-dropdown .ant-dropdown-menu-item-danger.ant-dropdown-menu-item-active,
+.ant-dropdown-menu-submenu .ant-dropdown-menu-item-danger:hover,
+.ant-dropdown-menu-submenu .ant-dropdown-menu-item-danger.ant-dropdown-menu-item-active {
+  background-color: #fef2f2 !important;
+  color: #b22929 !important;
+}
