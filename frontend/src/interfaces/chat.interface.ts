@@ -18,6 +18,7 @@ export interface SendMediaOptions {
   recipientId: string;
   caption?: string;
   duration?: number;
+  hd?: boolean;
 }
 
 export interface ChatStoreInterface {
@@ -36,6 +37,7 @@ export interface ChatStoreInterface {
   searchOpen: boolean;
   infoOpen: boolean;
   pendingAttachments: PendingAttachment[];
+  sendImageHD: boolean;
   replyingMessage: MessageInterface | null;
   typingUsers: Record<string, string[]>;
 
@@ -60,6 +62,7 @@ export interface ChatStoreInterface {
   addPendingFiles: (files: File[], forcedType?: 'image' | 'video' | 'file') => void;
   removePendingFile: (id: string) => void;
   clearPendingFiles: () => void;
+  setSendImageHD: (hd: boolean) => void;
   quickSendDroppedFiles: (files: File[], conversationId: string, recipientId: string) => void;
   sendPendingAttachments: (
     conversationId: string,

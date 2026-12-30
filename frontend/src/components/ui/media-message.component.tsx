@@ -1,6 +1,11 @@
 import { Image, Tooltip } from 'antd';
 import { createPortal } from 'react-dom';
-import { formatDuration, formatFileSize } from '@/helpers/media.utils';
+import {
+  formatDuration,
+  formatFileSize,
+  getVideoPosterUrl,
+  getVideoPreviewSrc,
+} from '@/helpers/media.utils';
 import type { MessageInterface } from '@/interfaces/message.interface';
 import { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
@@ -550,8 +555,10 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
 
   const posterUrl = useMemo(() => {
     if (message.fileBlob) return undefined;
-    return message.fileUrl ? message.fileUrl.replace(/\.[^/.]+$/, '.jpg') : undefined;
+    return getVideoPosterUrl(message.fileUrl);
   }, [message.fileBlob, message.fileUrl]);
+
+  const previewSrc = useMemo(() => getVideoPreviewSrc(src), [src]);
 
   return (
     <>
@@ -568,20 +575,25 @@ const VideoMessage = ({ message, isMe }: MediaMessageProps) => {
                 src={posterUrl}
                 className="hidden"
                 onLoad={() => setIsLoaded(true)}
+                onError={() => setIsLoaded(true)}
                 alt="poster-preload"
               />
             )}
 
             <video
               ref={videoRef}
-              src={src || undefined}
+              src={previewSrc}
               poster={posterUrl}
-              onLoadedData={() => !posterUrl && setIsLoaded(true)}
+              onLoadedData={() => setIsLoaded(true)}
               onLoadedMetadata={() => {
                 if (videoRef.current?.duration && isFinite(videoRef.current.duration)) {
                   setMetaDuration(Math.round(videoRef.current.duration));
                 }
+                if (!posterUrl) {
+                  setIsLoaded(true);
+                }
               }}
+              onError={() => setIsLoaded(true)}
               preload="metadata"
               muted
               className={`block w-full h-auto max-h-320 object-cover outline-none relative z-10 transition-all duration-300 group-hover:scale-[1.02] ${isLoaded ? 'opacity-100' : 'opacity-0'}`}

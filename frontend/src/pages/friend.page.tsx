@@ -217,7 +217,7 @@ const Friend: React.FC = () => {
                   <span>Lời mời đã nhận</span>
                 </span>
                 {receivedRequests.length > 0 && (
-                  <span className="min-w-20 h-20 px-6 bg-red-500 text-white text-[10.5px] font-medium rounded-full flex items-center justify-center leading-none">
+                  <span className="min-w-18 h-18 px-5 bg-[#D43838] text-white text-[10px] font-medium tabular-nums rounded-full flex items-center justify-center leading-none">
                     {receivedRequests.length > 99 ? '99+' : receivedRequests.length}
                   </span>
                 )}

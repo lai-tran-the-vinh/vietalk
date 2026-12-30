@@ -6,6 +6,7 @@ import {
   getStoryBackgroundColor,
   type StoryGroup,
 } from '@/interfaces/story.interface';
+import { getVideoPosterUrl, getVideoPreviewSrc } from '@/helpers/media.utils';
 
 interface StoryStripProps {
   groups: StoryGroup[];
@@ -105,9 +106,7 @@ const StoryStrip: React.FC<StoryStripProps> = ({
               const isSelf = String(group.author._id) === String(user?._id);
               const label = isSelf ? 'Tin của bạn' : group.author.displayName;
               const videoPoster =
-                latest.type === 'video' && latest.mediaUrl
-                  ? latest.mediaUrl.replace(/\.[^/.]+$/, '.jpg')
-                  : undefined;
+                latest.type === 'video' ? getVideoPosterUrl(latest.mediaUrl) : undefined;
 
               return (
                 <button
@@ -127,7 +126,7 @@ const StoryStrip: React.FC<StoryStripProps> = ({
                   ) : latest.type === 'video' && latest.mediaUrl ? (
                     <>
                       <video
-                        src={latest.mediaUrl}
+                        src={getVideoPreviewSrc(latest.mediaUrl)}
                         poster={videoPoster}
                         preload="metadata"
                         muted

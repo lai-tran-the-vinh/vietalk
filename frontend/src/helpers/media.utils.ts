@@ -22,14 +22,26 @@ export const classifyUploadFile = (file: File): 'image' | 'video' | 'file' => {
 
 // ─── IMAGE ───────────────────────────────────────────────────────────────────
 
+const SKIP_COMPRESS_MIMES = new Set(['image/gif', 'image/svg+xml']);
+
 /**
- * Nén ảnh sang WebP, max-width 1280px
+ * Nén ảnh sang WebP (mặc định tối đa 1920px, chất lượng 0.85).
+ * Tự động bỏ qua GIF/SVG để giữ nguyên ảnh động/vector và không bao giờ làm file nặng hơn bản gốc.
  */
 export async function compressImage(
   file: File,
-  maxWidth = 1280,
+  maxDimension = 1920,
   quality = 0.85,
 ): Promise<CompressedFile> {
+  if (SKIP_COMPRESS_MIMES.has(file.type)) {
+    return {
+      blob: file,
+      mimeType: file.type,
+      fileName: file.name,
+      fileSize: file.size,
+    };
+  }
+
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
@@ -37,21 +49,47 @@ export async function compressImage(
       URL.revokeObjectURL(objectUrl);
 
       let { width, height } = img;
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
+      const isTallScreenshot = height / Math.max(width, 1) > 2.5;
+
+      if (width > maxDimension) {
+        height = Math.round((height * maxDimension) / width);
+        width = maxDimension;
+      }
+      if (!isTallScreenshot && height > maxDimension) {
+        width = Math.round((width * maxDimension) / height);
+        height = maxDimension;
       }
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
 
-      const ctx = canvas.getContext('2d')!;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        return resolve({
+          blob: file,
+          mimeType: file.type,
+          fileName: file.name,
+          fileSize: file.size,
+        });
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, width, height);
 
       canvas.toBlob(
         (blob) => {
           if (!blob) return reject(new Error('Không thể nén ảnh'));
+          // Nếu ảnh gốc đã nhỏ hơn bản nén (vd ảnh WebP/PNG nhẹ sẵn) và không bị resize thì giữ gốc
+          if (blob.size >= file.size && width === img.width && height === img.height) {
+            return resolve({
+              blob: file,
+              mimeType: file.type,
+              fileName: file.name,
+              fileSize: file.size,
+            });
+          }
           const baseName = file.name.replace(/\.[^.]+$/, '');
           resolve({
             blob,
@@ -231,4 +269,28 @@ export function formatDuration(seconds?: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+/**
+ * Trả về ảnh bìa video nếu là URL Cloudinary cũ; với R2/S3 trả về undefined
+ * để trình duyệt tự dựng frame đầu tiên từ luồng video.
+ */
+export function getVideoPosterUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  if (url.includes('res.cloudinary.com')) {
+    return url.replace(/\.[^/.]+$/, '.jpg');
+  }
+  return undefined;
+}
+
+/**
+ * Thêm fragment `#t=0.1` cho video từ R2/HTTP không có poster riêng
+ * để Chrome/Safari/Firefox hiển thị ngay khung hình đầu thay vì nền đen.
+ */
+export function getVideoPreviewSrc(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  if (url.startsWith('blob:') || url.includes('#') || url.includes('res.cloudinary.com')) {
+    return url;
+  }
+  return `${url}#t=0.1`;
 }

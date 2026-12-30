@@ -26,7 +26,12 @@ import type {
   ParticipantInterface,
 } from '@/interfaces/conversation.interface';
 import type { MessageInterface } from '@/interfaces/message.interface';
-import { formatDuration, formatFileSize } from '@/helpers/media.utils';
+import {
+  formatDuration,
+  formatFileSize,
+  getVideoPosterUrl,
+  getVideoPreviewSrc,
+} from '@/helpers/media.utils';
 import CreateGroupModal from './create-group-modal.component';
 import { CustomVideoPlayer } from './media-message.component';
 
@@ -204,7 +209,7 @@ const ChatInfoPanel = () => {
   const renderMediaTile = (item: MessageInterface) => {
     const url = item.fileUrl || item.imageUrl || '';
     if (item.type === 'video') {
-      const poster = url.replace(/\.[^/.]+$/, '.jpg');
+      const poster = getVideoPosterUrl(url);
       return (
         <div
           key={item._id}
@@ -212,7 +217,7 @@ const ChatInfoPanel = () => {
           className="relative aspect-square rounded-md overflow-hidden bg-black cursor-pointer group border border-gray-200"
         >
           <video
-            src={url}
+            src={getVideoPreviewSrc(url)}
             poster={poster}
             preload="metadata"
             muted

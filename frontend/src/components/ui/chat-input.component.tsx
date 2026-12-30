@@ -1,6 +1,7 @@
 import React, { useRef, useState, useCallback, useEffect, memo } from 'react';
 import { Flex, Input, Tooltip, type InputRef } from 'antd';
 import {
+  Check,
   Image as ImageIcon,
   Mic,
   Paperclip,
@@ -40,7 +41,7 @@ interface ChatInputProps {
   scrollToBottom: () => void;
 }
 
-const ACCEPT_IMAGE = 'image/jpeg,image/png,image/gif,image/webp,image/bmp';
+const ACCEPT_IMAGE = 'image/jpeg,image/png,image/gif,image/webp,image/bmp,image/avif';
 const ACCEPT_VIDEO = 'video/mp4,video/webm,video/ogg,video/quicktime';
 const WAVE_BARS = 28;
 
@@ -53,6 +54,8 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
 
   const user = useAuthenticationStore((store) => store.user);
   const pendingAttachments = useChatStore((store) => store.pendingAttachments);
+  const sendImageHD = useChatStore((store) => store.sendImageHD);
+  const setSendImageHD = useChatStore((store) => store.setSendImageHD);
   const addPendingFiles = useChatStore((store) => store.addPendingFiles);
   const removePendingFile = useChatStore((store) => store.removePendingFile);
   const clearPendingFiles = useChatStore((store) => store.clearPendingFiles);
@@ -711,34 +714,70 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
           />
 
           {/* Khay xem trước nằm DƯỚI ô nhập tin nhắn — đường nét đậm rõ kiểu Zalo */}
-          {pendingAttachments.length > 0 && (
-            <div className="w-full px-12 pb-12 pt-10 border-t border-gray-300 bg-white animate-in fade-in duration-150">
-              <div className="flex items-center justify-between mb-10">
-                <span className="text-[12.5px] font-medium text-[#18202A]">
-                  {formatAttachmentSummary(pendingAttachments)}
-                </span>
-                <button
-                  type="button"
-                  onClick={clearPendingFiles}
-                  className="text-[12px] font-medium text-[#4B5563] hover:text-[#18202A] transition-colors cursor-pointer"
-                >
-                  Xoá tất cả
-                </button>
-              </div>
+          {pendingAttachments.length > 0 && (() => {
+            const hasPendingImages = pendingAttachments.some((i) => i.type === 'image');
+            return (
+              <div className="w-full px-12 pb-12 pt-10 border-t border-gray-300 bg-white animate-in fade-in duration-150">
+                <div className="flex items-center justify-between gap-8 mb-10">
+                  <span className="text-[12.5px] font-medium text-[#18202A]">
+                    {formatAttachmentSummary(pendingAttachments)}
+                  </span>
 
-              <div className="flex items-center gap-10 overflow-x-auto custom-scrollbar pb-2">
-                {pendingAttachments.map((item) => (
+                  <div className="flex items-center gap-10">
+                    {hasPendingImages && (
+                      <Tooltip
+                        title={
+                          sendImageHD
+                            ? 'Đang bật HD: giữ nguyên ảnh gốc (kể cả 4K), không nén'
+                            : 'Đang nén nhẹ (tối đa 1920px). Bấm để gửi ảnh HD gốc không nén'
+                        }
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSendImageHD(!sendImageHD)}
+                          aria-pressed={sendImageHD}
+                          className={`h-24 px-8 rounded-md text-[11px] font-medium inline-flex items-center gap-4 border transition-colors cursor-pointer ${
+                            sendImageHD
+                              ? 'bg-primary border-primary text-white'
+                              : 'bg-white border-[#CBD5E1] text-[#4B5563] hover:border-[#94A3B8] hover:text-[#18202A]'
+                          }`}
+                        >
+                          {sendImageHD && <Check size={11} strokeWidth={2.4} />}
+                          <span>HD</span>
+                        </button>
+                      </Tooltip>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={clearPendingFiles}
+                      className="text-[12px] font-medium text-[#4B5563] hover:text-[#18202A] transition-colors cursor-pointer"
+                    >
+                      Xoá tất cả
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-10 overflow-x-auto custom-scrollbar pb-2">
+                  {pendingAttachments.map((item) => (
                     <div
                       key={item.id}
                       className="relative w-68 h-68 sm:w-76 sm:h-76 rounded-lg overflow-hidden border border-gray-300 bg-gray-200/60 shrink-0 group"
                       title={item.file.name}
                     >
                       {item.type === 'image' && item.previewUrl ? (
-                        <img
-                          src={item.previewUrl}
-                          alt={item.file.name}
-                          className="w-full h-full object-cover"
-                        />
+                        <>
+                          <img
+                            src={item.previewUrl}
+                            alt={item.file.name}
+                            className="w-full h-full object-cover"
+                          />
+                          {sendImageHD && (
+                            <span className="absolute bottom-4 left-4 px-4 py-1 rounded-xs bg-primary text-white text-[9.5px] font-medium leading-none pointer-events-none">
+                              HD
+                            </span>
+                          )}
+                        </>
                       ) : item.type === 'video' && item.previewUrl ? (
                         <>
                           <video
@@ -775,7 +814,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                       <button
                         type="button"
                         onClick={() => removePendingFile(item.id)}
-                        className="absolute top-4 right-4 w-26 h-26 rounded-md bg-white hover:bg-gray-100 text-gray-700 hover:text-gray-900 border border-gray-300 shadow-xs flex items-center justify-center cursor-pointer transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                        className="absolute top-4 right-4 w-26 h-26 rounded-md bg-white hover:bg-gray-100 text-gray-700 hover:text-gray-900 border border-gray-300 flex items-center justify-center cursor-pointer transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                         title="Xóa"
                       >
                         <Trash2 size={14} strokeWidth={1.8} />
@@ -783,21 +822,22 @@ const ChatInput: React.FC<ChatInputProps> = ({ selectedConversation, scrollToBot
                     </div>
                   ))}
 
-                {/* Ô vuông dấu + viền nét đứt đậm đà kiểu Zalo */}
-                {pendingAttachments.length < MAX_ATTACHMENTS && (
-                  <Tooltip title="Thêm ảnh, video hoặc tập tin">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="w-68 h-68 sm:w-76 sm:h-76 rounded-lg border-[1.5px] border-dashed border-gray-400 bg-gray-200/55 hover:bg-gray-200/85 hover:border-gray-500 text-gray-600 hover:text-gray-800 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                    >
-                      <Plus size={22} strokeWidth={1.8} />
-                    </button>
-                  </Tooltip>
-                )}
+                  {/* Ô vuông dấu + viền nét đứt đậm đà kiểu Zalo */}
+                  {pendingAttachments.length < MAX_ATTACHMENTS && (
+                    <Tooltip title="Thêm ảnh, video hoặc tập tin">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-68 h-68 sm:w-76 sm:h-76 rounded-lg border-[1.5px] border-dashed border-gray-400 bg-gray-200/55 hover:bg-gray-200/85 hover:border-gray-500 text-gray-600 hover:text-gray-800 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      >
+                        <Plus size={22} strokeWidth={1.8} />
+                      </button>
+                    </Tooltip>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </>
       )}
     </div>

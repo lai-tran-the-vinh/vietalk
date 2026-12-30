@@ -1,6 +1,6 @@
 import { PrivacyScope, StoryMediaType } from '@prisma/client';
 import prisma, { isValidUuid } from '../helpers/prisma.helper';
-import cloudinary from '../helpers/cloudinary.helper';
+import { deleteStoredMedia } from '../helpers/r2.helper';
 import {
     USER_SUMMARY_SELECT,
     serializeUserSummary,
@@ -570,6 +570,7 @@ class StoryService {
                 id: true,
                 authorId: true,
                 type: true,
+                mediaUrl: true,
                 mediaPublicId: true,
             },
         });
@@ -590,16 +591,15 @@ class StoryService {
         await prisma.story.delete({ where: { id: storyId } });
 
         if (story.mediaPublicId) {
-            cloudinary.uploader
-                .destroy(story.mediaPublicId, {
-                    resource_type: story.type === 'video' ? 'video' : 'image',
-                })
-                .catch((err) => {
-                    console.warn(
-                        '[Story] Không thể xóa media trên Cloudinary:',
-                        err?.message
-                    );
-                });
+            deleteStoredMedia(story.mediaPublicId, {
+                mediaUrl: story.mediaUrl,
+                resourceType: story.type === 'video' ? 'video' : 'image',
+            }).catch((err) => {
+                console.warn(
+                    '[Story] Không thể xóa media trên kho lưu trữ:',
+                    err?.message
+                );
+            });
         }
 
         const friendIds = await StoryService.getFriendIds(userId);
@@ -610,19 +610,23 @@ class StoryService {
         try {
             const expired = await prisma.story.findMany({
                 where: { expiresAt: { lte: new Date() } },
-                select: { id: true, type: true, mediaPublicId: true },
+                select: {
+                    id: true,
+                    type: true,
+                    mediaUrl: true,
+                    mediaPublicId: true,
+                },
                 take: 50,
             });
             if (expired.length === 0) return;
 
             for (const item of expired) {
                 if (item.mediaPublicId) {
-                    await cloudinary.uploader
-                        .destroy(item.mediaPublicId, {
-                            resource_type:
-                                item.type === 'video' ? 'video' : 'image',
-                        })
-                        .catch(() => {});
+                    await deleteStoredMedia(item.mediaPublicId, {
+                        mediaUrl: item.mediaUrl,
+                        resourceType:
+                            item.type === 'video' ? 'video' : 'image',
+                    }).catch(() => {});
                 }
             }
 

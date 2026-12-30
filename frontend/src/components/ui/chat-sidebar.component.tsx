@@ -205,8 +205,8 @@ const Sidebar = ({ className }: SidebarProps) => {
                         {user && conversation?._id !== selectedConversation?._id && unread > 0 && (
                           <div className="shrink-0 ml-8 flex items-center justify-center">
                             <span
-                              className={`min-w-20 h-20 px-6 text-white text-[10.5px] font-medium rounded-full flex items-center justify-center leading-none ${
-                                isMuted ? 'bg-gray-400' : 'bg-red-500'
+                              className={`min-w-18 h-18 px-5 text-white text-[10px] font-medium tabular-nums rounded-full flex items-center justify-center leading-none ${
+                                isMuted ? 'bg-[#94A3B8]' : 'bg-[#D43838]'
                               }`}
                             >
                               {unread > 99 ? '99+' : unread}

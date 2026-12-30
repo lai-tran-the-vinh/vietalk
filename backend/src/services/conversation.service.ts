@@ -168,7 +168,7 @@ class ConversationService {
                     : {}),
             },
             include: MESSAGE_INCLUDE,
-            orderBy: { createdAt: 'desc' },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
             take: safeLimit + 1,
         });
 

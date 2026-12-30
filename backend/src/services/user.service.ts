@@ -4,7 +4,7 @@ import {
     serializePublicUser,
     USER_PUBLIC_SELECT,
 } from '../helpers/serializer.helper';
-import cloudinary from '../helpers/cloudinary.helper';
+import { deleteStoredMedia } from '../helpers/r2.helper';
 
 export enum FriendRequestStatus {
     NONE = 'none',
@@ -130,7 +130,7 @@ class UserService {
     ) {
         const existing = await prisma.user.findUnique({
             where: { id: userId },
-            select: { avatarId: true },
+            select: { avatarId: true, avatarUrl: true },
         });
         if (!existing) return null;
 
@@ -148,7 +148,10 @@ class UserService {
             avatarId &&
             existing.avatarId !== avatarId
         ) {
-            cloudinary.uploader.destroy(existing.avatarId).catch(() => {});
+            deleteStoredMedia(existing.avatarId, {
+                mediaUrl: existing.avatarUrl,
+                resourceType: 'image',
+            }).catch(() => {});
         }
 
         return serializePublicUser(updatedUser);
@@ -161,7 +164,7 @@ class UserService {
     ) {
         const existing = await prisma.user.findUnique({
             where: { id: userId },
-            select: { coverId: true },
+            select: { coverId: true, coverUrl: true },
         });
         if (!existing) return null;
 
@@ -175,7 +178,10 @@ class UserService {
         });
 
         if (existing.coverId && coverId && existing.coverId !== coverId) {
-            cloudinary.uploader.destroy(existing.coverId).catch(() => {});
+            deleteStoredMedia(existing.coverId, {
+                mediaUrl: existing.coverUrl,
+                resourceType: 'image',
+            }).catch(() => {});
         }
 
         return serializePublicUser(updatedUser);

@@ -172,19 +172,78 @@ const uploadBlobWithProgress = (params: {
   });
 };
 
+const compareMessagesChronologically = (a: MessageInterface, b: MessageInterface): number => {
+  const timeA = new Date(a.createdAt).getTime();
+  const timeB = new Date(b.createdAt).getTime();
+  const safeA = Number.isNaN(timeA) ? 0 : timeA;
+  const safeB = Number.isNaN(timeB) ? 0 : timeB;
+  if (safeA !== safeB) return safeA - safeB;
+  return String(a._id || '').localeCompare(String(b._id || ''));
+};
+
+const sortAndDedupeMessages = (messages: MessageInterface[]): MessageInterface[] => {
+  const map = new Map<string, MessageInterface>();
+  for (const msg of messages) {
+    if (!msg?._id) continue;
+    const prev = map.get(msg._id);
+    if (!prev) {
+      map.set(msg._id, msg);
+    } else {
+      map.set(msg._id, {
+        ...prev,
+        ...msg,
+        fileBlob: msg.fileBlob ?? prev.fileBlob,
+      });
+    }
+  }
+  return Array.from(map.values()).sort(compareMessagesChronologically);
+};
+
+const loadLocalConversationMessages = async (
+  conversationId: string,
+  options?: { beforeDate?: Date; limit?: number },
+): Promise<{ items: MessageInterface[]; hasMoreLocal: boolean }> => {
+  const limit = options?.limit ?? 50;
+  const beforeMs = options?.beforeDate?.getTime();
+  const allInConv = await database.messages
+    .where('conversationId')
+    .equals(conversationId)
+    .toArray();
+
+  const sorted = allInConv
+    .filter((m) => {
+      if (beforeMs === undefined || Number.isNaN(beforeMs)) return true;
+      const ts = new Date(m.createdAt).getTime();
+      return !Number.isNaN(ts) && ts < beforeMs;
+    })
+    .sort(compareMessagesChronologically);
+
+  const hasMoreLocal = sorted.length > limit;
+  return {
+    items: sorted.slice(-limit),
+    hasMoreLocal,
+  };
+};
+
 const mergeRemoteWithLocalUnsent = (
   remoteMessages: MessageInterface[],
   currentMessages: MessageInterface[],
 ): MessageInterface[] => {
-  const remoteIds = new Set(remoteMessages.map((m) => m._id));
+  const blobById = new Map<string, Blob>();
+  for (const msg of currentMessages) {
+    if (msg._id && msg.fileBlob) blobById.set(msg._id, msg.fileBlob);
+  }
+
+  const enrichedRemote = remoteMessages.map((m) =>
+    !m.fileBlob && blobById.has(m._id) ? { ...m, fileBlob: blobById.get(m._id) } : m,
+  );
+
+  const remoteIds = new Set(enrichedRemote.map((m) => m._id));
   const localUnsent = currentMessages.filter(
     (m) => isLocalUnsentStatus(m.status) && !remoteIds.has(m._id),
   );
-  if (localUnsent.length === 0) return remoteMessages;
 
-  return [...remoteMessages, ...localUnsent].sort(
-    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-  );
+  return sortAndDedupeMessages([...enrichedRemote, ...localUnsent]);
 };
 
 const buildReplySnapshots = async (
@@ -281,6 +340,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   searchOpen: false,
   infoOpen: false,
   pendingAttachments: [],
+  sendImageHD: false,
   replyingMessage: null,
   typingUsers: {},
 
@@ -302,17 +362,15 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
 
     const conversationId = conversation._id;
 
-    // 1. Render local data NGAY LẬP TỨC — không chờ API
-    const localMessages = await database.messages
-      .where('conversationId')
-      .equals(conversationId)
-      .reverse()
-      .limit(20)
-      .toArray();
+    // 1. Render local data NGAY LẬP TỨC theo đúng thứ tự thời gian createdAt
+    const { items: localMessages, hasMoreLocal } = await loadLocalConversationMessages(
+      conversationId,
+      { limit: 50 },
+    );
 
     const nowMs = Date.now();
     const staleFixedMessages: MessageInterface[] = [];
-    const preparedLocal = localMessages.reverse().map((m) => {
+    const preparedLocal = localMessages.map((m) => {
       const normalized = { ...m, type: m.type || 'text' };
       const createdMs = new Date(normalized.createdAt).getTime();
       const isStalePending =
@@ -362,22 +420,21 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       selectedConversation: conversation,
       messages: normalizedLocal,
       nextCursor: localNextCursor,
-      hasMore: localMessages.length >= 20,
+      hasMore: hasMoreLocal || localMessages.length >= 20,
       syncing: true, // indicator nhỏ để biết đang sync ngầm
       messagesLoading: false,
     });
 
-    // 2. Sync API ngầm — không block UI
-    const lastMessageId = conversation.lastMessage?._id;
-    const isLocalUpToDate = !lastMessageId || normalizedLocal.some((m) => m._id === lastMessageId);
-
+    // 2. Sync API ngầm — không block UI, luôn chuẩn hóa thứ tự & trạng thái theo server
     try {
       const data = await ConversationService.getConversationMessages(conversationId, null);
-      const normalizedRemote = await decryptMessages(
-        data.messages.map((m: any) => ({
-          ...m,
-          type: m.type || 'text',
-        })),
+      const normalizedRemote = sortAndDedupeMessages(
+        await decryptMessages(
+          data.messages.map((m: any) => ({
+            ...m,
+            type: m.type || 'text',
+          })),
+        ),
       );
 
       if (normalizedRemote.length > 0) {
@@ -388,31 +445,26 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       const currentState = get();
       if (currentState.selectedConversation?._id !== conversationId) return;
 
-      if (!isLocalUpToDate) {
-        // Local thiếu tin mới → replace bằng server nhưng vẫn giữ các tin chưa gửi được ở máy
-        set({
-          messages: mergeRemoteWithLocalUnsent(normalizedRemote, currentState.messages),
-          nextCursor: data.nextCursor,
-          hasMore: !!data.nextCursor,
-          syncing: false,
-        });
-      } else {
-        // Local đã cập nhật → chỉ merge tin bị sót (nếu có)
-        const newMsgs = normalizedRemote.filter(
-          (remoteMessage: MessageInterface) =>
-            !currentState.messages.some(
-              (currentMessage: MessageInterface) => currentMessage._id === remoteMessage._id,
-            ),
-        );
-        if (newMsgs.length > 0) {
-          const allMessages = [...currentState.messages, ...newMsgs];
-          allMessages.sort(
-            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-          );
-          set({ messages: allMessages, nextCursor: data.nextCursor, hasMore: !!data.nextCursor });
-        }
-        set({ syncing: false });
-      }
+      const oldestRemoteMs = normalizedRemote[0]?.createdAt
+        ? new Date(normalizedRemote[0].createdAt).getTime()
+        : Number.POSITIVE_INFINITY;
+      // Giữ lại các tin cũ hơn mà người dùng đã kịp cuộn lên tải trước khi sync xong
+      const olderLoaded = currentState.messages.filter((m: MessageInterface) => {
+        const ts = new Date(m.createdAt).getTime();
+        return !Number.isNaN(ts) && ts < oldestRemoteMs && !isLocalUnsentStatus(m.status);
+      });
+
+      const merged = mergeRemoteWithLocalUnsent(
+        [...olderLoaded, ...normalizedRemote],
+        currentState.messages,
+      );
+
+      set({
+        messages: merged,
+        nextCursor: olderLoaded.length > 0 ? currentState.nextCursor : data.nextCursor,
+        hasMore: olderLoaded.length > 0 ? currentState.hasMore : !!data.nextCursor,
+        syncing: false,
+      });
     } catch (syncError) {
       console.error('Lỗi đồng bộ tin nhắn ngầm:', syncError);
       set({ syncing: false });
@@ -710,6 +762,10 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     set({ pendingAttachments: [] });
   },
 
+  setSendImageHD: (hd: boolean) => {
+    set({ sendImageHD: hd });
+  },
+
   quickSendDroppedFiles: (files: File[], conversationId: string, recipientId: string) => {
     const valid = validateUploadFiles(files);
     if (valid.length === 0) return;
@@ -735,6 +791,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
   sendPendingAttachments: async (conversationId: string, recipientId: string, rawText: string) => {
     const text = rawText.trim();
     const attachmentsToSend = [...get().pendingAttachments];
+    const hd = get().sendImageHD;
     if (!text && attachmentsToSend.length === 0) return;
 
     if (attachmentsToSend.length > 0) {
@@ -750,6 +807,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         conversationId,
         recipientId,
         caption: text || undefined,
+        hd: item.type === 'image' ? hd : undefined,
       });
     } else if (attachmentsToSend.length > 0) {
       for (const item of attachmentsToSend) {
@@ -759,6 +817,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
           uploadUrl: UPLOAD_URL,
           conversationId,
           recipientId,
+          hd: item.type === 'image' ? hd : undefined,
         });
       }
       if (text) {
@@ -909,45 +968,40 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         set({ messagesLoading: true });
       }
 
-      // 1. Thử lấy từ Local Database trước
-      let localMessages: any[] = [];
+      // 1. Thử lấy từ Local Database theo đúng thứ tự thời gian createdAt
+      let localMessages: MessageInterface[] = [];
       if (!cursor) {
-        // Load 20 tin mới nhất từ local
-        localMessages = await database.messages
-          .where('conversationId')
-          .equals(conversationId)
-          .reverse()
-          .limit(20)
-          .toArray();
+        const res = await loadLocalConversationMessages(conversationId, { limit: 50 });
+        localMessages = res.items;
       } else {
-        // cursor là ISO date string, lọc tin nhắn cũ hơn mốc thời gian đó
         const cursorDate = new Date(cursor);
         if (!isNaN(cursorDate.getTime())) {
-          localMessages = await database.messages
-            .where('conversationId')
-            .equals(conversationId)
-            .and((m) => new Date(m.createdAt) < cursorDate)
-            .reverse()
-            .limit(20)
-            .toArray();
+          const res = await loadLocalConversationMessages(conversationId, {
+            beforeDate: cursorDate,
+            limit: 20,
+          });
+          // Chỉ dùng local cho trang cũ nếu local có đủ 20 tin (tránh sót khoảng trống trên server)
+          if (res.items.length >= 20) {
+            localMessages = res.items;
+          }
         }
       }
 
       if (localMessages.length > 0) {
         const normalizedLocal = await decryptMessages(
-          localMessages.reverse().map((m) => ({ ...m, type: m.type || 'text' })),
+          localMessages.map((m) => ({ ...m, type: m.type || 'text' })),
         );
-        const newMessages = cursor ? [...normalizedLocal, ...get().messages] : normalizedLocal;
+        const newMessages = cursor
+          ? sortAndDedupeMessages([...normalizedLocal, ...get().messages])
+          : sortAndDedupeMessages(normalizedLocal);
 
         set({
           messages: newMessages,
-          // cursor là ISO date của tin nhắn cũ nhất, cần validate trước khi gửi lên API
           nextCursor: (() => {
-            const d = normalizedLocal[0]?.createdAt ? new Date(normalizedLocal[0].createdAt) : null;
-            return d && !isNaN(d.getTime()) ? d.toISOString() : null;
+            const oldest = newMessages[0]?.createdAt ? new Date(newMessages[0].createdAt) : null;
+            return oldest && !isNaN(oldest.getTime()) ? oldest.toISOString() : null;
           })(),
-          // Nếu local trả về ít hơn 20 tin thì chắc chắn không còn tin cũ hơn
-          hasMore: localMessages.length >= 20,
+          hasMore: true,
           syncing: false,
           messagesLoading: false,
         });
@@ -956,19 +1010,23 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         if (!cursor) {
           try {
             const data = await ConversationService.getConversationMessages(conversationId, null);
-            const normalizedRemote = await decryptMessages(
-              data.messages.map((m: any) => ({
-                ...m,
-                type: m.type || 'text',
-              })),
+            const normalizedRemote = sortAndDedupeMessages(
+              await decryptMessages(
+                data.messages.map((m: any) => ({
+                  ...m,
+                  type: m.type || 'text',
+                })),
+              ),
             );
-            set({
-              messages: normalizedRemote,
+            set((state) => ({
+              messages: mergeRemoteWithLocalUnsent(normalizedRemote, state.messages),
               nextCursor: data.nextCursor,
               hasMore: !!data.nextCursor,
               syncing: false,
-            });
-            await database.messages.bulkPut(normalizedRemote);
+            }));
+            if (normalizedRemote.length > 0) {
+              await database.messages.bulkPut(normalizedRemote);
+            }
           } catch (syncError) {
             console.error('Lỗi đồng bộ tin nhắn:', syncError);
             set({ syncing: false });
@@ -979,20 +1037,24 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         return;
       }
 
-      // 2. Nếu local không có hoặc đang load tiếp, lúc này mới gọi API và hiện loading nếu cần
+      // 2. Nếu local không đủ hoặc đang load tiếp, gọi API và merge đúng thứ tự
       if (!cursor) {
         set({ messagesLoading: true });
       }
 
       const data = await ConversationService.getConversationMessages(conversationId, cursor);
-      const normalizedMessages = await decryptMessages(
-        data.messages.map((m: any) => ({
-          ...m,
-          type: m.type || 'text',
-        })),
+      const normalizedMessages = sortAndDedupeMessages(
+        await decryptMessages(
+          data.messages.map((m: any) => ({
+            ...m,
+            type: m.type || 'text',
+          })),
+        ),
       );
 
-      const newMessages = cursor ? [...normalizedMessages, ...get().messages] : normalizedMessages;
+      const newMessages = cursor
+        ? sortAndDedupeMessages([...normalizedMessages, ...get().messages])
+        : mergeRemoteWithLocalUnsent(normalizedMessages, get().messages);
 
       set({
         messages: newMessages,
@@ -1244,6 +1306,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     recipientId,
     caption,
     duration: initialDuration,
+    hd,
   }) => {
     const currentUser = useAuthenticationStore.getState().user;
     const tempId = crypto.randomUUID();
@@ -1313,12 +1376,16 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
     }));
 
     try {
-      // 2. Nén file
+      // 2. Nén file (chế độ HD giữ nguyên ảnh gốc 4K không nén)
       if (type === 'image') {
-        const compressed = await compressImage(file);
-        compressedBlob = compressed.blob;
-        mimeType = compressed.mimeType;
-        fileName = compressed.fileName;
+        if (hd) {
+          compressedBlob = file;
+        } else {
+          const compressed = await compressImage(file);
+          compressedBlob = compressed.blob;
+          mimeType = compressed.mimeType;
+          fileName = compressed.fileName;
+        }
       } else if (type === 'video') {
         duration = await getVideoDuration(file);
         compressedBlob = file;
@@ -1750,11 +1817,25 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
         let newMessages = state.messages;
 
         if (hasTempMessage) {
-          newMessages = state.messages.map((m: any) =>
-            m._id === tempId ? { ...m, ...realMessage, status: 'sent' } : m,
+          newMessages = sortAndDedupeMessages(
+            state.messages.map((m: any) =>
+              m._id === tempId ? { ...m, ...realMessage, status: 'sent' } : m,
+            ),
           );
         } else if (!hasRealMessage) {
-          newMessages = [...state.messages, realMessage];
+          newMessages = sortAndDedupeMessages([...state.messages, realMessage]);
+        } else {
+          newMessages = sortAndDedupeMessages(
+            state.messages.map((m: any) =>
+              m._id === realMessage._id
+                ? {
+                    ...m,
+                    ...realMessage,
+                    status: m.status === 'seen' ? 'seen' : (realMessage.status ?? m.status),
+                  }
+                : m,
+            ),
+          );
         }
 
         return {
@@ -2001,6 +2082,7 @@ const useChatStore = create<ChatStoreInterface>((set, get) => ({
       searchOpen: false,
       infoOpen: false,
       pendingAttachments: [],
+      sendImageHD: false,
       replyingMessage: null,
       typingUsers: {},
     });

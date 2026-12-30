@@ -364,7 +364,7 @@ const AppLayout: React.FC = () => {
         <div className="relative inline-flex items-center justify-center">
           <ChatNavIcon filled={isChat} size={22} strokeWidth={1.6} />
           {totalUnreadMessages > 0 && (
-            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-medium rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+            <span className="absolute -top-5 -right-8 min-w-17 h-17 px-4 bg-[#D43838] text-white text-[9.5px] font-medium tabular-nums rounded-full flex items-center justify-center ring-[1.5px] ring-white leading-none pointer-events-none select-none">
               {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
             </span>
           )}
@@ -380,7 +380,7 @@ const AppLayout: React.FC = () => {
         <div className="relative inline-flex items-center justify-center">
           <ContactsNavIcon filled={isFriends} size={22} strokeWidth={1.6} />
           {totalFriendRequests > 0 && (
-            <span className="absolute -top-6 -right-10 min-w-19 h-19 px-4 bg-red-500 text-white text-[10px] font-medium rounded-full flex items-center justify-center border-2 border-white leading-none shadow-xs pointer-events-none select-none">
+            <span className="absolute -top-5 -right-8 min-w-17 h-17 px-4 bg-[#D43838] text-white text-[9.5px] font-medium tabular-nums rounded-full flex items-center justify-center ring-[1.5px] ring-white leading-none pointer-events-none select-none">
               {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
             </span>
           )}
@@ -396,7 +396,7 @@ const AppLayout: React.FC = () => {
         <div className="relative inline-flex items-center justify-center">
           <FeedNavIcon filled={isFeed} size={22} strokeWidth={1.6} />
           {hasUnviewedStories && (
-            <span className="absolute -top-2 -right-3 w-8 h-8 rounded-full bg-red-500 border-[1.5px] border-white pointer-events-none" />
+            <span className="absolute -top-2 -right-3 w-7 h-7 rounded-full bg-[#D43838] ring-[1.5px] ring-white pointer-events-none" />
           )}
         </div>
       ),
@@ -565,7 +565,7 @@ const AppLayout: React.FC = () => {
               <ChatNavIcon filled={isChat} size={25} className="text-white" />
             </div>
             {totalUnreadMessages > 0 && (
-              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-medium rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute top-2 right-2 min-w-18 h-18 px-5 bg-[#D43838] text-white text-[10px] font-medium tabular-nums rounded-full flex items-center justify-center pointer-events-none select-none leading-none">
                 {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
               </span>
             )}
@@ -583,7 +583,7 @@ const AppLayout: React.FC = () => {
               <ContactsNavIcon filled={isFriends} size={25} className="text-white" />
             </div>
             {totalFriendRequests > 0 && (
-              <span className="absolute -top-3 -right-3 min-w-22 h-22 px-6 bg-red-500 text-white text-[11px] font-medium rounded-full flex items-center justify-center border-2 border-white shadow-sm pointer-events-none select-none leading-none">
+              <span className="absolute top-2 right-2 min-w-18 h-18 px-5 bg-[#D43838] text-white text-[10px] font-medium tabular-nums rounded-full flex items-center justify-center pointer-events-none select-none leading-none">
                 {totalFriendRequests > 99 ? '99+' : totalFriendRequests}
               </span>
             )}
@@ -601,7 +601,7 @@ const AppLayout: React.FC = () => {
               <FeedNavIcon filled={isFeed} size={25} className="text-white" />
             </div>
             {hasUnviewedStories && (
-              <span className="absolute top-6 right-7 w-9 h-9 bg-red-500 rounded-full border-[1.5px] border-white pointer-events-none" />
+              <span className="absolute top-8 right-9 w-7 h-7 bg-[#D43838] rounded-full pointer-events-none" />
             )}
           </div>
         </div>

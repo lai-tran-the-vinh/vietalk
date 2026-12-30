@@ -717,43 +717,38 @@ const ChatContent = () => {
                           message.status === 'seen' && (
                             <Tooltip title="Đã xem" placement="left" mouseEnterDelay={0.35}>
                               <div
-                                className={`inline-flex items-center gap-5 pl-3 pr-8 py-2 ${statusSpacingClass} ml-auto rounded-full bg-white/90 border border-[#D5DDE6] select-none`}
+                                className={`inline-flex items-center -space-x-3 ${statusSpacingClass} ml-auto select-none`}
                               >
-                                <div className="flex items-center -space-x-3">
-                                  {((selectedConversation.seenBy?.length
-                                    ? selectedConversation.seenBy
-                                    : friend
-                                      ? [friend]
-                                      : []) as Array<
-                                    string | (ParticipantInterface & { avatar?: string })
-                                  >)
-                                    .map((entry) =>
-                                      typeof entry === 'string'
-                                        ? selectedConversation.participants.find(
-                                            (p: ParticipantInterface) =>
-                                              String(p._id) === String(entry),
-                                          )
-                                        : entry,
-                                    )
-                                    .filter(
-                                      (u): u is ParticipantInterface & { avatar?: string } =>
-                                        Boolean(u && String(u._id) !== String(user?._id)),
-                                    )
-                                    .map((seenUser) => (
-                                      <Avatar
-                                        key={seenUser._id}
-                                        name={seenUser.displayName}
-                                        size="14"
-                                        className="rounded-full! ring-1 ring-white"
-                                        round={true}
-                                        maxInitials={2}
-                                        src={seenUser.avatarUrl || seenUser.avatar}
-                                      />
-                                    ))}
-                                </div>
-                                <span className="text-[10.5px] font-medium text-[#374151] leading-none">
-                                  Đã xem
-                                </span>
+                                {((selectedConversation.seenBy?.length
+                                  ? selectedConversation.seenBy
+                                  : friend
+                                    ? [friend]
+                                    : []) as Array<
+                                  string | (ParticipantInterface & { avatar?: string })
+                                >)
+                                  .map((entry) =>
+                                    typeof entry === 'string'
+                                      ? selectedConversation.participants.find(
+                                          (p: ParticipantInterface) =>
+                                            String(p._id) === String(entry),
+                                        )
+                                      : entry,
+                                  )
+                                  .filter(
+                                    (u): u is ParticipantInterface & { avatar?: string } =>
+                                      Boolean(u && String(u._id) !== String(user?._id)),
+                                  )
+                                  .map((seenUser) => (
+                                    <Avatar
+                                      key={seenUser._id}
+                                      name={seenUser.displayName}
+                                      size="16"
+                                      className="rounded-full! ring-1 ring-[#EBEDF0]"
+                                      round={true}
+                                      maxInitials={2}
+                                      src={seenUser.avatarUrl || seenUser.avatar}
+                                    />
+                                  ))}
                               </div>
                             </Tooltip>
                           )}
@@ -806,7 +801,7 @@ const ChatContent = () => {
                 onClick={scrollToBottom}
               />
               {unreadCount > 0 && (
-                <div className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-medium px-2 py-0.5 rounded-full pointer-events-none">
+                <div className="absolute -top-4 -right-4 min-w-18 h-18 px-4 bg-[#D43838] text-white text-[10px] font-medium tabular-nums rounded-full flex items-center justify-center leading-none pointer-events-none">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </div>
               )}
