@@ -11,6 +11,17 @@ import postRouter from './post.route';
 import protectedRoute from '../middlewares/authorization.middleware';
 
 const route = (app: Application) => {
+    // Đường dẫn công khai kiểm tra trạng thái server (giữ ấm Render / healthcheck)
+    app.get('/', (_req, res) => {
+        res.status(200).json({ status: 'ok', service: 'vietalk-backend' });
+    });
+    app.get('/health', (_req, res) => {
+        res.status(200).json({
+            status: 'ok',
+            uptime: Math.floor(process.uptime()),
+        });
+    });
+
     // Đường dẫn công khai
     app.use('/api/authentication', authenticationRoute);
 

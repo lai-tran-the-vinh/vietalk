@@ -500,7 +500,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           </div>
         )}
         {/* Thanh tiến trình & Header nổi trên cùng */}
-        <div className="absolute inset-x-0 top-0 z-20 px-12 pt-10 pb-18 bg-gradient-to-b from-black/65 via-black/25 to-transparent">
+        <div className="absolute inset-x-0 top-0 z-20 px-12 pt-10 pb-18 bg-linear-to-b from-black/65 via-black/25 to-transparent">
           {/* Các đoạn tiến trình */}
           <div className="flex items-center gap-4 mb-10">
             {currentGroup.stories.map((s, idx) => {
@@ -509,7 +509,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               return (
                 <div
                   key={s._id}
-                  className="flex-1 h-[2.5px] rounded-full bg-white/30 overflow-hidden"
+                  className="flex-1 h-2.5 rounded-full bg-white/30 overflow-hidden"
                 >
                   <div
                     className="h-full bg-white rounded-full"
@@ -648,7 +648,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               className="w-full h-full flex items-center justify-center px-28 py-80 text-center"
               style={{ backgroundColor: getStoryBackgroundColor(currentStory.backgroundStyle) }}
             >
-              <p className="text-white text-[22px] font-medium leading-relaxed whitespace-pre-wrap break-words m-0">
+              <p className="text-white text-[22px] font-medium leading-relaxed whitespace-pre-wrap wrap-break-words m-0">
                 {currentStory.caption}
               </p>
             </div>
@@ -682,10 +682,10 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         </div>
 
         {/* Chú thích (nếu là Ảnh/Video có caption) + Thanh tương tác dưới cùng */}
-        <div className="relative z-20 px-12 pb-14 pt-16 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
+        <div className="relative z-20 px-12 pb-14 pt-16 bg-linear-to-t from-black/80 via-black/45 to-transparent">
           {currentStory.type !== 'text' && currentStory.caption && (
             <div className="mb-12 px-4 text-center">
-              <p className="m-0 text-white text-[13.5px] font-normal leading-relaxed whitespace-pre-wrap break-words">
+              <p className="m-0 text-white text-[13.5px] font-normal leading-relaxed whitespace-pre-wrap wrap-break-words">
                 {currentStory.caption}
               </p>
             </div>

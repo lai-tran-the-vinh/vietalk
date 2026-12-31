@@ -196,7 +196,7 @@ const PostDetailView: React.FC<PostDetailViewProps> = ({ postId, onBack, onEdit 
                           </button>
                         )}
                       </div>
-                      <p className="m-0 mt-4 text-[14px] font-normal text-[#18202A] leading-[1.5] whitespace-pre-wrap break-words">
+                      <p className="m-0 mt-4 text-[14px] font-normal text-[#18202A] leading-normal whitespace-pre-wrap wrap-break-words">
                         {comment.content}
                       </p>
                     </div>
